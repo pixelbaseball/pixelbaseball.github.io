@@ -301,7 +301,9 @@ function genPlayer(t,pos,o={}){
   return p;
 }
 // 연봉: 능력치가 오를수록 가파르게 (별3≈2억, 별4≈5~8억, 별5≈17~30억). 외국인은 25% 비싸다
-function askSal(p){const o=ovr(p);return Math.round(Math.max(3000,6.9*Math.pow(Math.max(0,o-48),2.74))*(p.foreign?1.25:1)/100)*100}
+// 전성기(31세) 지나면 요구 연봉 할인: 배율 = max(0.6, 1 − 0.08 × (나이 − 31)) (v0.97.8)
+const SAL_AGE=a=>a<=31?1:Math.max(.6,1-.08*(a-31));
+function askSal(p){const o=ovr(p);return Math.round(Math.max(3000,6.9*Math.pow(Math.max(0,o-48),2.74)*SAL_AGE(p.age))*(p.foreign?1.25:1)/100)*100}
 function ovr(p){
   const a=p.a;
   if(isP(p)){const best=p.pt?Math.max(...p.pt.map(x=>x.v)):50;

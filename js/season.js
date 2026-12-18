@@ -683,7 +683,7 @@ function aiOffer(){
     [{lb:'제안 수락',k:'tradeAcc',pid:pk.id,pid2:ours.id},{lb:'거절',k:'tradeNo',pid:pk.id,pid2:ours.id}]);
 }
 // ================= 연장계약 =================
-function extendAsk(p,yrs){return Math.round(askSal(p)*(1+.04*yrs)*(p.age>=32?.9:1)/100)*100}
+function extendAsk(p,yrs){return Math.round(askSal(p)*(1+.04*yrs)/100)*100}   // 나이 할인은 askSal에 들어 있음
 function extend(id,yrs){
   const p=G.P[id];if(!p||p.t!==0)return '';
   if(p.extTried===G.year)return `${p.nm}은(는) 올해 이미 협상했어요. 시즌이 끝나면 다시 이야기해요.`;
