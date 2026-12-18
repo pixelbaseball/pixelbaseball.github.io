@@ -14,7 +14,7 @@ const CLUB0={home:'물빛',nick:'개구리즈',ab:'개구리',ic:'개',c1:'#3fbf
 function applyClub(c){c=Object.assign({},CLUB0,c||{});const T=TEAMS[0];
   Object.assign(T,{home:c.home,nick:c.nick,nm:c.home+' '+c.nick,ab:c.ab,ic:c.ic,c1:c.c1,c2:c.c2,sh:c.sh||0});
   T.mas=c.nick.replace(/즈$/,'')||c.nick;T.park=c.home+' '+T.mas+' 파크';
-  teamColorFix();if(typeof clearSprites==='function')clearSprites()}
+  teamColorFix();if(typeof clearSprites==='function')clearSprites();if(typeof avc==='object')for(const k in avc)delete avc[k]}   // 새 게임은 선수 id를 1부터 다시 쓰므로 얼굴 그림 캐시도 비움
 // 우리 메인 색과 비슷한(RGB 거리 < COL_NEAR) AI 구단은 다른 유니폼으로: 원래 색에서 매번 다시 계산하므로 세이브에 저장하지 않는다
 const TEAM_C0=TEAMS.map(t=>[t.c1,t.c2]),COL_NEAR=80,
   ALT_C=[['#20b2aa','#ffffff'],['#e85d9a','#fff3e0'],['#f2c94c','#2b1d12'],['#7a1f3d','#ffd23f'],['#0e7490','#e0f7ff'],['#4a4a52','#ffd23f'],['#1f8a4c','#ffe066'],['#b45309','#fff3e0']];
@@ -110,7 +110,7 @@ let G=null;
 let V={v:'title',tab:'home',sq:'bat',pid:null,mail:null,sel:null,team:null,mgr:{nm:'',hair:0},toast:[]};
 
 // ================= 픽셀 아바타 =================
-const avc={};
+var avc={};   // var: 위의 applyClub(CLUB0)이 먼저 불려도 오류 없게
 function avatarCanvas(ap,c1,c2,pitcher,catcher){
   const c=document.createElement('canvas');c.width=20;c.height=24;const x=c.getContext('2d');
   const f=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
@@ -176,7 +176,7 @@ function avatarCanvas(ap,c1,c2,pitcher,catcher){
   return c;
 }
 function av(p){
-  const key=p.id+':'+p.t;if(avc[key])return avc[key];
+  const key=p.id+':'+p.t+':'+p.pos;if(avc[key])return avc[key];
   const T=p.t>=0?TEAMS[p.t]:{c1:'#9a9aa8',c2:'#ffffff'};
   return avc[key]=avatarCanvas(p.ap,T.c1,T.c2,isP(p),p.pos==='C').toDataURL();
 }
