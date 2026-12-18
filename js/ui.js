@@ -1,3 +1,9 @@
+// 배경색(설정): 기기에 저장(계정 공통), 기본은 하늘색(CSS --sky 그대로, 다크 모드면 남색). 슬레이트는 어두워서 바탕 위 회색 글씨를 밝게(.bgd)
+const BGS=[['sky','하늘',null],['mist','안개 파랑','#a9bfcf'],['sage','세이지','#b4c3aa'],['oat','오트밀','#d6ccb8'],['gray','웜 그레이','#c3beb6'],['slate','슬레이트','#5f6c78']],BG_K=SAVE+'_bg';
+function bgCur(){try{const k=localStorage.getItem(BG_K);return BGS.some(b=>b[0]===k)?k:'sky'}catch(e){return 'sky'}}
+function bgApply(){const b=BGS.find(x=>x[0]===bgCur()),r=document.documentElement;if(b[2])r.style.setProperty('--sky',b[2]);else r.style.removeProperty('--sky');r.classList.toggle('bgd',b[0]==='slate')}
+function bgSet(k){try{localStorage.setItem(BG_K,k)}catch(e){}bgApply()}
+bgApply();
 // ================= 화면 =================
 const app=$('#app');
 let LG=null;
@@ -21,7 +27,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.96.9</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.0</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -607,7 +613,8 @@ function tClub(){
   goal:()=>`  <section class="pn"><h3>구단 목표<small>${done}/${GOALS.length} 달성</small></h3>${GOALS.map(g=>{const d=G.goals[g[0]];return `<div class="goal${d?' ok':''}"><span>${d?'✅':pxi('🎯')}</span><div><b>${g[1]}</b><small>${g[2]}${d?` · ${d.y} 달성`:` · 보상 ${g[4][0]?won(g[4][0])+' · ':''}팬 +${g[4][1]}`}</small></div></div>`}).join('')}</section>
   <section class="pn"><h3>영구결번<small>구단 레전드의 등번호 · ${G.rnum.length}/${RN_MAX}</small></h3><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${slots.map(jers).join('')}</div>
   <p class="muted" style="margin:8px 0 0;font-size:13px">${CK()}에서 ${RN_MIN}시즌 이상 뛴 선수가 은퇴를 알리면, 그 메일에서 영구결번 여부를 정해요. 최대 ${RN_MAX}명까지예요.</p></section>`,
-  set:()=>`  <section class="pn"><h3>설정</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>직접 플레이 난이도</span><div class="seg" style="flex:none">${['쉬움','보통','프로'].map((l,i)=>`<button data-diff="${i}" aria-pressed="${(G.diff||0)===i}">${l}</button>`).join('')}</div></div>
+  set:()=>`  <section class="pn"><h3>설정</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>직접 플레이 난이도</span><div class="seg" style="flex:none;white-space:nowrap">${['쉬움','보통','프로'].map((l,i)=>`<button data-diff="${i}" aria-pressed="${(G.diff||0)===i}">${l}</button>`).join('')}</div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span>배경색</span><div class="bgsw">${BGS.map(([k,l,c])=>`<button data-bg="${k}" aria-label="${l}" title="${l}" aria-pressed="${bgCur()===k}" style="background:${c||'#8fd3ff'}"></button>`).join('')}</div></div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span>효과음</span><button class="btn w" data-a="mute">${G.mute?'꺼짐':'켜짐'}</button></div>
   <button class="btn w" data-a="totitle" style="width:100%;margin-top:12px">타이틀로</button><p class="muted" style="font-size:13px;margin:8px 0 0">진행 상황은 이 브라우저에 자동 저장돼요.</p></section>
   <section class="pn save"><h3>저장 코드<small>다른 기기·브라우저로 옮기기</small></h3>${V.saveMsg?`<p class="chip" style="white-space:normal">${esc(V.saveMsg)}</p>`:''}
@@ -726,8 +733,9 @@ function vPost(){
 
 // ================= 입력 =================
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-cmp],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-sclv],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
+  const t=e.target.closest('[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-cmp],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-sclv],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
   const d=t.dataset;
+  if(d.bg){bgSet(d.bg);render();return}
   if(d.hofon!=null){if(!hofToggle(d.hofon))toast(`명예의 전당에는 ${HOF_MAX}명까지 등록할 수 있어요. 먼저 한 명을 내려 주세요`);V.hofL=hofLocal();render();return}
   if(d.hofp){V.hofSel=d.hofp;render();return}
   if(d.pt!==undefined){if(PL&&PL.st==='select'){PL.sel=d.pt;paintPlay()}return}
