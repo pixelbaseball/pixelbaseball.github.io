@@ -13,7 +13,7 @@ function render(){
   if(V.v!=='play')stopPlay();
   if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
   const f={fired:vFired,title:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
-  app.innerHTML=f()+adModal()+modalHtml()+revModal()+retModal()+toastHtml();
+  app.innerHTML=f()+adModal()+modalHtml()+offModal()+revModal()+retModal()+toastHtml();
   if(V.v==='title')startTitle();
   if(V.v==='new1')drawPick();
   if(V.v==='new3')drawPros();
@@ -27,7 +27,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.8</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.9</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -846,7 +846,10 @@ app.addEventListener('click',e=>{
   if(a==='back2'){syncPros();V.v='new2';render();return}
   if(a==='sign'){syncPros();const bad=V.pros.findIndex(x=>!x.nm.trim());if(bad>=0){const el=$('#pnm'+bad);if(el){el.focus();el.placeholder='이름을 적어주세요'}return}
     newGame(V.mgr.nm,V.mgr.hair,V.pros.map(x=>({...x,nm:x.nm.trim()})),V.club);G.mgr.ap={...mgrFace0()};save();V.pros=null;V.club=null;V.v='hub';V.tab='home';render();scrollTo(0,0);return}
-  if(a==='cont'){const rq=pendReq();if(rq){toast(rq.rd&&rq.need?'📝 메일에서 먼저 결정해 주세요':'📝 필독 메일을 먼저 읽어 주세요');V.mailSeq=[rq.id];V.tab='mail';V.mail=rq.id;rq.rd=true;save();render();scrollTo(0,0);return}V.faMsg='';cont();if(V.v==='hub')render();return}
+  if(a==='cont'){const rq=pendReq();if(rq){toast(rq.rd&&rq.need?'📝 메일에서 먼저 결정해 주세요':'📝 필독 메일을 먼저 읽어 주세요');V.mailSeq=[rq.id];V.tab='mail';V.mail=rq.id;rq.rd=true;save();render();scrollTo(0,0);return}if(G.phase==='off'&&[2,3,4].includes(G.off.step)){V.offAsk=1;render();return}   // 재계약·FA·드래프트는 넘기기 전에 한 번 더 묻는다
+    V.faMsg='';cont();if(V.v==='hub')render();return}
+  if(a==='offno'){V.offAsk=0;render();return}
+  if(a==='offok'){V.offAsk=0;V.faMsg='';cont();if(V.v==='hub')render();return}
   if(a==='auto'){autoTeam(G.teams[0]);save();render();return}
   if(a==='posw'){toast('⚠ '+d.v);const y=scrollY;render();scrollTo(0,y);return}
   if(a==='rest'){const ch=restRotate();save();toast(ch.length?`🔄 ${ch.slice(0,4).join(', ')}${ch.length>4?' 외':''}`:'👍 모두 체력이 괜찮아서 그대로 둘게요');render();return}
@@ -1220,6 +1223,12 @@ function adStart(k,p){if(V.ad||!radCan(k,p))return;if(noAds()){radGive(k,p);rend
     if(left>0){if(el)el.textContent=left;return}
     clearInterval(iv);const a=V.ad;V.ad=null;radGive(a.k,a.pid!=null?G.P[a.pid]:null);render()},200)}
 function adModal(){return V.ad?`<div class="modal"><div class="mbox" style="text-align:center"><h3 style="margin:0 0 8px">🎬 광고 (테스트)</h3><p class="muted" style="margin:0 0 12px">앱 출시 후에는 여기에 실제 광고가 나와요.</p><b id="adsec" style="font-size:32px">${Math.max(1,Math.ceil((V.ad.end-Date.now())/1000))}</b><p class="muted" style="margin:8px 0 0;font-size:13px">끝나면 보상이 바로 들어와요</p></div></div>`:''}
+function offModal(){if(!V.offAsk||!G||G.phase!=='off'){V.offAsk=0;return ''}const s=G.off.step;
+  const left=s===2?(G.off.exp||[]).filter(e=>e.res!=='재계약'&&G.P[e.id]&&G.P[e.id].t===0&&G.P[e.id].yrs<=0).length:0;
+  const msg=s===2?(left?`재계약하지 않은 선수 <b>${left}명</b>은 FA로 팀을 떠나요.`:'계약 만료 선수 정리가 끝났어요.'):s===3?'FA 시장이 닫혀요. 남은 FA 선수는 다른 구단으로 가요.':'드래프트를 마치고 다음 단계로 가요.';
+  return `<div class="modal" data-a="offno"><div class="mbox" data-a="noop"><h3 style="margin:0 0 10px">${OFFSTEP[s]} 단계를 넘길까요?</h3>
+  <p style="margin:0 0 6px;font-size:14px">${msg}</p><p class="muted" style="margin:0 0 12px;font-size:13px">다음은 '${OFFSTEP[s+1]}' 단계예요. 넘기면 되돌릴 수 없어요.</p>
+  <div style="display:flex;gap:8px"><button class="btn w" style="flex:1" data-a="offno">취소</button><button class="btn g" style="flex:1" data-a="offok">넘기기</button></div></div></div>`}
 function modalHtml(){if(!G||V.relAsk==null)return '';const p=G.P[V.relAsk];if(!p||p.t!==0){V.relAsk=null;return ''}
   const cost=Math.round(p.sal*.5*Math.max(1,p.yrs)),ok=G.money>=cost;
   return `<div class="modal" data-a="relno"><div class="mbox" data-a="noop">
