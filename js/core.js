@@ -399,6 +399,8 @@ function load(n){if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(S
     p.a.hld=Math.max(1,Math.round((p.a.hld-UND_ALL)*UND_HLD));if(p.pt){const b=p.pt.reduce((a,x)=>x.v>a.v?x:a);p.pt.forEach(x=>{if(x!==b&&x.nm!=='너클볼')x.v=Math.max(1,x.v-UND_ALL)})}}}
   if(!G.armFix2){G.armFix2=1;for(const id in G.P){const p=G.P[id];if(p.arm&&p.arm!=='O')noFork(p)}}   // 능력치 다시 뽑기에서 폼만 안 바뀌어 생긴 사이드·언더 포크 정리
   if(!G.ptCap){G.ptCap=1;for(const id in G.P){const p=G.P[id];if(p.pt)p.pt.forEach(x=>x.v=Math.min(PTMAX,x.v))}}
+  // 불펜 그룹 인원 제한(v0.97.7): 필승조 3·추격조 3·롱릴리프 2를 넘는 선수는 엔트리 제외로
+  if(!G.penFix){G.penFix=1;for(const tm of G.teams||[]){if(!tm.pen)continue;const [w,c]=penSplit(tm),g=[tm.pen.slice(0,w),tm.pen.slice(w,w+c),tm.pen.slice(w+c)].map((x,i)=>x.slice(0,PEN_MAX[i]));tm.pen=g.flat();tm.pg=[g[0].length,g[1].length]}}
   if(!G.chaseFix){G.chaseFix=1;for(const tm of G.teams||[]){if(!tm.pen||!tm.pg)continue;const [w,cc]=tm.pg;if(cc>3){const drop=tm.pen.slice(w+3,w+cc);tm.pen=tm.pen.filter(i=>!drop.includes(i));tm.pg=[w,3]}}}
   // v0.96.7: 포지션이 지명타자인 선수는 팀에서 가장 적은 수비 포지션 중 OVR이 가장 높게 나오는 곳으로 옮김(능력치는 그대로)
   if(!G.dhFix){G.dhFix=1;const FP=['C','1B','2B','3B','SS','LF','CF','RF'];

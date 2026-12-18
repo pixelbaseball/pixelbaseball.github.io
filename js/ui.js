@@ -27,7 +27,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.6</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.7</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -475,7 +475,7 @@ function swapSel(a,b){
   const grp=s=>'lb'.includes(k(s))?'bat':'pit';
   if(b[0]==='g'||a[0]==='g'){if(a[0]==='g')[a,b]=[b,a];if(a[0]==='g'||!'ps'.includes(k(a)))return false;
     const id=k(a)==='p'?tm.pen[ix(a)]:ix(a),sp=penSplit(tm),gi='WCL'.indexOf(b[1]);
-    const arr=[tm.pen.slice(0,sp[0]),tm.pen.slice(sp[0],sp[0]+sp[1]),tm.pen.slice(sp[0]+sp[1])].map(x=>x.filter(y=>y!==id));if(gi===1&&arr[1].length>=CHASE_MAX){toast(`추격조는 최대 ${CHASE_MAX}명이에요. 한 명을 엔트리 제외로 빼고 넣어 주세요`);return true}arr[gi].push(id);
+    const arr=[tm.pen.slice(0,sp[0]),tm.pen.slice(sp[0],sp[0]+sp[1]),tm.pen.slice(sp[0]+sp[1])].map(x=>x.filter(y=>y!==id));if(arr[gi].length>=PEN_MAX[gi]){toast(`${PEN_NM[gi]}는 최대 ${PEN_MAX[gi]}명이에요. 한 명을 빼고 넣어 주세요`);return true}arr[gi].push(id);
     tm.pen=[...arr[0],...arr[1],...arr[2]];tm.pg=[arr[0].length,arr[1].length];return true}
   const out=s=>'bs'.includes(k(s));
   if(grp(a)!==grp(b)||(out(a)&&out(b)))return false;

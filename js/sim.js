@@ -35,7 +35,7 @@ function rolePen(p,role){if(!p||!isP(p))return 0;role=role??pRole(p);if(!role||r
 const pFat=p=>Math.max(0,80-(p.cond??90))*.06+rolePen(p)/5;
 const curLim=(cur,p)=>lim(p,cur.start?'start':cur.long?'long':'pen')*cl((p.cond??90)/90,.5,1.05);
 // 불펜 3그룹: tm.pen 앞에서부터 필승조 · 추격조 · 롱릴리프 (tm.pg=[필승조 수, 추격조 수])
-const LONG_N=2,CHASE_MAX=3;   // 롱릴리프 기본 인원
+const LONG_N=2,CHASE_MAX=3,PEN_MAX=[3,CHASE_MAX,LONG_N],PEN_NM=['필승조','추격조','롱릴리프'];   // 그룹별 최대 인원: 필승조 3 · 추격조 3 · 롱릴리프 2 (v0.97.7)
 function penSplit(tm){const n=tm.pen.length;let w,c;
   if(tm.pg){w=Math.min(tm.pg[0],n);c=Math.min(tm.pg[1],n-w)}
   else{const l=n>=5?LONG_N:n>=4?1:0;w=Math.min(3,n-l);c=n-w-l}
@@ -361,7 +361,7 @@ function autoTeam(tm){
   const inRot=new Set(tm.rotn);let rp2=rps.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));const tail=extra.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));
   // 롱릴리프 2명: 남는 선발을 우선, 모자라면 필승조(상위 3명)를 뺀 불펜 중 스태미나 높은 투수로 채움
   if(tail.length<LONG_N){const pick2=rp2.slice(3).sort((a,b)=>A(b,'stm')-A(a,'stm')).slice(0,LONG_N-tail.length);rp2=rp2.filter(p=>!pick2.includes(p));tail.unshift(...pick2)}
-  tm.pen=[...rp2.slice(0,3),...rp2.slice(3,3+CHASE_MAX),...tail].map(p=>p.id);   // 추격조는 최대 3명, 남는 불펜은 엔트리 제외
+  tm.pen=[...rp2.slice(0,3),...rp2.slice(3,3+CHASE_MAX),...tail.slice(0,LONG_N)].map(p=>p.id);   // 그룹별 최대 인원(PEN_MAX), 남는 불펜은 엔트리 제외
   tm.pg=null;{const sp=penSplit(tm);tm.pg=[sp[0],sp[1]]}
 }
 
