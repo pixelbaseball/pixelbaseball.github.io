@@ -21,7 +21,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.96.5</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.96.6</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -841,7 +841,7 @@ app.addEventListener('click',e=>{
   if(a==='cont'){const rq=pendReq();if(rq){toast(rq.rd&&rq.need?'📝 메일에서 먼저 결정해 주세요':'📝 필독 메일을 먼저 읽어 주세요');V.mailSeq=[rq.id];V.tab='mail';V.mail=rq.id;rq.rd=true;save();render();scrollTo(0,0);return}V.faMsg='';cont();if(V.v==='hub')render();return}
   if(a==='auto'){autoTeam(G.teams[0]);save();render();return}
   if(a==='posw'){toast('⚠ '+d.v);const y=scrollY;render();scrollTo(0,y);return}
-  if(a==='rest'){const ch=restRotate();save();toast(ch.length?`🔄 ${ch.length}명 교체: ${ch.slice(0,3).join(', ')}${ch.length>3?' 외':''}`:'👍 모두 체력이 괜찮아서 그대로 둘게요');render();return}
+  if(a==='rest'){const ch=restRotate();save();toast(ch.length?`🔄 ${ch.slice(0,4).join(', ')}${ch.length>4?' 외':''}`:'👍 모두 체력이 괜찮아서 그대로 둘게요');render();return}
   if(a==='golu'){guide('lineup');V.v='hub';V.tab='squad';V.sq='lu';render();scrollTo(0,0);return}
   if(a==='mute'){G.mute=!G.mute;save();render();return}
   if(a==='cheap'){V.chMsg=cheapSign(+d.v);render();return}

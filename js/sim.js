@@ -323,28 +323,30 @@ function commit(g){
 }
 
 // ================= 라인업 자동 =================
-// 자동 교체(체력 안배): 부상자·크게 지친 주전(체력 45 미만)은 무조건, 조금 지친 주전(65 미만)은 비슷한 실력의 후보가 있을 때만 쉬게 하고, 체력 좋은 후보 중 가장 알맞은 선수로 바꾼다.
+// 수비 위치별 선수 고르기: ① 그 포지션 선수(posPen 0) 먼저 ② 그중 OVR 높은 순. 맞는 선수가 없으면 OVR−포지션 감점이 높은 선수.
+// fresh면 체력을 먼저 본다: 부상·체력 45 미만은 맨 뒤, 체력 65 미만은 그다음. 부상자는 fresh가 아니어도 맨 뒤
+const LU_ORD=['C','SS','2B','CF','3B','1B','LF','RF'],TIRED=65,EXHAUST=45;
+function pickLu(tm,fresh){const bat=tm.ids.map(i=>G.P[i]).filter(p=>p&&!isP(p)),used=new Set(),m={};
+  const tier=p=>injured(p)?2:!fresh?0:(p.cond??90)<EXHAUST?2:(p.cond??90)<TIRED?1:0;
+  for(const pos of LU_ORD){const c=bat.filter(p=>!used.has(p.id)).sort((x,y)=>tier(x)-tier(y)||(posPen(x,pos)>0)-(posPen(y,pos)>0)||(ovr(y)-posPen(y,pos))-(ovr(x)-posPen(x,pos)))[0];
+    if(!c)break;used.add(c.id);m[pos]=c.id}
+  const dh=bat.filter(p=>!used.has(p.id)).sort((x,y)=>tier(x)-tier(y)||(A(y,'con')+A(y,'pow'))-(A(x,'con')+A(x,'pow')))[0];if(dh)m.DH=dh.id;
+  return m}
+// 자동 교체: 위 기준을 체력 우선으로 다시 적용한다. 타순 자리는 그대로 두고 그 자리의 선수만 바꾼다.
 // 지친 불펜(체력 50 미만)도 쉬고 있는 투수로 바꾼다. 바뀐 내용을 문자열 배열로 돌려준다
-function restRotate(){const tm=G.teams[0],ch=[],cond=p=>p.cond??90,OF=['LF','CF','RF','OF'],IF=['SS','2B','3B','1B','IF'];
-  const fit=(p,pos)=>ovr(p)+(p.pos===pos?12:OF.includes(pos)&&OF.includes(p.pos)?6:IF.includes(pos)&&IF.includes(p.pos)?6:pos==='DH'?0:pos==='C'?-30:-8);
-  for(const x of tm.lu){const p=G.P[x.id];if(!(injured(p)||cond(p)<65))continue;
-    const inLu=new Set(tm.lu.map(y=>y.id));
-    const q=tm.ids.map(i=>G.P[i]).filter(c=>!isP(c)&&!inLu.has(c.id)&&!injured(c)&&cond(c)>=80).sort((a,b)=>fit(b,x.pos)-fit(a,x.pos))[0];
-    if(q&&(injured(p)||cond(p)<45||fit(q,x.pos)>=fit(p,x.pos)-14)){ch.push(`${p.nm}(${injured(p)?'부상':'체력 '+Math.round(cond(p))})→${q.nm}`);x.id=q.id}}
+function restRotate(){const tm=G.teams[0],ch=[],cond=p=>p.cond??90,m=pickLu(tm,true);
+  const old=new Map(tm.lu.map(x=>[x.id,x.pos])),nw=new Set(Object.values(m));
+  tm.lu.forEach(x=>{const p=G.P[x.id];if(!nw.has(x.id))ch.push(`${p.nm}(${injured(p)?'부상':'체력 '+Math.round(cond(p))}) 휴식`)});
+  for(const x of tm.lu){const nid=m[x.pos];if(nid==null||nid===x.id)continue;const q=G.P[nid];
+    ch.push(old.has(nid)?`${q.nm} ${PSHORT[old.get(nid)]||old.get(nid)}→${PSHORT[x.pos]||x.pos}`:`${q.nm} 출전`);x.id=nid}
   const used=new Set([...tm.rotn,tm.cl,...tm.pen]);
   tm.pen=tm.pen.map(id=>{const p=G.P[id];if(!(injured(p)||cond(p)<50))return id;
     const q=tm.ids.map(i=>G.P[i]).filter(c=>isP(c)&&!used.has(c.id)&&!injured(c)&&cond(c)>=80).sort((a,b)=>ovr(b)-ovr(a))[0];
     if(!q)return id;used.add(q.id);ch.push(`${p.nm}→${q.nm}`);return q.id});
   return ch}
 function autoTeam(tm){
-  const ps=tm.ids.map(i=>G.P[i]),bat=ps.filter(p=>!isP(p)),pit=ps.filter(isP);
-  const used=new Set(),lu=[];
-  const OF=['LF','CF','RF','OF'],IF=['SS','2B','3B','1B','IF'];
-  for(const pos of['C','SS','2B','CF','3B','1B','LF','RF']){
-    const c=bat.filter(p=>!used.has(p.id)).map(p=>({p,v:ovr(p)+(p.pos===pos?12:OF.includes(pos)&&OF.includes(p.pos)?6:IF.includes(pos)&&IF.includes(p.pos)?6:pos==='C'?-30:0)})).sort((a,b)=>b.v-a.v)[0];
-    if(!c)break;used.add(c.p.id);lu.push({id:c.p.id,pos});
-  }
-  const dh=bat.filter(p=>!used.has(p.id)).sort((a,b)=>(A(b,'con')+A(b,'pow'))-(A(a,'con')+A(a,'pow')))[0];if(dh)lu.push({id:dh.id,pos:'DH'});
+  const ps=tm.ids.map(i=>G.P[i]),pit=ps.filter(isP);
+  const m=pickLu(tm,false),lu=[...LU_ORD,'DH'].filter(pos=>m[pos]!=null).map(pos=>({id:m[pos],pos}));
   const off=p=>A(p,'con')+A(p,'pow')+A(p,'eye')*.6;
   const s=[...lu].sort((a,b)=>off(G.P[b.id])-off(G.P[a.id]));
   const lead=[...s].sort((a,b)=>(A(G.P[b.id],'spd')+A(G.P[b.id],'eye'))-(A(G.P[a.id],'spd')+A(G.P[a.id],'eye')))[0];
