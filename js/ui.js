@@ -27,7 +27,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.4</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.5</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -733,7 +733,7 @@ function vPost(){
 
 // ================= 입력 =================
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-cmp],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-sclv],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
+  const t=e.target.closest('[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-cmp],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-fsl],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
   const d=t.dataset;
   if(d.bg){bgSet(d.bg);render();return}
   if(d.hofon!=null){if(!hofToggle(d.hofon))toast(`명예의 전당에는 ${HOF_MAX}명까지 등록할 수 있어요. 먼저 한 명을 내려 주세요`);V.hofL=hofLocal();render();return}
@@ -795,13 +795,13 @@ app.addEventListener('click',e=>{
   if(d.zc!=null){const i=+d.zc;const pid=V.zonePick;V.zonePick=null;if(i>=0)useZone(G.P[pid],i);render();return}
   if(d.scout){V.xMsg=scSend(+d.scout);toast(V.xMsg);render();return}
   if(d.colv){const [r,l]=d.colv.split(':');V.hireMsg=coachLevel(r,+l);toast(V.hireMsg);render();return}
-  if(d.sclv){V.xMsg=scLevel(+d.sclv);toast(V.xMsg);render();return}
   if(d.scc){const [k,v]=d.scc.split(':');scInit();G.sc2.crit[k]=['minOvr','ageMax','maxSal'].includes(k)?+v:v;render();return}
   if(d.xs){V.xsub=d.xs;V.xMsg='';render();return}
   if(d.xt){V.xteam=+d.xt;render();return}
   if(d.xpf){V.xpf=d.xpf;render();return}
   if(d.fsp){V.fsPos=d.fsp;render();return}
   if(d.fst){V.fsTier=d.fst;render();return}
+  if(d.fsl){V.fsLv=+d.fsl;render();return}
   if(d.fsg){V.xMsg=fsSign(+d.fsg);render();return}
   if(d.rel){V.relAsk=+d.rel;render();return}
   if(d.trc!=null){const i=+d.trc,pid=V.trPick;V.trPick=null;if(i>-9)useTrait(G.P[pid],i);render();return}
@@ -821,7 +821,7 @@ app.addEventListener('click',e=>{
   if(a==='noad'){buyNoAd();render();return}
   if(a==='adm'){const el=document.getElementById('admc');toast(admUnlock(el?el.value:''));render();return}
   if(a==='postall'){postAll();save();render();return}
-  if(a==='fsgo'){V.xMsg=fsRequest(V.fsPos||'SP',V.fsTier||'mid');render();return}
+  if(a==='fsgo'){V.xMsg=fsRequest(V.fsPos||'SP',V.fsTier||'mid',V.fsLv||3);render();return}
   if(a==='new'){let n=0;for(let i=1;i<=SLOTS&&!n;i++)if(!slotInfo(i))n=i;if(n){SLOT=n;V.v='new1'}else{V.slotNew=1;V.v='slots'}render();return}
   if(a==='slots'){V.slotNew=0;V.v='slots';render();return}
   if(a==='ach'){V.v='ach';render();scrollTo(0,0);return}
@@ -1054,10 +1054,11 @@ function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
     <div class="pl">${ps.map(p=>`<div class="dp">${plRow(p,'')}${p.foreign?'<span class="nott">외국인<br>트레이드 불가</span>':`<button class="btn g" data-trade="${p.id}" ${tradeOpen()?'':'disabled'}>협상</button>`}</div>`).join('')}</div></section>`}
   if(sub==='scout')body=scoutCenter();
   if(sub==='foreign'){const r=G.fs.req,cands=G.fs.cands.map(i=>G.P[i]).filter(p=>p&&p.t===-3),pos=V.fsPos||'SP',tier=V.fsTier||'mid';
-    body=`<section class="pn"><h3>해외 스카우트 파견<small>비용 ${won(FS_FEE)} · ${off?'즉시':FS_DAYS+'일 소요'}</small></h3>
-    ${r?`<p class="chip" style="white-space:normal;margin:0">🔭 ${FS_POS[r.pos]} (${FS_TIER[r.tier][0]}) 찾는 중… ${Math.max(0,r.ready-G.day)}일 뒤 도착</p>`:`
+    body=`<section class="pn"><h3>해외 스카우트 파견<small>${off?'즉시':FS_DAYS+'일 소요'}</small></h3>
+    ${r?`<p class="chip" style="white-space:normal;margin:0">🔭 ${FS_POS[r.pos]} (${FS_TIER[r.tier][0]}, ${fsLv(r.lv)[2]}) 찾는 중… ${Math.max(0,r.ready-G.day)}일 뒤 도착</p>`:`
     <p class="muted" style="font-size:13px;margin:0 0 6px">원하는 포지션</p><div class="seg wrap">${Object.entries(FS_POS).map(([k,l])=>`<button data-fsp="${k}" aria-pressed="${pos===k}">${l}</button>`).join('')}</div>
     <p class="muted" style="font-size:13px;margin:10px 0 6px">찾을 수준</p><div class="seg wrap">${Object.entries(FS_TIER).map(([k,[l,d]])=>`<button data-fst="${k}" aria-pressed="${tier===k}">${l}<small>${d}</small></button>`).join('')}</div>
+    <p class="muted" style="font-size:13px;margin:10px 0 6px">파견 규모 <small>비쌀수록 더 좋은 선수를 찾고 잠재력도 정확히 봐요</small></p><div class="seg">${FS_LV.map(([l,f,n])=>`<button data-fsl="${l}" aria-pressed="${(V.fsLv||3)===l}">${n}<small>${won(f)} · Lv.${l}</small></button>`).join('')}</div>
     <button class="btn g" style="width:100%;margin-top:10px" data-a="fsgo">스카우트 보내기</button>`}
     <p class="muted" style="font-size:13px;margin:8px 0 0">스카우트가 후보 3명을 골라 리포트를 보내요. 외국인 선수는 팀당 최대 ${FLIM}명 (현재 ${fCount(0)}명).</p></section>
     ${cands.length?`<section class="pn"><h3>스카우팅 리포트<small>${cands.length}명</small></h3>${cands.map(p=>`<div class="fsr"><div class="pl">${plRow(p,"")}</div><p class="rep">📝 ${esc(p.rep)}</p><div class="ctl"><span class="muted" style="font-size:13px">요구 ${p.askY}년 · 연봉 ${won(p.ask)}<br>계약금 ${won(Math.round(p.ask*.3))}</span><button class="btn g" data-fsg="${p.id}">계약</button></div></div>`).join('')}<p class="muted" style="font-size:13px;margin:0">다음 스카우트를 보내면 지금 후보들은 사라져요.</p></section>`:''}`}
@@ -1190,10 +1191,8 @@ function scoutBtn(p){scInit();const S=G.sc2,job=S.jobs.find(j=>j.id===p.id);
   if(p.sc&&!again)return '';
   return `<button class="btn g" data-scout="${p.id}" style="width:100%;margin-top:8px" ${S.jobs.length>=SC_MAN?'disabled':''}>🔭 ${again?'다시 ':''}스카우트 보내기 (Lv.${S.lv} · ${SC_DAYS[S.lv]}일 · 진행 ${S.jobs.length}/${SC_MAN})</button>`}
 function scoutPanel(){scInit();const S=G.sc2;
-  return `<section class="pn"><h3>🔭 스카우터 <span class="chip">Lv.${S.lv}</span><small>연봉 ${won(SC_SAL[S.lv])}/시즌</small></h3>
-  <p class="muted" style="font-size:13px;margin:0 0 8px">레벨이 높을수록 잠재력을 더 정확하게 봐요 · 리포트 ${SC_DAYS[S.lv]}일</p>
-  <div class="seg wrap">${[1,2,3,4,5].map(l=>`<button data-sclv="${l}" aria-pressed="${S.lv===l}">Lv.${l}<small>${won(SC_SAL[l])}</small></button>`).join('')}</div>
-  <p class="muted" style="font-size:12px;margin:6px 0 0">레벨은 연봉을 바꾸면 바로 바뀌고, 연봉은 경기마다 나눠서 나가요 (샐러리캡 제외).</p>
+  return `<section class="pn"><h3>🔭 스카우터 <span class="chip">Lv.${S.lv}</span></h3>
+  <p class="muted" style="font-size:13px;margin:0">잠재력 오차 ±${SC_ERR[S.lv]} 안팎 · 리포트 ${SC_DAYS[S.lv]}일 · 연봉 없음</p>
   ${V.tab!=='xfer'?'<button class="btn w" data-a="toscout" style="width:100%;margin-top:8px">이적 → 스카우트 센터</button>':''}</section>`}
 function scoutCenter(){scInit();const S=G.sc2,c=S.crit;
   const segs=(k,opts)=>`<div class="seg wrap">${opts.map(([v,l])=>`<button data-scc="${k}:${v}" aria-pressed="${String(c[k])===String(v)}">${l}</button>`).join('')}</div>`;

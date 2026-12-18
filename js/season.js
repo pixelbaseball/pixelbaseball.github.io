@@ -775,7 +775,9 @@ function useTrait(p){shopInit();if(!p||p.t!==0||G.inv.trait<1)return;const old=p
   V.trFx={pid:p.id,all:1};const f=a=>a.length?a.join(', '):'없음';toast(`🃏 ${f(old)} → ${f(nt)}`);if(nt.some(isLegTr))toast(`🌈 전설 특성 ${nt.filter(isLegTr).join(', ')} 획득!!`);if(nt.some(isRareTr))toast(`✨ 희귀 특성 ${nt.filter(isRareTr).join(', ')} 획득!`);plog(p,`특성 리롤: ${f(old)} → ${f(nt)}`);save()}
 
 // ================= 이적 센터: 외국인 선수 제한 & 외국인 스카우팅 =================
-const ROS_MIN=26,ROS_MAX=32,AVAIL_MIN=22,FLIM=3,FS_FEE=2000,FS_DAYS=7;
+const ROS_MIN=26,ROS_MAX=32,AVAIL_MIN=22,FLIM=3,FS_DAYS=7;
+// 외국인 스카우트 파견 3단계: [스카우터 레벨 효과, 비용(만), 이름]
+const FS_LV=[[1,1000,'기본 파견'],[3,2000,'숙련 파견'],[5,5000,'최정예 파견']],fsLv=lv=>FS_LV.find(x=>x[0]===lv)||FS_LV[1];
 // AI 구단 외국인 스카우팅: 외국인 선수가 빠진 자리만큼 새로 생성
 // 오버롤 = 평균 86, 표준편차 3.5인 정규분포에서 뽑되 73~99 밖이면 다시 뽑음 (양 끝 근처는 각 1~2% 정도)
 // A등급 1명: 평균 86 · 표준편차 4, 73~99 / B등급 2명: 평균 81 · 표준편차 3.5, 72~90 (범위 밖이면 다시 뽑음)
@@ -825,22 +827,22 @@ function aiForeignFill(){for(let t=1;t<8;t++){
 const fCount=t=>G.teams[t].ids.filter(i=>G.P[i]&&G.P[i].foreign).length;
 // 우리 팀 외국인 스카우팅: 스카우터 Lv.3 기준 실속형 74 · 주전급 81 · 에이스급 85, 레벨 1당 평균 ±2 (범위도 함께 이동, 최대 99)
 const FS_DIST={low:{mu:74,sd:3.5,lo:66,hi:84},mid:{mu:81,sd:3.5,lo:72,hi:90},high:{mu:85,sd:4,lo:75,hi:97}};
-function fsDist(tier){scInit();const b=FS_DIST[tier],sh=(G.sc2.lv-3)*2;return {mu:b.mu+sh,sd:b.sd,lo:b.lo+sh,hi:Math.min(99,b.hi+sh)}}
+function fsDist(tier,lv){const b=FS_DIST[tier],sh=((lv||3)-3)*2;return {mu:b.mu+sh,sd:b.sd,lo:b.lo+sh,hi:Math.min(99,b.hi+sh)}}
 const FS_POS={C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',SP:'선발 투수',RP:'불펜 투수'};
 const FS_TIER={low:['실속형','연봉 부담 적은 선수 위주',11.0],mid:['주전급','바로 주전으로 뛸 선수',12.3],high:['에이스급','최고 수준, 몸값도 최고',13.6]};
 function fsInit(){if(!G.fs)G.fs={req:null,cands:[]}}
-function fsRequest(pos,tier){fsInit();if(G.fs.req)return '이미 스카우트가 출장 중이에요.';if(G.money<FS_FEE)return '운영 자금이 부족해요.';
-  fin('staff',-FS_FEE);G.fs.cands.forEach(id=>{if(G.P[id]&&G.P[id].t===-3)delete G.P[id]});G.fs.cands=[];
-  G.fs.req={pos,tier,day:G.day,ready:G.phase==='off'?G.day:G.day+FS_DAYS,off:G.phase==='off'};if(G.phase==='off')fscoutTick();save();
-  return `🔭 스카우트가 ${FS_POS[pos]} (${FS_TIER[tier][0]}) 찾으러 떠났어요. ${G.phase==='off'?'바로':FS_DAYS+'일 뒤'} 리포트가 도착해요.`}
+function fsRequest(pos,tier,lv){fsInit();const [L,fee,nm]=fsLv(lv);if(G.fs.req)return '이미 스카우트가 출장 중이에요.';if(G.money<fee)return '운영 자금이 부족해요.';
+  fin('staff',-fee);G.fs.cands.forEach(id=>{if(G.P[id]&&G.P[id].t===-3)delete G.P[id]});G.fs.cands=[];
+  G.fs.req={pos,tier,lv:L,day:G.day,ready:G.phase==='off'?G.day:G.day+FS_DAYS,off:G.phase==='off'};if(G.phase==='off')fscoutTick();save();
+  return `🔭 ${nm} 스카우트가 ${FS_POS[pos]} (${FS_TIER[tier][0]}) 찾으러 떠났어요. ${G.phase==='off'?'바로':FS_DAYS+'일 뒤'} 리포트가 도착해요.`}
 function fsReport(p){const keys=isP(p)?Object.keys(PA):['con','pow','eye','spd','rng','fld','arm'],nm=isP(p)?PA:BA;
   const ks=keys.map(k=>[k,p.a[k]]).sort((a,b)=>b[1]-a[1]),hi=ks.slice(0,2).map(x=>nm[x[0]]),lo=nm[ks[ks.length-1][0]];
   const o=ovr(p),gap=p.pot-o,verdict=o>=88?'리그를 지배할 수 있는 선수':o>=78?'바로 중심 타선·로테이션에 들어갈 선수':o>=68?'주전으로 쏠쏠하게 쓸 선수':'기대치를 낮춰야 할 선수';
   const extra=[p.age<=26&&gap>=6?'아직 성장 여지가 보여요':'',p.age>=31?'나이가 있어 길게 보긴 어려워요':'',p.tr.length?`특성: ${p.tr.join(', ')}`:''].filter(Boolean).join(' · ');
   return `강점은 ${hi.join('·')}, 약점은 ${lo}. ${verdict}입니다.${extra?' '+extra+'.':''}`}
 function fscoutTick(){fsInit();const r=G.fs.req;if(!r||G.day<r.ready)return;
-  const n=3,d=fsDist(r.tier);
-  for(let i=0;i<n;i++){let p;const tg=(()=>{for(let k=0;k<50;k++){const v=Math.round(d.mu+d.sd*rn());if(v>=d.lo&&v<=d.hi)return v}return d.mu})();for(let j=0;j<6;j++){p=genAt(-3,r.pos,tg,{foreign:true,age:ri(24,32)});if(ovr(p)>=d.lo&&ovr(p)<=d.hi)break}p.kn=30;scoutReveal(p,true);p.ask=Math.round(askSal(p)*(1.3+R()*.4)/100)*100;p.askY=ri(1,2);p.rep=fsReport(p);G.P[p.id]=p;G.fs.cands.push(p.id)}
+  const n=3,d=fsDist(r.tier,r.lv);
+  for(let i=0;i<n;i++){let p;const tg=(()=>{for(let k=0;k<50;k++){const v=Math.round(d.mu+d.sd*rn());if(v>=d.lo&&v<=d.hi)return v}return d.mu})();for(let j=0;j<6;j++){p=genAt(-3,r.pos,tg,{foreign:true,age:ri(24,32)});if(ovr(p)>=d.lo&&ovr(p)<=d.hi)break}p.kn=30;scoutReveal(p,true,r.lv||3);p.ask=Math.round(askSal(p)*(1.3+R()*.4)/100)*100;p.askY=ri(1,2);p.rep=fsReport(p);G.P[p.id]=p;G.fs.cands.push(p.id)}
   G.fs.req=null;mail('해외 스카우트 팀','외국인 선수 스카우팅 리포트 도착',`${FS_POS[r.pos]} 후보 ${n}명을 찾아왔습니다. 이적 탭 → 외국인 스카우팅에서 리포트를 확인하고 계약해 주세요.`,'🔭')}
 function fsSign(id){fsInit();const p=G.P[id];if(!p||p.t!==-3)return '';
   if(fCount(0)>=FLIM)return `외국인 선수는 최대 ${FLIM}명까지예요. 먼저 기존 외국인 선수를 방출해 주세요.`;
@@ -894,13 +896,13 @@ function postNext(){const P=G.post;if(!P||!P.ser)return;const S=P.ser,gi=S.games
 function postAll(){let n=0;while(G.phase==='post'&&n<40){postNext();n++}}
 
 // ================= 스카우터 (레벨 1~5, 연봉을 올려 레벨업) =================
-const SC_ERR=[0,26,21,16,12,9],SC_BUST=[0,.1,.06,.03,.01,0],SC_DAYS=[0,5,4,3,3,2],SC_SAL=[0,5000,20000,50000,90000,150000],SC_MAN=5,SC_AUTO=3;
-function scInit(){if(!G.sc2)G.sc2={lv:1,jobs:[],auto:null,crit:{src:'team',pos:'any',minOvr:68,ageMax:30,maxSal:0},reps:[]}}
+const SC_ERR=[0,26,21,16,12,9],SC_BUST=[0,.1,.06,.03,.01,0],SC_DAYS=[0,5,4,3,3,2],SC_MAN=5,SC_AUTO=3;
+function scInit(){if(!G.sc2)G.sc2={lv:3,jobs:[],auto:null,crit:{src:'team',pos:'any',minOvr:68,ageMax:30,maxSal:0},reps:[]};G.sc2.lv=3}   // 스카우터는 Lv.3 고정, 연봉 없음(v0.97.5)
 function knowOwn(p){p.kn=100;p.sc={est:p.pot,lv:5,y:G.year}}
 // 스카우팅 결과: 세부 능력치·특성 공개 + 잠재력 추정 별 (오차 안에서 무작위, 낮은 레벨은 가끔 크게 빗나감)
 // 성장 여지가 클수록, 현재 능력치가 낮을수록 더 크게 틀린다 (최대 ±40)
 const scErr=(p,lv)=>{const g=Math.max(0,p.pot-ovr(p)),o=ovr(p);return Math.min(40,SC_ERR[lv]*cl((g+2)/20,.15,1.7)*(1+Math.max(0,58-o)/40))};
-function scoutReveal(p,silent){scInit();const lv=G.sc2.lv,e=scErr(p,lv);let off=(R()-.5)*e;if(R()<SC_BUST[lv]*Math.min(1,e/SC_ERR[lv]*1.5))off=(R()<.5?-1:1)*(e+4+R()*4);
+function scoutReveal(p,silent,lv0){scInit();const lv=lv0||G.sc2.lv,e=scErr(p,lv);let off=(R()-.5)*e;if(R()<SC_BUST[lv]*Math.min(1,e/SC_ERR[lv]*1.5))off=(R()<.5?-1:1)*(e+4+R()*4);
   // 오차 범위 안에서 하나를 무작위로 골라 그 값의 별로만 보여준다
   if(Math.abs(off)<=e)off=(R()*2-1)*e;p.sc={est:Math.round(cl(p.pot+off,ovr(p),99)),lv,y:G.year};p.kn=100}
 function scSend(id){scInit();const p=G.P[id];if(!p||p.t===0)return '';const S=G.sc2;
@@ -921,14 +923,13 @@ function scoutTick(force){if(!G)return;scInit();const S=G.sc2,due=j=>j.ready===-
     ps.forEach(p=>{scoutReveal(p);S.reps.unshift({id:p.id,y:G.year,day:G.day,auto:1})});
     mail(`스카우터 (Lv.${S.lv})`,`자동 스카우팅 결과 ${ps.length}명`,ps.length?ps.map(p=>`· ${p.nm} (${p.t>0?TEAMS[p.t].ab:p.t===-1?'드래프트 후보':'FA'}, ${PNAME[p.pos]}, 종합 ${ovr(p)}) — 추정 잠재 ${starTxt(p.sc.est)}`).join('\n'):'조건에 맞는 선수를 찾지 못했어요. 조건을 넓혀 보세요.','🤖')}
   S.reps=S.reps.slice(0,30)}
-function scLevel(lv){scInit();if(lv<1||lv>5)return '';G.sc2.lv=lv;save();return `스카우터가 Lv.${lv}이 됐어요. 연봉 ${won(SC_SAL[lv])} (경기마다 나눠서 지급)`}
 
 const starTxt=v=>{const s=st5(v);return '★'.repeat(Math.floor(s))+(s%1?'½':'')};
 
 // ================= 코치진 (레벨 1~5, 연봉을 올려 레벨업) =================
 const CO_SAL=[0,3000,8000,20000,35000,60000];   // 코치 연봉(만원) Lv1~5: 0.3억·0.8억·2억·3.5억·6억 (예전의 약 절반)
 function staffInit(){scInit();if(!G.staff)return;for(const r in G.staff){const c=G.staff[r];c.st=cl(c.st||2,1,5);c.sal=CO_SAL[c.st]}}
-const staffSal=()=>Object.values(G.staff||{}).reduce((a,c)=>a+CO_SAL[c.st],0)+SC_SAL[G.sc2.lv];
+const staffSal=()=>Object.values(G.staff||{}).reduce((a,c)=>a+CO_SAL[c.st],0);
 function coachLevel(r,lv){staffInit();const c=G.staff[r];if(!c||lv<1||lv>5)return '';c.st=lv;c.sal=CO_SAL[lv];save();return `${STAFF[r][1]} ${c.nm} Lv.${lv} · 연봉 ${won(CO_SAL[lv])} (경기마다 나눠서 지급)`}
 
 // ================= 하드 모드 =================
