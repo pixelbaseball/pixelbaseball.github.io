@@ -27,7 +27,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.9</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.10</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1176,7 +1176,7 @@ function retModal(){if(V.retPop==null)return '';if(!G||V.v!=='hub'||G.phase!=='o
   const rnBox=rn?`<div class="rtrn on">🎽 영구결번 #${p.num}<small>홈구장 외야 벽에 걸렸어요</small></div>`:`<p class="muted" style="margin:0;font-size:13px;text-align:center">${rnOk(p)?(p.rnWant===1?`영구결번 자리(최대 ${RN_MAX}명)가 다 차서 적용되지 않았어요.`:`등번호 ${p.num}번은 영구결번하지 않기로 했어요.`):`${CK()}에서 ${RN_MIN}시즌 미만이라 영구결번 대상이 아니에요.`}</p>`;
   return `<div class="rvm" role="dialog" aria-modal="true" aria-label="${esc(p.nm)} 은퇴식"><div class="rvbox">${ours.length>1?`<div class="rvdots">${ours.map((_,k)=>`<i class="${k===i?'on':k<i?'done':''}"></i>`).join('')}</div>`:''}<div class="rvin">
   <section class="pn rtpop"><div class="rtst"><img src="${retirePhoto(p,rn)}" alt="${esc(p.nm)} 은퇴식">${typeof confetti==='function'?confetti(34):''}<div class="rtrib">${G.year} 은퇴식</div></div>
-  <div class="rtnm"><span class="rtno">#${p.num}</span><div><b>${esc(p.nm)}</b><small>${PNAME[p.pos]} · ${p.age}세 · ${CK()}에서 ${p.cy+1}시즌</small></div></div>
+  <div class="rtnm"><span class="rtno">#${p.num}</span><div><b>${esc(p.nm)}</b><small>${PNAME[p.pos]} · ${p.age}세 · ${CK()}에서 ${clubYrs(p)}시즌</small></div></div>
   <div class="rtsg">${st.map(([l,v])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
   ${awl?`<div class="rtaw">${awl}</div>`:''}
   <p class="rtq">“${RT_WORDS[(G.year+i)%RT_WORDS.length]}”<small>— ${esc(p.nm)}</small></p>

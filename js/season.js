@@ -368,7 +368,7 @@ function offNext(){purgeOld();debtWarn();
   if(o.step===0){o.step=1;for(const i of o.ret||[]){const q=G.P[i];if(q&&q.t===0&&q.rnWant)retireNum(q)}if((o.ret||[]).some(i=>G.P[i]&&G.P[i].t===0))V.retPop=0}   // 은퇴 단계에 들어서면 우리 선수 은퇴식 팝업을 바로 연다
   else if(o.step===1){
     for(const id of o.ret){const p=G.P[id];if(!p)continue;const tm=G.teams[p.t];hofCheck(p);
-      if(p.t===0){G.legends.push({id:p.id,nm:p.nm,num:p.num,pos:p.pos,cy:p.cy,y:G.year,ap:p.ap,car:sumCar(p)})}
+      if(p.t===0){G.legends.push({id:p.id,nm:p.nm,num:p.num,pos:p.pos,cy:clubYrs(p)-1,y:G.year,ap:p.ap,car:sumCar(p)})}
       if(tm){tm.ids=tm.ids.filter(i=>i!==id)}delete G.P[id]}
     // 계약 만료
     o.exp=[];G.fa=[];
@@ -437,7 +437,9 @@ function resign(id,yes){
   else{toFA(p);e.res='방출'}
 }
 const RN_MIN=5;   // 영구결번: 우리 구단에서 5시즌 이상 뛴 선수만 (cy는 0부터 세므로 cy+1이 시즌 수)
-const rnOk=p=>(p.cy||0)+1>=RN_MIN;
+// 우리 구단에서 뛴 시즌 합계: 나갔다 다시 와도 앞서 뛴 시즌을 더한다(p.hist의 우리 팀 시즌 + 지금 시즌) (v0.97.10)
+const clubYrs=p=>Math.max((p.cy||0)+1,(p.hist||[]).filter(h=>h.t===0).length+(p.t===0?1:0));
+const rnOk=p=>clubYrs(p)>=RN_MIN;
 const RN_MAX=4;   // 영구결번은 구단 전체 최대 4명. 이미 '한다'로 정해둔 은퇴 예정자도 자리를 차지한다
 const rnFree=()=>RN_MAX-G.rnum.length-Object.values(G.P).filter(q=>q.t===0&&q.rnWant===1&&!G.rnum.some(r=>r.num===q.num)).length;
 function retireNum(p0){
