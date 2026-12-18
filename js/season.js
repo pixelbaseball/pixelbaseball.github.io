@@ -846,11 +846,15 @@ function fscoutTick(){fsInit();const r=G.fs.req;if(!r||G.day<r.ready)return;
   const n=3,d=fsDist(r.tier,r.lv);
   for(let i=0;i<n;i++){let p;const tg=(()=>{for(let k=0;k<50;k++){const v=Math.round(d.mu+d.sd*rn());if(v>=d.lo&&v<=d.hi)return v}return d.mu})();for(let j=0;j<6;j++){p=genAt(-3,r.pos,tg,{foreign:true,age:ri(24,32)});if(ovr(p)>=d.lo&&ovr(p)<=d.hi)break}p.kn=30;scoutReveal(p,true,r.lv||3);p.ask=Math.round(askSal(p)*(1.3+R()*.4)/100)*100;p.askY=ri(1,2);p.rep=fsReport(p);G.P[p.id]=p;G.fs.cands.push(p.id)}
   G.fs.req=null;mail('해외 스카우트 팀','외국인 선수 스카우팅 리포트 도착',`${FS_POS[r.pos]} 후보 ${n}명을 찾아왔습니다. 이적 탭 → 외국인 스카우팅에서 리포트를 확인하고 계약해 주세요.`,'🔭')}
-function fsSign(id){fsInit();const p=G.P[id];if(!p||p.t!==-3)return '';
+// 외국인 후보를 지금 영입할 수 없는 이유(되면 '') — 리포트 카드에 바로 보여 줌
+function fsWhy(p){
   if(fCount(0)>=FLIM)return `외국인 선수는 최대 ${FLIM}명까지예요. 먼저 기존 외국인 선수를 방출해 주세요.`;
-  if(G.teams[0].ids.length>=ROS_MAX)return `로스터가 꽉 찼어요(최대 ${ROS_MAX}명).`;
-  if(!capOk(p.ask))return capMsg(p.ask);
-  const fee=Math.round(p.ask*.3);if(G.money<fee)return '계약금이 부족해요.';
+  if(G.teams[0].ids.length>=ROS_MAX)return `로스터가 꽉 찼어요(최대 ${ROS_MAX}명). 먼저 선수를 방출해 주세요.`;
+  if(!capOk(p.ask))return `샐러리캡이 ${won(payroll()+p.ask-capNow())} 모자라요. 지금 연봉 합계 ${won(payroll())} + 이 선수 ${won(p.ask)} = ${won(payroll()+p.ask)}, 캡 ${won(capNow())}. 위에서 캡을 늘리거나 선수를 방출해 주세요.`;
+  const fee=Math.round(p.ask*.3);if(G.money<fee)return `계약금이 ${won(fee-G.money)} 모자라요 (필요 ${won(fee)}, 운영 자금 ${won(G.money)}).`;
+  return ''}
+function fsSign(id){fsInit();const p=G.P[id];if(!p||p.t!==-3)return '';
+  const why=fsWhy(p);if(why)return why;const fee=Math.round(p.ask*.3);
   p.t=-2;G.fa=G.fa||[];sign(p,0,p.ask,p.askY);fin('fa',-fee);plog(p,`해외 스카우트 추천으로 ${CK()} 입단`);G.fs.cands=G.fs.cands.filter(x=>x!==id);
   if(!p.artDone)news(`[영입] ${CK()}, 외국인 ${PNAME[p.pos]} ${p.nm} 영입`,'✈️');fixLineups();save();return `✅ ${p.nm} 영입! (${p.askY}년, 연봉 ${won(p.ask)} · 계약금 ${won(fee)})`}
 function releaseP(id){const p=G.P[id];if(!p||p.t!==0)return '';const cost=Math.round(p.sal*.5*Math.max(1,p.yrs));   // 자금이 모자라도 방출은 된다(잔고가 마이너스로 내려가고 적자 경고 메일이 온다)

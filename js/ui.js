@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.12</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.13</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -353,8 +353,8 @@ function matchCard(r,title){
   return `<section class="pn mcard"><h3>${title}<small>${fD(G.sched[r].day)} · ${home?'홈':'원정'} · 18:30</small></h3>
   <div class="nm">${side(0,1)}<div class="vs px">VS</div>${side(op,0)}</div><p class="mh2h">예고 선발 · 상대 전적 ${hw}승 ${hl}패</p></section>`;
 }
-// 저장은 최신이 앞(G.mail.unshift)이지만 화면은 먼저 온 메일이 1번
-function mailVis(){const l=G.mail.slice().reverse();return V.mailUn?l.filter(m=>!m.rd):l}
+// 최신 메일이 위(G.mail은 unshift로 최신이 앞)
+function mailVis(){const l=G.mail.slice();return V.mailUn?l.filter(m=>!m.rd):l}
 function mailList(){const un=G.mail.filter(m=>!m.rd).length,list=mailVis(),n=V.mailN||3;
   return `<section class="pn"><h3>받은 메일<small data-mf="1" style="cursor:pointer;text-decoration:underline">${V.mailUn?'전체 보기':`${un}개 안 읽음`}</small></h3>${V.mailUn&&!list.length?'<p class="muted" style="margin:0;font-size:14px">안 읽은 메일이 없어요</p>':''}<div class="mail">${list.slice(0,n).map(m=>`<button class="${m.rd?'':'un'}" data-mail="${m.id}"><span class="ic">${mailFace(m)}</span><span><b>${m.req&&!m.rd?'<span class="mtag">필독</span>':''}${esc(m.sub)}${m.acts&&!m.done?'<span class="mtag q">답변</span>':''}</b><small>${esc(m.from)}</small></span><small>${m.y!==G.year?m.y+' ':''}${fDs(m.day)}</small></button>`).join('')}</div>${list.length>n?`<button class="btn w" data-mmore="1" style="width:100%;margin-top:8px">더 보기 (${list.length-n}개)</button>`:''}</section>`}
 function tHome(){
@@ -502,7 +502,7 @@ function tPlayer(){
   return `<button class="btn w" ${NAVH.length?'data-a="goback"':p.t>0?`data-team="${p.t}"`:`data-tab="${p.t===0?'squad':'home'}"`} style="align-self:flex-start">← 뒤로</button>
   <section class="pn"><div class="ph">${pCard(p)}<div><span class="num">${p.num?'#'+p.num+' · ':''}${esc(where)}</span><h2>${esc(p.nm)} ${p.flag||''}</h2><p>${posT(p.pos)}${p.age}세 · ${p.bats==='L'?'좌타':p.bats==='S'?'양타':'우타'} ${p.thr==='L'?'좌투':'우투'}</p>
   <p>현재 <b style="font-size:18px;color:${acol(ovr(p))}">${ovr(p)}</b>${!isP(p)&&p.arch&&ARCH[p.arch]?` <span class="atag">${ARCH[p.arch].nm}</span>`:''}${isP(p)&&p.arm?` <span class="atag">${FORM_NM[pForm(p)]}</span>`:''}</p><p>잠재 ${p.potRev?`<b style="font-size:18px;color:${acol(p.pot)}">${p.pot}</b> <small class="muted">🔍 확정</small>`:p.t===0?`${potTxt(p)} <small class="muted">스카우터 추정</small>`:p.sc?`${potTxt(p)} <small class="muted">Lv.${p.sc.lv} 스카우트 추정 (${p.sc.y})</small>`:'<b>?</b> <small class="muted">스카우트를 보내야 알 수 있어요</small>'}</p></div></div>
-  <div class="kv" style="margin-top:12px"><div><b>${ovr(p)}</b><small>종합</small></div><div><b>${won(p.sal)}</b><small>연봉</small></div><div><b>${p.t===0?moodI(p.mor)+' '+Math.round(p.mor):p.sc?'✅':'❌'}</b><small>${p.t===0?'사기':'스카우팅'}</small></div></div>${p.t!==0?scoutBtn(p):''}
+  <div class="kv" style="margin-top:12px"><div><b>${ovr(p)}</b><small>종합</small></div><div><b>${won(p.sal)}</b><small>연봉</small></div>${p.t===-2?'':`<div><b>${p.t===0?moodI(p.mor)+' '+Math.round(p.mor):p.sc?'✅':'❌'}</b><small>${p.t===0?'사기':'스카우팅'}</small></div>`}</div>${p.t!==0&&p.t!==-2?scoutBtn(p):''}
   ${p.t===0?`<p class="muted" style="font-size:13px;margin:8px 0 0">계약 ${p.yrs}년 남음 · ${CK()} ${p.cy+1}년차${p.mentor?' · 멘토링 중':''}${p.prom?' · 출전 약속 받음':''}</p>`:''}
   ${injured(p)?`<p class="chip" style="margin:8px 0 0;white-space:normal">🩹 ${p.inj.nm} · 복귀까지 ${p.inj.d}일</p>`:''}
   ${p.t>=0?`<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:13px"><span class="muted">체력</span><span>${Math.round(p.cond??90)} / 100</span></div><div class="meter"><i style="width:${Math.round(p.cond??90)}%;background:${(p.cond??90)<45?'#e5483e':(p.cond??90)<70?'#e0a12a':'#2ea55a'}"></i></div></div>`:''}</section>
@@ -810,7 +810,7 @@ app.addEventListener('click',e=>{
   if(d.fsp){V.fsPos=d.fsp;render();return}
   if(d.fst){V.fsTier=d.fst;render();return}
   if(d.fsl){V.fsLv=+d.fsl;render();return}
-  if(d.fsg){V.xMsg=fsSign(+d.fsg);render();return}
+  if(d.fsg){V.xMsg=fsSign(+d.fsg);toast(V.xMsg);render();return}
   if(d.rel){V.relAsk=+d.rel;render();return}
   if(d.trc!=null){const i=+d.trc,pid=V.trPick;V.trPick=null;if(i>-9)useTrait(G.P[pid],i);render();return}
   if(d.rad){adStart(d.rad,d.rad==='gem'?null:G.P[V.pid]);return}
@@ -1076,7 +1076,7 @@ function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
     <p class="muted" style="font-size:13px;margin:10px 0 6px">파견 규모 <small>비쌀수록 더 좋은 선수를 찾고 잠재력도 정확히 봐요</small></p><div class="seg">${FS_LV.map(([l,f,n])=>`<button data-fsl="${l}" aria-pressed="${(V.fsLv||3)===l}">${n}<small>${won(f)} · Lv.${l}</small></button>`).join('')}</div>
     <button class="btn g" style="width:100%;margin-top:10px" data-a="fsgo">스카우트 보내기</button>`}
     <p class="muted" style="font-size:13px;margin:8px 0 0">스카우트가 후보 3명을 골라 리포트를 보내요. 외국인 선수는 팀당 최대 ${FLIM}명 (현재 ${fCount(0)}명).</p></section>
-    ${cands.length?`<section class="pn"><h3>스카우팅 리포트<small>${cands.length}명</small></h3>${cands.map(p=>`<div class="fsr"><div class="pl">${plRow(p,"")}</div><p class="rep">📝 ${esc(p.rep)}</p><div class="ctl"><span class="muted" style="font-size:13px">요구 ${p.askY}년 · 연봉 ${won(p.ask)}<br>계약금 ${won(Math.round(p.ask*.3))}</span><button class="btn g" data-fsg="${p.id}">계약</button></div></div>`).join('')}<p class="muted" style="font-size:13px;margin:0">다음 스카우트를 보내면 지금 후보들은 사라져요.</p></section>`:''}`}
+    ${cands.length?`<section class="pn"><h3>스카우팅 리포트<small>${cands.length}명</small></h3>${cands.map(p=>`<div class="fsr"><div class="pl">${plRow(p,"")}</div><p class="rep">📝 ${esc(p.rep)}</p><div class="ctl"><span class="muted" style="font-size:13px">요구 ${p.askY}년 · 연봉 ${won(p.ask)}<br>계약금 ${won(Math.round(p.ask*.3))}</span><button class="btn ${fsWhy(p)?'w':'g'}" data-fsg="${p.id}">계약</button></div>${fsWhy(p)?`<p class="fswhy">⚠️ ${fsWhy(p)}</p>`:''}</div>`).join('')}<p class="muted" style="font-size:13px;margin:0">다음 스카우트를 보내면 지금 후보들은 사라져요.</p></section>`:''}`}
   if(sub==='fa'){body=(off&&G.off.step===3?faSection():`<section class="pn"><h3>FA 시장</h3><p class="muted" style="margin:0;font-size:14px">FA 시장은 오프시즌 'FA 시장' 단계에서 열려요. ${off?'지금은 '+OFFSTEP[G.off.step]+' 단계예요.':'시즌이 끝나면 열려요.'}</p></section>`)+cheapSection()}
   if(sub==='offers'){const ms=G.mail.filter(m=>m.acts&&!m.done&&m.acts.some(a=>a.k==='tradeAcc'));
     body=`<section class="pn"><h3>받은 트레이드 제안<small>${ms.length}건</small></h3>${ms.length?`<div class="mail">${ms.map(m=>`<button class="un" data-mail="${m.id}"><span class="ic">${mailFace(m)}</span><span><b>${esc(m.sub)}</b><small>${esc(m.from)}</small></span><small>${fDs(m.day)}</small></button>`).join('')}</div>`:'<p class="muted" style="margin:0;font-size:14px">아직 받은 제안이 없어요. 시즌 중 다른 구단이 가끔 제안을 보내요.</p>'}</section>`}

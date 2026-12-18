@@ -276,6 +276,10 @@ let hapL=null;function hapTick(){try{if(!hapL){hapL=document.createElement('labe
   const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');hapL.appendChild(i);document.body.appendChild(hapL)}hapL.click()}catch(e){}}
 function vib(pt){try{if(navigator.vibrate){navigator.vibrate(pt);return}const a=Array.isArray(pt)?pt:[pt];for(let i=0;i<a.length;i+=2)setTimeout(hapTick,i*60)}catch(e){}}
 // 꽃가루: 정해진 색 조각을 흩뿌린다(위치·지연은 무작위)
+// 불꽃놀이: 화면 위쪽 여러 곳에서 차례로 터짐(우리 팀 홈런)
+function fireworks(n){const col=['#ffd23f','#ff5a4f','#4ade80','#7fe0ff','#ff8ad8','#fff'];let s='<div class="fwk">';
+  for(let b=0;b<n;b++){const c=col[b%col.length],d=(b*.28+Math.random()*.15).toFixed(2);s+=`<div class="fb" style="left:${8+Math.round(Math.random()*84)}%;top:${6+Math.round(Math.random()*50)}%;--c:${c};--d:${d}s;--r:${56+Math.round(Math.random()*40)}px">`;
+    for(let k=0;k<18;k++)s+=`<i style="--a:${Math.round(k*20)}deg"></i>`;s+='</div>'}return s+'</div>'}
 function confetti(n){const col=['#ffd23f','#ff5a4f','#4ade80','#7fe0ff','#fff'];let s='<div class="cfx">';for(let i=0;i<(n||28);i++)s+=`<i style="left:${Math.round(Math.random()*100)}%;background:${col[i%5]};animation-delay:${(Math.random()*.6).toFixed(2)}s;animation-duration:${(1.4+Math.random()*.9).toFixed(2)}s"></i>`;return s+'</div>'}
 function curR(){const b=PL.b,[cxm,cym]=scrToM(PL.cur.x,PL.cur.y);const heat=inZ(cxm,cym)&&b.z?b.z[cellOf(cxm,cym)]:-1;return Math.max(3,(3.5+A(b,'con')*.22+heat*1.4+[2,0,-1][G.diff||0])*.8)}   // 커서 크기: 예전 파워형과 같은 ×0.8
 function doContact(now,q,o){
@@ -314,7 +318,7 @@ function pitchDone(kind,extra){
     PL.st='paend';PL.until=performance.now()+1500;
     const gained=PL.g.sc.map((v,i)=>v-sc0[i]);
     if(end.type==='HR'){vib([80,50,160]);PL.banner={k:'hr',nm:PL.b.nm,n:PL.b.s.hr||0,mine:PL.b.t===0,t:performance.now(),ev:PL.fb.bb&&PL.fb.bb.ev,la:PL.fb.bb&&PL.fb.bb.la,d:PL.fb.bb&&PL.fb.bb.d};PL.until+=1200}
-    if(gained.some(v=>v>0)){PL.banner2={k:'score',t:performance.now()+(end.type==='HR'?1800:300)};PL.until+=end.type==='HR'?1000:900}
+    if(gained.some(v=>v>0)){PL.banner2={k:'score',t:performance.now()+(end.type==='HR'?1800:1100)};PL.until+=end.type==='HR'?1000:1500}   // 안타 글자를 1.1초 보여 준 뒤 점수판
   }else{PL.st='res';PL.until=performance.now()+1000}
   paintPlay();
 }
@@ -766,6 +770,7 @@ function paintOverlays(force){
   {const bar=document.getElementById('pbar');if(bar)bar.style.visibility=PL.fv||PL.st==='contact'?'hidden':''}
   if(!force&&key===ovKey)return;ovKey=key;
   const $$=id=>document.getElementById(id);if(!$$('pfb'))return;
+  $$('pfb').parentNode.classList.toggle('fvon',!!PL.fv);   // 필드 화면: 결과 글자·배너를 위 정보판 아래로 내림(겹침 방지)
   // 주자 미니맵
   const b3=g.bases;$$('pmini').innerHTML=PL.st==='over'?'':`<svg viewBox="0 0 40 40" width="46" height="46"><path d="M20 4l16 16-16 16L4 20z" fill="#0b082099" stroke="#fff8" stroke-width="1"/>${[[36,20,0],[20,4,1],[4,20,2]].map(([x,y,i])=>`<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" transform="rotate(45 ${x} ${y})" fill="${b3[i]?'#ff4d4d':'#fff'}"/>`).join('')}<rect x="17" y="33" width="6" height="5" fill="#fff"/></svg>`;
   // 스윙 피드백 판
@@ -777,10 +782,11 @@ function paintOverlays(force){
       ${fb.bb?`<div class="s"><span>타구 속도</span><b>${fb.bb.ev}<i>km/h</i></b><span>타구 각도</span><b>${fb.bb.la}<i>°</i></b><span>타구 거리</span><b>${fb.bb.d}<i>m</i></b></div>`:''}`;
     $$('pfb').classList.toggle('top',!!PL.fv);$$('pfb').style.display='flex'}else $$('pfb').style.display='none';
   // 배너: HOMERUN / FAIR
-  if(banOn){const B=PL.banner;$$('pban').innerHTML=B.k==='hr'?`${B.mine?confetti():''}<div class="hr"><b class="px">HOMERUN</b><div class="who">${esc(B.nm||'')} · 시즌 ${B.n}호</div>${B.ev?`<div class="hs"><span>${B.ev}<i>km/h</i></span><span>${B.la}<i>°</i></span><span>${B.d}<i>m</i></span></div>`:''}</div>`:`<div class="fair px">FAIR</div>`;$$('pban').style.display='flex'}
+  if(banOn){const B=PL.banner;$$('pban').innerHTML=B.k==='hr'?`${B.mine?fireworks(9)+confetti(60):''}<div class="hr${B.mine?' mine':''}"><b class="px">HOMERUN</b><div class="who">${esc(B.nm||'')} · 시즌 ${B.n}호</div>${B.ev?`<div class="hs"><span>${B.ev}<i>km/h</i></span><span>${B.la}<i>°</i></span><span>${B.d}<i>m</i></span></div>`:''}</div>`:`<div class="fair px">FAIR</div>`;$$('pban').style.display='flex'}
   else if(ban2On){const a=g.t[0],h=g.t[1];$$('pban').innerHTML=`<div class="scg"><div style="background:${TEAMS[a].c1}">${badge(a)}<span>${TEAMS[a].ab}</span></div><b class="px">${g.sc[0]} - ${g.sc[1]}</b><div style="background:${TEAMS[h].c1}"><span>${TEAMS[h].ab}</span>${badge(h)}</div><small>AWAY</small><small></small><small>HOME</small></div>`;$$('pban').style.display='flex'}
   else if(outOn){$$('pban').innerHTML=`<div class="outb px">${PL.outB.n} OUT</div>`;$$('pban').style.display='flex'}
   else $$('pban').style.display='none';
+  {const m=document.querySelector('.pmsg');if(m)m.style.visibility=$$('pban').style.display==='flex'?'hidden':''}   // 배너가 뜨면 큰 글자는 숨김(겹침 방지)
   // 투수 교체 컷신
   if(cutOn){const np=G.P[PL.cut.pid],ours=PL.cut.team===0,mgr=ours?avatarCanvas(mgrFace(G.mgr),'#2b1d12','#ffd23f',false).toDataURL():avatarCanvas({sk:1,hc:5,hs:0,ey:2,mo:2,bd:1,gl:false},TEAMS[PL.cut.team].c1,TEAMS[PL.cut.team].c2,false).toDataURL();
     const op=G.P[PL.cut.op],ob=op&&g.bx[op.id];
