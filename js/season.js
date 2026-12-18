@@ -855,7 +855,7 @@ function releaseP(id){const p=G.P[id];if(!p||p.t!==0)return '';const cost=Math.r
   fin('salary',-cost);if(isStar(p))fanAdd(FAN.star);const tm=G.teams[0];tm.ids=tm.ids.filter(i=>i!==id);plog(p,`${CK()}에서 방출`);p.t=-9;fixLineups();news(`[방출] ${CK()}, ${p.nm} 방출`,'👋');if(G.money<0)debtWarn(1);save();return `👋 ${p.nm}을(를) 방출했어요. 위약금 ${won(cost)}${G.money<0?` · 운영 자금 ${won(G.money)}`:''}`}
 
 // ================= 샐러리캡 (외국인·신인 포함 전체 연봉 합계) =================
-const CAP0=800000,AI_CAP0=450000,AIF_CAP=450000,CAP_STEP=50000,CAP_MAX=1400000,AI_CAP_MAX=1000000; // 우리 캡 80억 시작, 상한 140억 (증액 12회, 회당 10억)
+const CAP0=800000,AI_CAP0=450000,AIF_CAP=450000,CAP_STEP=50000,CAP_MAX=2000000,AI_CAP_MAX=1000000; // 우리 캡 80억 시작, 상한 200억 (증액 24회, 회당 10억, v0.97.6)
 const capNow=()=>CAP0+CAP_STEP*(G.capX||0);
 const capCost=()=>100000;
 const capCounted=p=>true;
