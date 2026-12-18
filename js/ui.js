@@ -21,7 +21,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.96.4</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.96.5</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -313,8 +313,6 @@ function mailFace(m){const from=m.from||'',p=Object.values(G.P).find(q=>q.nm===f
 // 선수 카드: 티어 배경 + 구단 색 이름판 + 큰 등번호 + 수상 표시
 function pCard(p){const T=p.t>=0?TEAMS[p.t]:{c1:'#6b6b78',c2:'#ffffff'},aw=p.aw||{},n=Object.values(aw).reduce((a,b)=>a+b,0);
   return `<div class="pcd"><img class="av${tierC(p)}" src="${av(p)}" alt=""><div class="pcp" style="background:${T.c1};color:${T.c2}"><span class="px">#${p.num??'-'}</span><small>${PSHORT[p.pos]}</small></div>${n?`<span class="pca" title="수상 ${n}회">${PXI.trophy}<b>${n}</b></span>`:''}</div>`}
-// 기록실 시상대: 2위-1위-3위 순서로 세운다
-function podium(ps,fmt){const ord=[1,0,2];return `<div class="podium">${ord.map(i=>{const p=ps[i];return `<button class="pd${i+1}" data-p="${p.id}"><img class="av${tierC(p)}" src="${av(p)}" alt=""><b>${esc(p.nm)}</b><small>${TEAMS[p.t].ab} · ${fmt(p)}</small><span class="pdb px">${i+1}</span></button>`}).join('')}</div>`}
 // ---- 허브
 const ICON={
  home:'<svg viewBox="0 0 11 11"><path fill="currentColor" d="M5 1h1v1h1v1h1v1h1v1h1v1H9v4H6V7H5v3H2V6H1V5h1V4h1V3h1V2h1z"/></svg>',
@@ -532,7 +530,7 @@ function tSched(){
 function histPanel(){if(!G.hist.length)return '';return `<section class="pn"><h3>구단 역사</h3><div class="scroll"><table class="tbl"><tr><th>시즌</th><th>순위</th><th>승</th><th>패</th><th>우승팀</th><th>MVP</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${h.y}</td><td>${h.rank}위</td><td>${h.w}</td><td>${h.l}</td><td>${TEAMS[h.champ].ab}</td><td>${h.mvp?esc(h.mvp.nm):'-'}</td></tr>`).join('')}</table></div></section>`}
 function tTable(){
   const t=table(),top=t[0];
-  return `<button class="btn" data-tab="records">📚 기록실 · 명예의 전당</button><section class="pn"><h3>${G.year} 리그 순위<small>팀을 누르면 선수단을 볼 수 있어요</small></h3><div class="scroll"><table class="tbl"><tr><th>팀</th><th>경기</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>차</th><th>득실</th></tr>
+  return `<button class="btn" data-tab="records">📚 구단 기록 · 명예의 전당</button><section class="pn"><h3>${G.year} 리그 순위<small>팀을 누르면 선수단을 볼 수 있어요</small></h3><div class="scroll"><table class="tbl"><tr><th>팀</th><th>경기</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>차</th><th>득실</th></tr>
   ${t.map((x,i)=>`<tr class="${x.t===0?'me':''}" data-team="${x.t}" style="cursor:pointer"><td><span style="display:inline-flex;align-items:center;gap:6px">${i+1} ${badge(x.t)} ${TEAMS[x.t].ab}</span></td><td>${x.w+x.l+x.d}</td><td>${x.w}${x.wpen?`<small style="color:var(--red);margin-left:2px" title="운영 자금 적자 징계">−${x.wpen}</small>`:''}</td><td>${x.l}</td><td>${x.d}</td><td>${x.pct.toFixed(3).replace(/^0/,'')}</td><td>${i?((((top.w-(top.wpen||0))-(x.w-(x.wpen||0)))+(x.l-top.l))/2).toFixed(1):'-'}</td><td>${x.rs-x.ra>0?'+':''}${x.rs-x.ra}</td></tr>`).join('')}</table></div>${t.some(x=>x.wpen)?`<p class="muted" style="font-size:12px;margin:6px 0 0"><span style="color:var(--red)">−숫자</span>: 지난 시즌 종료 때 운영 자금이 마이너스여서 받은 승수 차감 징계. 승률 = (승 − 차감) ÷ (승 + 패)</p>`:''}</section>
   ${leaders()}${histPanel()}`;
 }
@@ -735,7 +733,6 @@ app.addEventListener('click',e=>{
   if(d.pt!==undefined){if(PL&&PL.st==='select'){PL.sel=d.pt;paintPlay()}return}
   if(d.news!==undefined){V.tab='news';if(d.news==='all')V.nid=null;else{const n=(G.news||[])[+d.news];V.nid=n?(n.id??+d.news):null}render();scrollTo(0,0);return}
   if(d.rec){V.rec=d.rec;V.recK=null;render();return}
-  if(d.reck){V.recK=d.reck;render();return}
   if(d.cmp){const id=+d.cmp;if(!V.cmpA||V.cmpA===id){V.cmpA=V.cmpA===id?null:id;render();return}V.cmpB=id;V.tab='cmp';render();scrollTo(0,0);return}
   if(d.trade){V.tab='trade';V.tradeT=+d.trade;V.give=[];V.tradeMsg='';render();scrollTo(0,0);return}
   if(d.give){const id=+d.give;V.give=V.give||[];if(G.P[id]&&(G.P[id].foreign||retiring(G.P[id])))return;if(V.give.includes(id))V.give=V.give.filter(x=>x!==id);else if(V.give.length<3)V.give.push(id);V.tradeMsg='';render();return}
@@ -917,21 +914,8 @@ function finTable(f,last){const rows=[['gate','입장 수입'],['bonus','승리 
 
 // ---- 기록실
 function tRecords(){
-  const k=V.rec||'bat',seg=`<div class="seg wrap">${[['bat','타자'],['pit','투수'],['club','구단 기록'],['hof','명예의 전당']].map(([x,l])=>`<button data-rec="${x}" aria-pressed="${k===x}">${l}</button>`).join('')}</div>`;
-  const all=Object.values(G.P).filter(p=>p.t>=0);let body='';
-  const row=(p,v,i)=>`<tr data-p="${p.id}" style="cursor:pointer" class="${p.t===0?'me':''}"><td>${i+1} ${esc(p.nm)}</td><td>${TEAMS[p.t].ab}</td><td>${v}</td></tr>`;
-  if(k==='bat'||k==='pit'){
-    const opts=k==='bat'?[['avg','타율'],['hr','홈런'],['rbi','타점'],['h','안타'],['sb','도루'],['ops','OPS']]:[['era','ERA'],['w','승'],['sv','세이브'],['kp','탈삼진'],['outs','이닝']];
-    const sk=V.recK&&opts.some(o=>o[0]===V.recK)?V.recK:opts[0][0];
-    const qual=p=>k==='bat'?(p.s.ab||0)>=Math.max(1,G.round*2.4):(p.s.outs||0)>=Math.max(1,G.round*2.4);
-    let list=all.filter(p=>k==='bat'?!isP(p):isP(p));
-    const f={avg:p=>p.s.ab?p.s.h/p.s.ab:0,ops:p=>p.s.ab?+ops(p.s):0,era:p=>p.s.outs?-(p.s.er*27/p.s.outs):-99}[sk]||(p=>p.s[sk]||0);
-    if(['avg','ops','era'].includes(sk))list=list.filter(qual);
-    const fmt={avg:p=>avg(p.s),ops:p=>ops(p.s),era:p=>era(p.s),outs:p=>ip(p.s.outs||0)}[sk]||(p=>p.s[sk]||0);
-    list=list.sort((a,b)=>f(b)-f(a)).slice(0,20);
-    body=`<section class="pn"><h3>${G.year} ${k==='bat'?'타자':'투수'} 순위<small>${['avg','ops','era'].includes(sk)?'규정 타석/이닝 이상':''}</small></h3><div class="seg wrap">${opts.map(([x,l])=>`<button data-reck="${x}" aria-pressed="${sk===x}">${l}</button>`).join('')}</div>
-    ${list.length>=3?podium(list.slice(0,3),fmt):''}<div class="scroll" style="margin-top:8px"><table class="tbl"><tr><th>선수</th><th>팀</th><th>${opts.find(o=>o[0]===sk)[1]}</th></tr>${list.map((p,i)=>list.length>=3&&i<3?'':row(p,fmt(p),i)).join('')||'<tr><td colspan="3" class="muted">아직 기록이 없어요</td></tr>'}</table></div></section>`;
-  }
+  const k=V.rec==='hof'?'hof':'club',seg=`<div class="seg wrap">${[['club','구단 기록'],['hof','명예의 전당']].map(([x,l])=>`<button data-rec="${x}" aria-pressed="${k===x}">${l}</button>`).join('')}</div>`;
+  let body='';
   if(k==='club'){
     const ours=Object.values(G.P).filter(p=>p.t===0);const seasons=[];
     ours.forEach(p=>{(p.hist||[]).filter(h=>h.t===0).forEach(h=>seasons.push({p,y:h.y,s:h.s}));seasons.push({p,y:G.year,s:p.s})});
