@@ -270,7 +270,11 @@ function userSwing(x,y,now){
   const pulled=has(b,'당겨치기')&&(b.bats==='L'?spray>8:spray<-8);   // 당겨친 타구는 더 강하게
   doContact(now,q,{ev:ev+(pulled?5:0),la,spray});
 }
-function vib(pt){try{navigator.vibrate&&navigator.vibrate(pt)}catch(e){}}
+// 아이폰 사파리는 진동 API가 없다 → iOS 18의 스위치 체크박스를 눌렀다 떼는 햅틱 '틱'으로 대신(패턴의 울림 수만큼, 120ms 간격)
+// shortcut: 애플이 막으면 아이폰은 조용해짐, 앱(네이티브)으로 낼 때 햅틱 API로 바꾼다
+let hapL=null;function hapTick(){try{if(!hapL){hapL=document.createElement('label');hapL.style.cssText='position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';
+  const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');hapL.appendChild(i);document.body.appendChild(hapL)}hapL.click()}catch(e){}}
+function vib(pt){try{if(navigator.vibrate){navigator.vibrate(pt);return}const a=Array.isArray(pt)?pt:[pt];for(let i=0;i<a.length;i+=2)setTimeout(hapTick,i*60)}catch(e){}}
 // 꽃가루: 정해진 색 조각을 흩뿌린다(위치·지연은 무작위)
 function confetti(n){const col=['#ffd23f','#ff5a4f','#4ade80','#7fe0ff','#fff'];let s='<div class="cfx">';for(let i=0;i<(n||28);i++)s+=`<i style="left:${Math.round(Math.random()*100)}%;background:${col[i%5]};animation-delay:${(Math.random()*.6).toFixed(2)}s;animation-duration:${(1.4+Math.random()*.9).toFixed(2)}s"></i>`;return s+'</div>'}
 function curR(){const b=PL.b,[cxm,cym]=scrToM(PL.cur.x,PL.cur.y);const heat=inZ(cxm,cym)&&b.z?b.z[cellOf(cxm,cym)]:-1;return Math.max(3,(3.5+A(b,'con')*.22+heat*1.4+[2,0,-1][G.diff||0])*.8)}   // 커서 크기: 예전 파워형과 같은 ×0.8
