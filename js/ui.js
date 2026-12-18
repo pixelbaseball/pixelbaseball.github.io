@@ -13,7 +13,9 @@ function render(){
   if(V.v!=='play')stopPlay();
   if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
   const f={fired:vFired,title:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
+  const ks={};app.querySelectorAll('[data-keep]').forEach(e=>ks[e.dataset.keep]=e.scrollTop);   // 안쪽 스크롤 목록은 다시 그려도 위치 유지
   app.innerHTML=f()+adModal()+modalHtml()+offModal()+revModal()+retModal()+toastHtml();
+  app.querySelectorAll('[data-keep]').forEach(e=>{if(ks[e.dataset.keep])e.scrollTop=ks[e.dataset.keep]});
   if(V.v==='title')startTitle();
   if(V.v==='new1')drawPick();
   if(V.v==='new3')drawPros();
@@ -27,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.11</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.12</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -391,13 +393,13 @@ const posT=p=>`<span class="pos ${PCLS(p)}">${PSHORT[p]}</span>`;
 const avg=s=>s.ab?(s.h/s.ab).toFixed(3).replace(/^0/,''):'.000';
 const era=s=>s.outs?(s.er*27/s.outs).toFixed(2):'-.--';
 const ip=o=>`${Math.floor(o/3)}${o%3?'.'+o%3:''}`;
-function plRow(p,extra){return `<button data-p="${p.id}"><img class="av${tierC(p)}" src="${av(p)}" alt=""><span><b>${esc(p.nm)}</b><span class="ovn" style="color:${acol(ovr(p))}">${ovr(p)}</span>${p.flag?' '+p.flag:''}${p.potRev?` <small style="color:${acol(p.pot)}">🔍${p.pot}</small>`:''}${p.t===0?' <span title="사기 '+moodT(p.mor)+'">'+moodI(p.mor)+'</span>':''}${injured(p)?' 🩹':''}<span class="sub">${posT(p.pos)}${p.age}세${p.num?' · #'+p.num:''}${p.t===0?` · 체력 ${Math.round(p.cond??90)}`:''}${injured(p)?` · ${p.inj.nm} ${p.inj.d}일`:''}${extra?' · '+extra:''}</span></span><span class="r"><span class="sub">${isP(p)?`ERA ${era(p.s)} · ${p.s.w||0}승`:`${avg(p.s)} · ${p.s.hr||0}HR`}</span></span></button>`}
+function plRow(p,extra){return `<button data-p="${p.id}"><img class="av${tierC(p)}" src="${av(p)}" alt=""><span><b>${esc(p.nm)}</b><span class="ovn" style="color:${acol(ovr(p))}">${ovr(p)}</span>${p.flag?' '+p.flag:''}${p.potRev?` <small style="color:${acol(p.pot)}">🔍${p.pot}</small>`:''}${p.t===0?' <span title="사기 '+moodT(p.mor)+'">'+moodI(p.mor)+'</span>':''}${injured(p)?' 🩹':''}<span class="sub">${posT(p.pos)}${p.age}세${p.num?' · #'+p.num:''}${p.t===0?` · 체력 ${Math.round(p.cond??90)}`:''}${injured(p)?` · ${p.inj.nm} ${p.inj.d}일`:''}${extra?' · '+extra:''}</span></span>${p.t===-1?'':`<span class="r"><span class="sub">${isP(p)?`ERA ${era(p.s)} · ${p.s.w||0}승`:`${avg(p.s)} · ${p.s.hr||0}HR`}</span></span>`}</button>`}   // 드래프트 후보(t=-1)는 기록이 없어 칸을 비움
 function tSquad(){
   const seg=`<div class="seg">${[['bat','야수'],['pit','투수'],['lu','라인업']].map(([k,l])=>`<button data-sq="${k}" aria-pressed="${V.sq===k||(k==='lu'&&V.sq==='lued')}">${l}</button>`).join('')}</div>`;
   if(V.sq==='lu')return seg+tLineupField();
   if(V.sq==='lued')return seg+`<button class="btn w" data-sq="lu" style="margin-bottom:8px">← 라인업 보기</button>`+tLineup();
   const ps=G.teams[0].ids.map(i=>G.P[i]).filter(p=>V.sq==='pit'?isP(p):!isP(p)).sort((a,b)=>ovr(b)-ovr(a));
-  return seg+`<section class="pn"><h3>${V.sq==='pit'?'투수':'야수'} ${ps.length}명<small>전체 ${G.teams[0].ids.length}명 · 종합 능력순</small></h3><div class="pl">${ps.map(p=>plRow(p)).join('')}</div></section>`;
+  return seg+`<section class="pn"><h3>${V.sq==='pit'?'투수':'야수'} ${ps.length}명<small>전체 ${G.teams[0].ids.length}/${ROS_MAX}명 · 종합 능력순 <button class="chip" data-a="torel" style="cursor:pointer;margin-left:4px">방출</button></small></h3><div class="pl">${ps.map(p=>plRow(p)).join('')}</div></section>`;
 }
 // 라인업 필드 보기: 수비 위치에 카드, 후보·투수진은 아래 줄. 카드를 누르면 선수 정보
 const LUPOS={CF:[180,92],LF:[62,162],RF:[298,162],SS:[126,232],'2B':[234,232],'3B':[90,322],'1B':[270,322],C:[180,420],DH:[310,420],SP:[180,330]};   // 야구장(360×470) 좌표: 카드 중심
@@ -499,7 +501,7 @@ function tPlayer(){
   const where=p.t===0?`${CN()}`:p.t>0?TEAMS[p.t].nm:p.t===-1?`아마추어 · ${p.school||''}`:'FA';
   return `<button class="btn w" ${NAVH.length?'data-a="goback"':p.t>0?`data-team="${p.t}"`:`data-tab="${p.t===0?'squad':'home'}"`} style="align-self:flex-start">← 뒤로</button>
   <section class="pn"><div class="ph">${pCard(p)}<div><span class="num">${p.num?'#'+p.num+' · ':''}${esc(where)}</span><h2>${esc(p.nm)} ${p.flag||''}</h2><p>${posT(p.pos)}${p.age}세 · ${p.bats==='L'?'좌타':p.bats==='S'?'양타':'우타'} ${p.thr==='L'?'좌투':'우투'}</p>
-  <p>현재 ${stars(ovr(p))}${!isP(p)&&p.arch&&ARCH[p.arch]?` <span class="atag">${ARCH[p.arch].nm}</span>`:''}${isP(p)&&p.arm?` <span class="atag">${FORM_NM[pForm(p)]}</span>`:''}</p><p>잠재 ${p.potRev?`${stars(p.pot)} <b style="font-size:18px;color:${acol(p.pot)}">${p.pot}</b> <small class="muted">🔍 확정</small>`:p.t===0?`${stars(potView(p),true)} ${potTxt(p)} <small class="muted">스카우터 추정</small>`:p.sc?`${stars(potView(p),true)} ${potTxt(p)} <small class="muted">Lv.${p.sc.lv} 스카우트 추정 (${p.sc.y})</small>`:'<b>?</b> <small class="muted">스카우트를 보내야 알 수 있어요</small>'}</p></div></div>
+  <p>현재 <b style="font-size:18px;color:${acol(ovr(p))}">${ovr(p)}</b>${!isP(p)&&p.arch&&ARCH[p.arch]?` <span class="atag">${ARCH[p.arch].nm}</span>`:''}${isP(p)&&p.arm?` <span class="atag">${FORM_NM[pForm(p)]}</span>`:''}</p><p>잠재 ${p.potRev?`<b style="font-size:18px;color:${acol(p.pot)}">${p.pot}</b> <small class="muted">🔍 확정</small>`:p.t===0?`${potTxt(p)} <small class="muted">스카우터 추정</small>`:p.sc?`${potTxt(p)} <small class="muted">Lv.${p.sc.lv} 스카우트 추정 (${p.sc.y})</small>`:'<b>?</b> <small class="muted">스카우트를 보내야 알 수 있어요</small>'}</p></div></div>
   <div class="kv" style="margin-top:12px"><div><b>${ovr(p)}</b><small>종합</small></div><div><b>${won(p.sal)}</b><small>연봉</small></div><div><b>${p.t===0?moodI(p.mor)+' '+Math.round(p.mor):p.sc?'✅':'❌'}</b><small>${p.t===0?'사기':'스카우팅'}</small></div></div>${p.t!==0?scoutBtn(p):''}
   ${p.t===0?`<p class="muted" style="font-size:13px;margin:8px 0 0">계약 ${p.yrs}년 남음 · ${CK()} ${p.cy+1}년차${p.mentor?' · 멘토링 중':''}${p.prom?' · 출전 약속 받음':''}</p>`:''}
   ${injured(p)?`<p class="chip" style="margin:8px 0 0;white-space:normal">🩹 ${p.inj.nm} · 복귀까지 ${p.inj.d}일</p>`:''}
@@ -527,11 +529,17 @@ function tPlayer(){
 function tSched(){
   if(G.phase==='off')return `<section class="pn"><h3>${G.year} 정규시즌 종료</h3><p class="muted" style="margin:0">다음 시즌 일정은 개막 때 공개돼요.</p></section>`+histPanel();
   const nx=nextOur();
-  return `<section class="pn"><h3>${G.year} 정규시즌<small>팀당 ${G.sched.length}경기</small></h3><div class="sc">${G.sched.map((rd,i)=>{const m=ourM(i),home=m.h===0,op=home?m.a:m.h;
+  // 달별로 묶어 접고, 다음 경기가 있는 달만 펼친다
+  const mon=i=>dOf(G.sched[i].day).getMonth()+1,curM=mon(nx>=0?nx:G.sched.length-1),groups={};
+  const row=i=>{const rd=G.sched[i],m=ourM(i),home=m.h===0,op=home?m.a:m.h;
     let res='<span class="muted" style="font-size:13px">18:30</span>';
     if(m.res){const us=home?m.res.h:m.res.a,th=home?m.res.a:m.res.h,k=us>th?'W':us<th?'L':'T';res=`<span class="res ${k}">${{W:'승',L:'패',T:'무'}[k]} ${us}:${th}</span>`}
     const go=!m.res&&i>=nx&&nx>=0&&rd.day<=G.day+SKIP_DAYS?`<button class="btn w simto" data-simto="${i}" title="이 경기까지 자동 진행">⏩</button>`:'<span></span>';
-    return `<div class="${i===nx?'nx':''}"><span>${fDs(rd.day)}</span>${badge(op)}<span>${home?'vs':'@'} ${TEAMS[op].ab}</span>${res}${go}</div>`}).join('')}</div><p class="muted" style="font-size:12px;margin:8px 0 0">⏩를 누르면 그 경기까지 빠른 시뮬로 넘어가요. 오늘부터 ${SKIP_DAYS}일 뒤 경기까지만 넘길 수 있고, 필독 메일이 오면 멈춰요.</p></section>`;
+    return `<div class="${i===nx?'nx':''}"><span>${fDs(rd.day)}</span>${badge(op)}<span>${home?'vs':'@'} ${TEAMS[op].ab}</span>${res}${go}</div>`};
+  G.sched.forEach((_,i)=>(groups[mon(i)]=groups[mon(i)]||[]).push(i));
+  const wl=ix=>{let w=0,l=0,d=0;for(const i of ix){const m=ourM(i);if(!m.res)continue;const home=m.h===0,us=home?m.res.h:m.res.a,th=home?m.res.a:m.res.h;us>th?w++:us<th?l++:d++}return {w,l,d,left:ix.filter(i=>!ourM(i).res).length}};
+  return `<section class="pn"><h3>${G.year} 정규시즌<small>팀당 ${G.sched.length}경기</small></h3>${Object.entries(groups).map(([mo,ix])=>{const r=wl(ix);
+    return `<details class="scm"${+mo===curM?' open':''}><summary><b>${mo}월</b><span class="muted">${[r.w+r.l+r.d?`${r.w}승 ${r.l}패${r.d?' '+r.d+'무':''}`:'',r.left?`남은 ${r.left}경기`:'끝'].filter(Boolean).join(' · ')}</span></summary><div class="sc">${ix.map(row).join('')}</div></details>`}).join('')}<p class="muted" style="font-size:12px;margin:8px 0 0">⏩를 누르면 그 경기까지 빠른 시뮬로 넘어가요. 오늘부터 ${SKIP_DAYS}일 뒤 경기까지만 넘길 수 있고, 필독 메일이 오면 멈춰요.</p></section>`;
 }
 function histPanel(){if(!G.hist.length)return '';return `<section class="pn"><h3>구단 역사</h3><div class="scroll"><table class="tbl"><tr><th>시즌</th><th>순위</th><th>승</th><th>패</th><th>우승팀</th><th>MVP</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${h.y}</td><td>${h.rank}위</td><td>${h.w}</td><td>${h.l}</td><td>${TEAMS[h.champ].ab}</td><td>${h.mvp?esc(h.mvp.nm):'-'}</td></tr>`).join('')}</table></div></section>`}
 function tTable(){
@@ -630,7 +638,7 @@ function tClub(){
 
 // ---- 오프시즌
 function tOff(){
-  const o=G.off,steps=OFFSTEP.map((s,i)=>`<span class="${i===o.step?'on':i<o.step?'done':''}">${s}</span>`).join('');
+  const o=G.off,steps=['결산','은퇴','재계약','FA','드래프트','새 시즌'].map((s,i)=>`<span class="${i===o.step?'on':i<o.step?'done':''}">${s}</span>`).join('');
   let body='';
   if(o.step===0){body=reviewPage()+mailList()}
   if(o.step===1){const ours=o.ret.map(i=>G.P[i]).filter(p=>p&&p.t===0),others=o.ret.map(i=>G.P[i]).filter(p=>p&&p.t>0);
@@ -649,7 +657,7 @@ function tOff(){
     ${left>0?`<button class="btn w" data-a="dauto" style="width:100%;margin-top:8px">남은 ${left}명은 스카우트 추천대로</button>`:'<p class="chip" style="margin:8px 0 0">✅ 지명 완료! 다음 단계로 넘어가세요</p>'}</section>
     ${left>0?`<section class="pn"><h3>후보<small>잠재력은 스카우트 추정</small></h3><div class="pl">${pros.map(p=>`<div class="dp">${plRow(p,esc(p.school)+` · 잠재 ${potTxt(p)}`)}<button class="btn g" data-dp="${p.id}">지명</button></div>`).join('')}</div></section>`:''}
     <section class="pn"><h3>다른 구단 신인<small>${others.length}명</small></h3>${others.map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:2px 0;font-size:14px" data-p="${x.id}">${badge(x.t)}<span style="flex:1">${esc(x.nm)}</span><small class="muted">${PNAME[x.pos]}</small></div>`).join('')}</section>`}
-  if(o.step===5){const nw=G.teams[0].ids.map(i=>G.P[i]).filter(p=>p.cy===0),rn0=G.teams[0].ids.length;body=(rn0<ROS_MIN||rn0>ROS_MAX?`<section class="pn" style="border-color:#e5483e"><h3>⚠️ 로스터 인원 확인<small>${rn0}명 / ${ROS_MIN}~${ROS_MAX}명</small></h3><p style="margin:0;font-size:14px">${rn0<ROS_MIN?`최소 ${ROS_MIN}명이 있어야 개막할 수 있어요. 아래에서 최저 연봉 선수를 영입해 주세요.`:`최대 ${ROS_MAX}명이에요. 선수 정보에서 방출해 주세요.`}</p></section>`+(rn0<ROS_MIN?cheapSection():''):'')+`<section class="pn"><h3>새 시즌 준비 완료</h3><p style="margin:0">'개막' 버튼을 누르면 ${G.year+1} 시즌이 시작돼요. 모든 선수가 한 살 더 먹어요.</p></section>
+  if(o.step===5){const nw=G.teams[0].ids.map(i=>G.P[i]).filter(p=>p.cy===0),rn0=G.teams[0].ids.length;body=(rn0<ROS_MIN||rn0>ROS_MAX?`<section class="pn" style="border-color:#e5483e"><h3>⚠️ 로스터 인원 확인<small>${rn0}명 / ${ROS_MIN}~${ROS_MAX}명</small></h3><p style="margin:0;font-size:14px">${rn0<ROS_MIN?`최소 ${ROS_MIN}명이 있어야 개막할 수 있어요. 아래에서 최저 연봉 선수를 영입해 주세요.`:`최대 ${ROS_MAX}명이에요. ${rn0-ROS_MAX}명을 아래에서 방출해 주세요.`}</p></section>`+(rn0<ROS_MIN?cheapSection():relSection()):'')+`<section class="pn"><h3>새 시즌 준비 완료</h3><p style="margin:0">'개막' 버튼을 누르면 ${G.year+1} 시즌이 시작돼요. 모든 선수가 한 살 더 먹어요.</p></section>
     <section class="pn"><h3>새로 합류한 선수<small>${nw.length}명</small></h3><div class="pl">${nw.map(p=>plRow(p)).join('')||'<span class="muted">없음</span>'}</div></section>`}
   return `<section class="pn"><div class="steps">${steps}</div></section>${body}`;
 }
@@ -813,6 +821,7 @@ app.addEventListener('click',e=>{
   if(a==='relno'){V.relAsk=null;render();return}
   if(a==='relok'){const id=V.relAsk;V.relAsk=null;V.xMsg=releaseP(id);toast(V.xMsg);render();return}
   if(a==='capup'){V.xMsg=buyCap();toast(V.xMsg);render();return}
+  if(a==='torel'){V.tab='xfer';V.xsub='mine';render();scrollTo(0,0);return}
   if(a==='toscout'){V.tab='xfer';V.xsub='scout';render();scrollTo(0,0);return}
   if(a==='scauto'){V.xMsg=scAutoStart();toast(V.xMsg);render();return}
   if(a==='hard'){V.hardAsk=1;render();return}
@@ -1039,10 +1048,13 @@ function cheapSection(){const c=(G.cheap||[]).map(i=>G.P[i]).filter(p=>p&&p.t===
   return `<section class="pn"><h3>최저 연봉 선수<small>로스터 ${G.teams[0].ids.length}/${ROS_MAX} · 1년 ${won(3000)}</small></h3>${V.chMsg?`<p class="chip" style="white-space:normal;margin:0 0 8px">${esc(V.chMsg)}</p>`:''}
   <div class="pl">${c.map(p=>`<div class="dp">${plRow(p,'최저 연봉 후보')}<button class="btn g" data-a="cheap" data-v="${p.id}">영입</button></div>`).join('')}</div></section>`}
 function faSection(){const fa=G.fa.map(i=>G.P[i]).filter(p=>p&&p.t===-2).sort((a,b)=>ovrView(b)-ovrView(a));
-  return `<section class="pn"><h3>FA 시장<small>자금 ${won(G.money)} · 로스터 ${G.teams[0].ids.length}/${ROS_MAX} · 외국인 ${fCount(0)}/${FLIM}</small></h3>${V.faMsg?`<p class="chip" style="white-space:normal;margin:0 0 8px">${esc(V.faMsg)}</p>`:''}
+  return `<section class="pn"><h3>FA 시장<small>자금 ${won(G.money)} · 로스터 ${G.teams[0].ids.length}/${ROS_MAX} · 외국인 ${fCount(0)}/${FLIM}</small></h3><p class="chip famsg">${V.faMsg?esc(V.faMsg):'금액 버튼(90·100·120%)을 누르면 협상 결과가 여기 나와요'}</p>
     <p class="muted" style="font-size:13px;margin:0 0 8px">계약금은 계약 총액의 40%에서 시작해 OVR 70을 넘는 1마다 3%씩 올라가요(최대 100%). 사인할 때 바로 나가고, 연봉은 시즌 끝에 지급돼요. 팬 열기와 순위가 높을수록 영입 확률이 올라가요.</p>
-    <div class="fa">${fa.map(p=>`<div class="fa1">${plRow(p,(p.prevT>0?TEAMS[p.prevT].ab+' 출신':p.prevT===0?`${CK()} 출신`:'해외'))}${p.gone?'<p class="muted" style="font-size:13px;margin:0 0 8px">다른 구단과 협상 중</p>':`<div class="ctl fao"><span class="muted" style="font-size:13px">요구 ${won(p.ask)} · 2년<br>계약금 ${won(faBonus(p.ask,2,p))} (${Math.round(faRate(p)*100)}%)</span>${[[.9,'90%'],[1,'100%'],[1.2,'120%']].map(([m,l])=>`<button class="btn w" data-fa="${p.id}" data-m="${m}">${l}</button>`).join('')}</div>`}</div>`).join('')||'<p class="muted">남은 FA가 없어요.</p>'}</div></section>`}
+    <div class="fa fascl" data-keep="fa">${fa.map(p=>`<div class="fa1">${plRow(p,(p.prevT>0?TEAMS[p.prevT].ab+' 출신':p.prevT===0?`${CK()} 출신`:'해외'))}${p.gone?'<p class="muted" style="font-size:13px;margin:0 0 8px">다른 구단과 협상 중</p>':`<div class="ctl fao"><span class="muted" style="font-size:13px">요구 ${won(p.ask)} · 2년<br>계약금 ${won(faBonus(p.ask,2,p))} (${Math.round(faRate(p)*100)}%)</span>${[[.9,'90%'],[1,'100%'],[1.2,'120%']].map(([m,l])=>`<button class="btn w" data-fa="${p.id}" data-m="${m}">${l}</button>`).join('')}</div>`}</div>`).join('')||'<p class="muted">남은 FA가 없어요.</p>'}</div></section>`}
 
+// 방출 목록: 이적 → 방출, 선수단 '방출' 버튼, 오프시즌 로스터 초과 경고에서 같이 씀
+function relSection(){const ps=G.teams[0].ids.map(i=>G.P[i]).sort((a,b)=>(b.foreign-a.foreign)||ovr(a)-ovr(b)),n=G.teams[0].ids.length;
+  return `<section class="pn"><h3>선수 방출<small>로스터 ${n}/${ROS_MAX} · 위약금: 남은 계약 × 연봉의 50%</small></h3><div class="pl">${ps.map(p=>`<div class="dp">${plRow(p,`${p.foreign?'외국인 · ':''}${p.yrs}년 남음`)}<button class="btn w" data-rel="${p.id}">방출</button></div>`).join('')}</div></section>`}
 // ---- 이적 센터
 function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
   const subs=[['trade','트레이드'],['scout','스카우트'],['foreign','외국인 스카우팅'],['fa','FA 시장'],['offers','받은 제안'],['mine','방출']];
@@ -1068,8 +1080,7 @@ function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
   if(sub==='fa'){body=(off&&G.off.step===3?faSection():`<section class="pn"><h3>FA 시장</h3><p class="muted" style="margin:0;font-size:14px">FA 시장은 오프시즌 'FA 시장' 단계에서 열려요. ${off?'지금은 '+OFFSTEP[G.off.step]+' 단계예요.':'시즌이 끝나면 열려요.'}</p></section>`)+cheapSection()}
   if(sub==='offers'){const ms=G.mail.filter(m=>m.acts&&!m.done&&m.acts.some(a=>a.k==='tradeAcc'));
     body=`<section class="pn"><h3>받은 트레이드 제안<small>${ms.length}건</small></h3>${ms.length?`<div class="mail">${ms.map(m=>`<button class="un" data-mail="${m.id}"><span class="ic">${mailFace(m)}</span><span><b>${esc(m.sub)}</b><small>${esc(m.from)}</small></span><small>${fDs(m.day)}</small></button>`).join('')}</div>`:'<p class="muted" style="margin:0;font-size:14px">아직 받은 제안이 없어요. 시즌 중 다른 구단이 가끔 제안을 보내요.</p>'}</section>`}
-  if(sub==='mine'){const ps=G.teams[0].ids.map(i=>G.P[i]).sort((a,b)=>(b.foreign-a.foreign)||ovr(a)-ovr(b));
-    body=`<section class="pn"><h3>선수 방출<small>위약금: 남은 계약 × 연봉의 50%</small></h3><div class="pl">${ps.map(p=>`<div class="dp">${plRow(p,`${p.foreign?'외국인 · ':''}${p.yrs}년 남음`)}<button class="btn w" data-rel="${p.id}">방출</button></div>`).join('')}</div></section>`}
+  if(sub==='mine')body=relSection();
   return head+body}
 
 function capBar(){const pr=payroll(),cap=capNow(),pct=Math.min(100,Math.round(pr/cap*100));
