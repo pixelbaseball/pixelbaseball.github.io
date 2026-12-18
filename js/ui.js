@@ -21,7 +21,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.96.3</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.96.4</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -410,7 +410,7 @@ function fcard(p,pos,ord,style,sk){const c=Math.round(p.cond??90),o=ovr(p),rl=is
   const warn=rp?`<span class="fwarn" data-a="posw" data-v="${esc(`${p.nm}은(는) 원래 ${PNAME[p.pos]}인데 지금 ${RN[rl]}(으)로 나서요. 익숙하지 않은 보직이라 오버롤이 ${rp} 떨어져요 (${o} → ${o-rp}). 구위·제구가 조금 약해져요.`)}">⚠</span>`:pen?`<span class="fwarn" data-a="posw" data-v="${esc(`${p.nm}은(는) 원래 ${PNAME[p.pos]}인데 지금 ${PNAME[pos]}(으)로 뛰고 있어요. 익숙하지 않은 자리라 오버롤이 ${pen} 떨어져요 (${o} → ${o-pen}). 수비 범위·포구·송구가 약해져요.`)}">⚠</span>`:'';
   return `<button class="fcard${tierC(p)}${injured(p)?' inj':''}" data-p="${p.id}"${sk?` data-sk="${sk}"`:''}${style?` style="${style}"`:''}>${warn}<b class="fov"${pen?' style="color:#ffb347"':''}>${o-pen}</b><span class="fps">${PSHORT[pos]||pos}</span><img class="av" src="${av(p)}" alt="" draggable="false"><span class="fnm">${ord?ord+'. ':''}${esc(p.nm)}${injured(p)?'🩹':''}</span><i class="fcb"><b style="width:${c}%;background:${c<45?'#e5483e':c<70?'#e0a12a':'#2ea55a'}"></b></i></button>`}
 function tLineupField(){const tm=G.teams[0],pv=V.luv==='pit';
-  const top=`<div class="lutop"><button class="btn w" data-sq="lued">📋 타순 변경</button><button class="btn g" data-a="rest">🔄 자동 교체</button></div>
+  const top=`<div class="lutop"><button class="btn w" data-sq="lued">📋 ${pv?'로테이션 / 불펜 교체':'타순 / 후보 교체'}</button><button class="btn g" data-a="rest">🔄 자동 교체</button></div>
   <div class="seg luseg"><button data-luv="bat" aria-pressed="${!pv}">🏏 타자</button><button data-luv="pit" aria-pressed="${pv}">⚾ 투수</button></div>
   <p class="muted" style="font-size:12px;margin:4px 2px 8px">카드를 누르면 선수 정보 · 꾹 눌러 끌어다 놓으면 자리 교체</p>`;
   if(!pv){const inLu=new Set(tm.lu.map(x=>x.id));
@@ -456,9 +456,11 @@ function tLineup(){
   const tm=G.teams[0],inLu=new Set(tm.lu.map(x=>x.id)),bench=tm.ids.map(i=>G.P[i]).filter(p=>!isP(p)&&!inLu.has(p.id));
   const row=(key,p,lab,ex)=>`<button data-sel="${key}" class="${V.sel===key?'sel':''}${injured(p)?' inj':''}"><span class="n">${lab}</span><img class="av${tierC(p)}" src="${av(p)}" alt=""><span>${esc(p.nm)} ${moodI(p.mor)}${injured(p)?' 🩹':''} <small class="muted">${injured(p)?p.inj.nm+' '+p.inj.d+'일':ex||''}</small><i class="cbar"><b style="width:${Math.round(p.cond??90)}%;background:${(p.cond??90)<45?'#e5483e':(p.cond??90)<70?'#e0a12a':'#2ea55a'}"></b></i></span><b class="ovn" style="color:${acol(ovr(p))}">${ovr(p)}</b></button>`;
   const inRot=new Set([...tm.rotn,...tm.pen,tm.cl]),spare=tm.ids.map(i=>G.P[i]).filter(p=>isP(p)&&!inRot.has(p.id));
-  return `<section class="pn"><h3>타순<small>두 명을 차례로 누르면 자리를 바꿔요</small></h3><div class="lu">${tm.lu.map((x,i)=>row('l'+i,G.P[x.id],i+1,PNAME[x.pos])).join('')}</div></section>
-  <section class="pn"><h3>벤치<small>타순의 선수와 바꿀 수 있어요</small></h3><div class="lu">${bench.map(p=>row('b'+p.id,p,'-',PNAME[p.pos])).join('')||'<span class="muted">없음</span>'}</div></section>
-  <section class="pn"><h3>선발 로테이션<small>${tm.rotn.length?'다음 등판: '+G.P[tm.rotn[tm.rot%tm.rotn.length]].nm:'선발이 없어요'}</small></h3><div class="lu">${tm.rotn.map((id,i)=>row('r'+i,G.P[id],i+1,`ERA ${era(G.P[id].s)}`)).join('')}</div></section>
+  // 타자 보기에서 들어오면 타순·벤치만, 투수 보기면 로테이션·불펜만
+  if(V.luv!=='pit')return `<section class="pn"><h3>타순<small>두 명을 차례로 누르면 자리를 바꿔요</small></h3><div class="lu">${tm.lu.map((x,i)=>row('l'+i,G.P[x.id],i+1,PNAME[x.pos])).join('')}</div></section>
+  <section class="pn"><h3>후보<small>타순의 선수와 바꿀 수 있어요</small></h3><div class="lu">${bench.map(p=>row('b'+p.id,p,'-',PNAME[p.pos])).join('')||'<span class="muted">없음</span>'}</div></section>
+  <button class="btn w" data-a="auto">코치에게 자동 배치 맡기기</button>`;
+  return `<section class="pn"><h3>선발 로테이션<small>두 명을 차례로 누르면 자리를 바꿔요</small></h3><p class="muted" style="font-size:12px;margin:-4px 2px 6px">${tm.rotn.length?'다음 등판: '+esc(G.P[tm.rotn[tm.rot%tm.rotn.length]].nm):'선발이 없어요'}</p><div class="lu">${tm.rotn.map((id,i)=>row('r'+i,G.P[id],i+1,`ERA ${era(G.P[id].s)}`)).join('')}</div></section>
   <section class="pn"><h3>불펜</h3><div class="lu">${G.P[tm.cl]?row('cl',G.P[tm.cl],'CL','마무리'):''}${tm.pen.map((id,i)=>row('p'+i,G.P[id],'RP','구원')).join('')}</div></section>
   <button class="btn w" data-a="auto">코치에게 자동 배치 맡기기</button>`;
 }
