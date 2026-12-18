@@ -315,8 +315,8 @@ function seasonEnd(){
   Object.entries(aw).forEach(([k,p])=>{if(p){p.aw=p.aw||{};p.aw[k]=(p.aw[k]||0)+1;plog(p,`${G.year} ${{mvp:'MVP',roy:'신인왕',hr:'홈런왕',avg:'타격왕',w:'다승왕',sv:'세이브왕'}[k]}`);if(p.t===0){p.mor=cl(p.mor+10,0,100)}}});
   // 골든글러브: 포지션별 최고 선수 (타자는 규정 타석 근처 이상)
   const ggQ=bat.filter(p=>(p.s.ab||0)>=G.sched.length*2),gsc=p=>awardScore(p)+(A(p,'rng')+A(p,'fld'))*.8;
-  const GGP=[['투수',pit,awardScore,1],['포수',ggQ.filter(p=>p.pos==='C'),gsc,1],['1루수',ggQ.filter(p=>p.pos==='1B'),gsc,1],['2루수',ggQ.filter(p=>p.pos==='2B'||p.pos==='IF'),gsc,1],['3루수',ggQ.filter(p=>p.pos==='3B'),gsc,1],['유격수',ggQ.filter(p=>p.pos==='SS'),gsc,1],['외야수',ggQ.filter(p=>['LF','CF','RF','OF'].includes(p.pos)),gsc,3],['지명타자',ggQ.filter(p=>p.pos==='DH'),awardScore,1]];
-  const gg=[];GGP.forEach(([lb,arr,f,n])=>[...arr].sort((a,b)=>f(b)-f(a)).slice(0,n).forEach(p=>{gg.push({lb,id:p.id,nm:p.nm,t:p.t});p.aw=p.aw||{};p.aw.gg=(p.aw.gg||0)+1;plog(p,`${G.year} 골든글러브 (${lb})`);if(p.t===0)p.mor=cl(p.mor+8,0,100)}));
+  const GGP=[['투수',pit,awardScore,1],['포수',ggQ.filter(p=>p.pos==='C'),gsc,1],['1루수',ggQ.filter(p=>p.pos==='1B'),gsc,1],['2루수',ggQ.filter(p=>p.pos==='2B'||p.pos==='IF'),gsc,1],['3루수',ggQ.filter(p=>p.pos==='3B'),gsc,1],['유격수',ggQ.filter(p=>p.pos==='SS'),gsc,1],['외야수',ggQ.filter(p=>['LF','CF','RF','OF'].includes(p.pos)),gsc,3],['지명타자',ggQ,awardScore,1]];
+  const gg=[];GGP.forEach(([lb,arr,f,n])=>arr.filter(p=>!gg.some(x=>x.id===p.id)).sort((a,b)=>f(b)-f(a)).slice(0,n).forEach(p=>{gg.push({lb,id:p.id,nm:p.nm,t:p.t});p.aw=p.aw||{};p.aw.gg=(p.aw.gg||0)+1;plog(p,`${G.year} 골든글러브 (${lb})`);if(p.t===0)p.mor=cl(p.mor+8,0,100)}));
   mail('픽셀리그 사무국',`${G.year} 골든글러브 수상자`,gg.map(x=>`${x.lb} · ${x.nm} (${TEAMS[x.t].ab})`).join('\n')+(gg.some(x=>x.t===0)?`\n\n🎉 ${CK()} 수상자: ${gg.filter(x=>x.t===0).map(x=>x.nm).join(', ')}`:''),'🧤');
   const ours=me.ids.map(i=>G.P[i]),ob=ours.filter(p=>!isP(p)&&(p.s.ab||0)>=30),op=ours.filter(isP),best=(arr,f)=>arr.length?[...arr].sort((a,b)=>f(b)-f(a))[0]:null;
   const ld=[['타율',best(ob,p=>p.s.h/p.s.ab),p=>avg(p.s)],['홈런',best(ob,p=>p.s.hr||0),p=>(p.s.hr||0)+'개'],['타점',best(ob,p=>p.s.rbi||0),p=>(p.s.rbi||0)+'점'],['다승',best(op,p=>p.s.w||0),p=>(p.s.w||0)+'승'],['탈삼진',best(op,p=>p.s.kp||0),p=>(p.s.kp||0)+'개'],['세이브',best(op,p=>p.s.sv||0),p=>(p.s.sv||0)+'세']].filter(x=>x[1]).map(([l,p,f])=>({l,id:p.id,nm:p.nm,v:f(p)}));
@@ -537,7 +537,7 @@ function ensureRoster(tm){
   const need=[['C',2],['SS',1],['2B',1],['3B',1],['1B',1],['CF',1],['LF',1],['RF',1]];
   for(const [pos,n] of need){const have=ps().filter(p=>p.pos===pos||(pos!=='C'&&(p.pos==='IF'&&['SS','2B','3B','1B'].includes(pos)||p.pos==='OF'&&['LF','CF','RF'].includes(pos)))).length;
     for(let i=have;i<n;i++)addFill(tm,pos)}
-  while(ps().filter(p=>!isP(p)).length<12)addFill(tm,pick(['IF','OF','DH']));
+  while(ps().filter(p=>!isP(p)).length<12)addFill(tm,pick(['IF','OF']));
   while(ps().filter(p=>p.pos==='SP').length<5)addFill(tm,'SP');
   while(ps().filter(p=>isP(p)).length<12)addFill(tm,'RP');
   // AI 구단은 포지션을 채운 뒤에도 최대 인원(32명)을 넘지 않게: 여유 있는 자리의 가장 약한 선수부터 방출

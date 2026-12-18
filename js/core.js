@@ -22,7 +22,7 @@ const SUR='김이박최정강조윤장임한오서신권황안송류홍전고문
 const GIV=['민준','서준','도윤','예준','시우','하준','주원','지호','지후','준서','준우','현우','도현','건우','우진','선우','서진','민재','현준','연우','유준','정우','승우','승현','시윤','준혁','은우','지환','승민','지우','유찬','윤우','민성','준영','시후','진우','지원','수호','재윤','태윤','한결','다온','태양','범수','동하','강민','상우','재민','기찬','형준'];
 const FOR=['로페즈','마르티네스','존슨','윌리엄스','가르시아','앤더슨','레예스','톰슨','클라크','모랄레스','에르난데스','브라운','카브레라','피터스','오코너','산체스'];
 const FLAG=['🇺🇸','🇩🇴','🇻🇪','🇲🇽','🇨🇺','🇵🇷'];
-const BAT_POS=['C','C','1B','2B','3B','SS','LF','CF','RF','DH','IF','IF','OF'];
+const BAT_POS=['C','C','1B','2B','3B','SS','LF','CF','RF','OF','IF','IF','OF'];   // v0.96.7: 선수 포지션 '지명타자'는 없앰(지명타자는 타순 자리로만)
 const PIT_POS=['SP','SP','SP','SP','SP','RP','RP','RP','RP','RP','RP','RP','CL'];
 const PNAME={C:'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수',DH:'지명타자',IF:'내야수',OF:'외야수',SP:'선발',RP:'구원',CL:'마무리'};
 const PSHORT={SP:'선발',RP:'구원',CL:'마무리',C:'포',DH:'지명','1B':'1루','2B':'2루','3B':'3루',SS:'유격',LF:'좌익',CF:'중견',RF:'우익',IF:'내야',OF:'외야'};
@@ -392,6 +392,11 @@ function load(n){if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(S
   if(!G.armFix2){G.armFix2=1;for(const id in G.P){const p=G.P[id];if(p.arm&&p.arm!=='O')noFork(p)}}   // 능력치 다시 뽑기에서 폼만 안 바뀌어 생긴 사이드·언더 포크 정리
   if(!G.ptCap){G.ptCap=1;for(const id in G.P){const p=G.P[id];if(p.pt)p.pt.forEach(x=>x.v=Math.min(PTMAX,x.v))}}
   if(!G.chaseFix){G.chaseFix=1;for(const tm of G.teams||[]){if(!tm.pen||!tm.pg)continue;const [w,cc]=tm.pg;if(cc>3){const drop=tm.pen.slice(w+3,w+cc);tm.pen=tm.pen.filter(i=>!drop.includes(i));tm.pg=[w,3]}}}
+  // v0.96.7: 포지션이 지명타자인 선수는 팀에서 가장 적은 수비 포지션 중 OVR이 가장 높게 나오는 곳으로 옮김(능력치는 그대로)
+  if(!G.dhFix){G.dhFix=1;const FP=['C','1B','2B','3B','SS','LF','CF','RF'];
+    for(const id in G.P){const p=G.P[id];if(p.pos!=='DH')continue;const tm=p.t>=0&&G.teams[p.t];
+      const cnt=pos=>tm?tm.ids.filter(i=>G.P[i]&&G.P[i].pos===pos).length:0,lo=Math.min(...FP.map(cnt));
+      const ov=pos=>{p.pos=pos;return ovr(p)};p.pos=FP.filter(x=>cnt(x)===lo).sort((a,b)=>ov(b)-ov(a))[0]}}
   if(!G.longFix){G.longFix=1;for(const tm of G.teams||[]){if(!tm.pen||!tm.pg)continue;const n=tm.pen.length;let [w,cc]=tm.pg;w=Math.min(w,n);cc=Math.min(cc,n-w);let l=n-w-cc;
     while(l<2&&n>=5){if(cc>0)cc--;else if(w>1)w--;else break;l++}tm.pg=[w,cc]}}NID=Math.max(...Object.keys(G.P).map(Number))+1;
   if(!G.prospects.length)makeProspects();if(!G.staffPool)genStaffPool();return true}catch(e){console.error(e)}return false}
