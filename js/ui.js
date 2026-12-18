@@ -27,7 +27,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.0</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.1</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -613,9 +613,9 @@ function tClub(){
   goal:()=>`  <section class="pn"><h3>구단 목표<small>${done}/${GOALS.length} 달성</small></h3>${GOALS.map(g=>{const d=G.goals[g[0]];return `<div class="goal${d?' ok':''}"><span>${d?'✅':pxi('🎯')}</span><div><b>${g[1]}</b><small>${g[2]}${d?` · ${d.y} 달성`:` · 보상 ${g[4][0]?won(g[4][0])+' · ':''}팬 +${g[4][1]}`}</small></div></div>`}).join('')}</section>
   <section class="pn"><h3>영구결번<small>구단 레전드의 등번호 · ${G.rnum.length}/${RN_MAX}</small></h3><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${slots.map(jers).join('')}</div>
   <p class="muted" style="margin:8px 0 0;font-size:13px">${CK()}에서 ${RN_MIN}시즌 이상 뛴 선수가 은퇴를 알리면, 그 메일에서 영구결번 여부를 정해요. 최대 ${RN_MAX}명까지예요.</p></section>`,
-  set:()=>`  <section class="pn"><h3>설정</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>직접 플레이 난이도</span><div class="seg" style="flex:none;white-space:nowrap">${['쉬움','보통','프로'].map((l,i)=>`<button data-diff="${i}" aria-pressed="${(G.diff||0)===i}">${l}</button>`).join('')}</div></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span>배경색</span><div class="bgsw">${BGS.map(([k,l,c])=>`<button data-bg="${k}" aria-label="${l}" title="${l}" aria-pressed="${bgCur()===k}" style="background:${c||'#8fd3ff'}"></button>`).join('')}</div></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px"><span>효과음</span><button class="btn w" data-a="mute">${G.mute?'꺼짐':'켜짐'}</button></div>
+  set:()=>`  <section class="pn"><h3>설정</h3><div class="setr"><span>직접 플레이 난이도</span><div class="seg" style="flex:none;white-space:nowrap">${['쉬움','보통','프로'].map((l,i)=>`<button data-diff="${i}" aria-pressed="${(G.diff||0)===i}">${l}</button>`).join('')}</div></div>
+  <div class="setr"><span>배경색</span><div class="bgsw">${BGS.map(([k,l,c])=>`<button data-bg="${k}" aria-label="${l}" title="${l}" aria-pressed="${bgCur()===k}" style="background:${c||'#8fd3ff'}"></button>`).join('')}</div></div>
+  <div class="setr"><span>효과음</span><button class="btn w" data-a="mute">${G.mute?'꺼짐':'켜짐'}</button></div>
   <button class="btn w" data-a="totitle" style="width:100%;margin-top:12px">타이틀로</button><p class="muted" style="font-size:13px;margin:8px 0 0">진행 상황은 이 브라우저에 자동 저장돼요.</p></section>
   <section class="pn save"><h3>저장 코드<small>다른 기기·브라우저로 옮기기</small></h3>${V.saveMsg?`<p class="chip" style="white-space:normal">${esc(V.saveMsg)}</p>`:''}
   <div class="ctl"><button class="btn" data-a="copysave">저장 코드 복사</button><button class="btn w" data-a="showcode">${V.showCode?'코드 숨기기':'코드 보기'}</button></div>
