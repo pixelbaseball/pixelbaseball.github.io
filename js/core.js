@@ -14,7 +14,15 @@ const CLUB0={home:'물빛',nick:'개구리즈',ab:'개구리',ic:'개',c1:'#3fbf
 function applyClub(c){c=Object.assign({},CLUB0,c||{});const T=TEAMS[0];
   Object.assign(T,{home:c.home,nick:c.nick,nm:c.home+' '+c.nick,ab:c.ab,ic:c.ic,c1:c.c1,c2:c.c2,sh:c.sh||0});
   T.mas=c.nick.replace(/즈$/,'')||c.nick;T.park=c.home+' '+T.mas+' 파크';
-  if(typeof clearSprites==='function')clearSprites()}
+  teamColorFix();if(typeof clearSprites==='function')clearSprites()}
+// 우리 메인 색과 비슷한(RGB 거리 < COL_NEAR) AI 구단은 다른 유니폼으로: 원래 색에서 매번 다시 계산하므로 세이브에 저장하지 않는다
+const TEAM_C0=TEAMS.map(t=>[t.c1,t.c2]),COL_NEAR=80,
+  ALT_C=[['#20b2aa','#ffffff'],['#e85d9a','#fff3e0'],['#f2c94c','#2b1d12'],['#7a1f3d','#ffd23f'],['#0e7490','#e0f7ff'],['#4a4a52','#ffd23f'],['#1f8a4c','#ffe066'],['#b45309','#fff3e0']];
+function colDist(a,b){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const x=h(a),y=h(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])}
+function teamColorFix(){const my=TEAMS[0].c1;
+  for(let t=1;t<TEAMS.length;t++){TEAMS[t].c1=TEAM_C0[t][0];TEAMS[t].c2=TEAM_C0[t][1]}
+  for(let t=1;t<TEAMS.length;t++){if(colDist(TEAMS[t].c1,my)>=COL_NEAR)continue;
+    const alt=ALT_C.find(([c])=>TEAMS.every((T,i)=>i===t||colDist(T.c1,c)>=COL_NEAR));if(alt){TEAMS[t].c1=alt[0];TEAMS[t].c2=alt[1]}}}
 const CN=()=>TEAMS[0].nm,CK=()=>TEAMS[0].nick||'개구리즈',CH=()=>TEAMS[0].home,CP=()=>TEAMS[0].park||'물빛 개구리 파크',CM=()=>TEAMS[0].mas||'개구리';
 applyClub(CLUB0);
 
