@@ -251,6 +251,7 @@ function upgrade(k){const lv=G.fac[k];if(lv>=5)return;const c=FCOST[lv];if(G.mon
 
 // ================= 진행 =================
 function advDays(){
+  if(typeof V==='object')V.xMsg='';   // 이적 센터 안내('7일 뒤' 등)는 그날 것만: 날이 넘어가면 지운다
   for(let k=0;k<10;k++){
     G.day++;const before=G.mail.length;dayTick();
     if(dOf(G.day).getDay()===1)weekly();
