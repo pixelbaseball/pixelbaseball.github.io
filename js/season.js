@@ -47,7 +47,7 @@ function squadReport(){
   const bv=bats.reduce((s,p)=>s+ovr(p),0)/bats.length,pv=pits.reduce((s,p)=>s+ovr(p),0)/pits.length;
   return `감독님, 선수단을 훑어봤습니다.\n\n· 팀의 기둥은 ${best.nm}(${PNAME[best.pos]}, ${best.age}세)입니다. 다만 나이가 많아 언제 기량이 꺾일지 몰라요.\n· 가장 기대되는 유망주는 ${yng.nm}(${PNAME[yng.pos]}, ${yng.age}세)입니다. 지금은 거칠지만 잠재력은 리그 최상급이에요.\n· 타선 평균 ${Math.round(bv)}점, 마운드 평균 ${Math.round(pv)}점으로 ${bv>pv?'마운드':'타선'}이 더 약합니다.\n\n다른 구단 선수들의 능력치는 아직 대략적으로만 보여요. 구단 탭에서 스카우트를 파견하면 정보가 빨리 쌓입니다.`;
 }
-function mail(from,sub,body,ic,acts){G.mid=Math.max((G.mid||0)+1,Date.now());G.mail.unshift({id:G.mid,from,sub,body,ic:ic||'✉️',day:G.day,y:G.year,rd:false,acts:acts||null,done:false});if(G.mail.length>80){const i=G.mail.map(m=>!m.keep).lastIndexOf(true);if(i>=0)G.mail.splice(i,1)}}
+function mail(from,sub,body,ic,acts){G.mid=Math.max((G.mid||0)+1,Date.now());G.mail.unshift({id:G.mid,from,sub,body,ic:ic||'✉️',day:G.day,y:G.year,rd:false,acts:acts||null,done:false});if(G.mail.length>80){const i=G.mail.map(m=>!(m.acts&&!m.done)).lastIndexOf(true);if(i>=0)G.mail.splice(i,1)}}
 function toast(t){V.toast.push(t)}
 
 // ================= 신인 드래프트 후보 =================
@@ -62,7 +62,7 @@ function proPot0(yl){const a=PRO_ALPHA[yl],d=a/Math.sqrt(1+a*a),u=Math.abs(rn())
 // 대학 출신(35%): 22~23세, 현재 능력이 높고(주로 50~62) 잠재력과의 차이가 작음 / 고졸: 18~19세, 현재 능력 낮음(주로 35~50)
 // 맹타 메일 별명: 어느 구단이든 어울리는 공통 별명. 끝 글자 받침에 따라 '라는/이라는'을 붙인다
 const HOT_NICK=['안타 제조기','타격 기계','불방망이 사나이','안타 자판기','해결사','방망이 장인','타격 머신','안타 요정','교타 장인','멀티히트 메이커','타점 머신','라인드라이브 장인'];
-const hotNick=()=>{const w=HOT_NICK[Math.floor(R()*HOT_NICK.length)],c=w.charCodeAt(w.length-1)-0xAC00;return `'${w}'${c>=0&&c<11172&&c%28?'이라는':'라는'}`};
+const hotNick=p=>{const used=new Set(G.teams[0].ids.map(i=>G.P[i]&&G.P[i].nick).filter(Boolean)),free=HOT_NICK.filter(w=>!used.has(w)),l=free.length?free:HOT_NICK,w=l[Math.floor(R()*l.length)],c=w.charCodeAt(w.length-1)-0xAC00;if(p)p.nick=w;return `'${w}'${c>=0&&c<11172&&c%28?'이라는':'라는'}`};
 const COL_P=.35,HS=['물빛고','서해고','철강고','백야고','산맥고','화산공고','한빛고'],COL=['은하대','남풍대','중앙대','동해대','청운대'];
 function makeRookie(t,yl){const pos=R()<.5?pick(BAT_POS.filter(x=>x!=='DH')):pick(['SP','SP','RP','RP']),col=R()<COL_P,age=col?ri(22,23):ri(18,19);
   const pot=cl(proPot(yl)+(pos==='SP'?2:pos==='RP'?-2:0),30,PRO_MAX),cur=col?cl(Math.round(52+(pot-67)*.4+rn()*4),42,pot-5):cl(Math.round(38+(pot-67)*.2+(age-18)*1.5+rn()*4),25,pot-15),
@@ -102,7 +102,7 @@ function playRound(r,ourG){
   tm.ids.forEach(id=>{const p=G.P[id];if(p.prom&&G.day>=p.prom){if(!tm.lu.some(x=>x.id===id)){p.mor=cl(p.mor-25,0,100);plog(p,'감독이 출전 약속을 지키지 않았다');mail(p.nm,'약속하셨잖아요',`감독님, 2주 안에 기회를 주신다고 하셨는데 여전히 벤치네요.\n\n솔직히 실망했습니다.`,'😠')}else plog(p,'약속대로 주전 기회를 얻었다');p.prom=0}});
   milestones();
   const streak=(()=>{let n=0,c=tm.form[tm.form.length-1];for(let i=tm.form.length-1;i>=0&&tm.form[i]===c;i--)n++;return {n,c}})();
-  if(streak.n===3&&streak.c==='W')mail('미디어',`${CK()}, 3연승! 이변의 시작?`,`"만년 꼴찌" ${CN()}가 3연승을 달렸다. 팬들 사이에서 이번엔 다르다는 이야기가 조금씩 나오고 있다.`,'📰');
+  if(streak.n===3&&streak.c==='W'&&!(G.w3r!=null&&G.w3y===G.year&&G.round-G.w3r<12)){G.w3r=G.round;G.w3y=G.year;const [s,b]=w3Story();mail('미디어',s,b,'📰')}
   if(streak.n===5&&streak.c==='L')mail('수석코치 박정훈','분위기가 가라앉았습니다','5연패입니다. 라인업이나 선발 순서를 한번 바꿔보시는 건 어떨까요? 선수단 → 라인업에서 바꿀 수 있어요.','📋');
   roundNews(r);checkGoals();
   if(G.round>=G.sched.length)startPost();
@@ -160,8 +160,17 @@ function storyEvent(){
   if(vet&&yng&&R()<.35&&!G.mentorAsked){G.mentorAsked=1;mail(vet.nm,`${yng.nm}를 맡아도 될까요?`,`감독님, ${yng.nm} 말인데요. 재능은 확실한데 아직 프로 생활에 서툴러요.\n\n제가 한 달 정도 옆에 끼고 가르쳐 보고 싶습니다.`,'🤝',
     [{lb:'좋다, 맡겨보겠다',k:'mentorY',pid:yng.id,pid2:vet.id},{lb:'괜찮다, 혼자 크게 둬라',k:'mentorN',pid:yng.id,pid2:vet.id}]);return}
   const hot=ps.filter(p=>!isP(p)&&(p.s.ab||0)>=30).sort((a,b)=>(b.s.h/b.s.ab)-(a.s.h/a.s.ab))[0];
-  if(hot&&hot.s.h/hot.s.ab>=.33&&R()<.4&&!hot.ms[G.year+'hotmail']){hot.ms[G.year+'hotmail']=1;mail('미디어',`${CK()} ${hot.nm}, 타율 ${(hot.s.h/hot.s.ab).toFixed(3).replace(/^0/,'')}의 맹타`,`${hot.nm}의 방망이가 뜨겁다. 팬들은 벌써 ${hotNick()} 별명을 붙였다.`,'📰');hot.mor=cl(hot.mor+5,0,100);plog(hot,'언론이 맹타를 주목하다')}
+  if(hot&&hot.s.h/hot.s.ab>=.33&&R()<.4&&!hot.nick&&!Object.keys(hot.ms).some(k=>k.endsWith('hotmail'))){hot.ms[G.year+'hotmail']=1;mail('미디어',`${CK()} ${hot.nm}, 타율 ${(hot.s.h/hot.s.ab).toFixed(3).replace(/^0/,'')}의 맹타`,`${hot.nm}의 방망이가 뜨겁다. 팬들은 벌써 ${hotNick(hot)} 별명을 붙였다.`,'📰');hot.mor=cl(hot.mor+5,0,100);plog(hot,'언론이 맹타를 주목하다')}
 }
+// 3연승 기사: 기대 순위(지난 시즌 순위, 첫 시즌은 전문가 예상 8위)와 지금 순위로 이야기를 고른다
+function w3Story(){const exp=G.hist&&G.hist.length?G.hist[G.hist.length-1].rank:8,cur=+rank(0)||8,lastY=(G.hist||[]).slice(-3),bot=lastY.length?lastY.every(h=>h.rank>=7):true,k=CK(),n=CN();
+  const S=cur===1?[[`${k}, 3연승으로 선두 굳히기`,`선두 ${n}가 3연승을 달리며 2위와의 격차를 벌렸다. 이대로라면 정규시즌 우승도 꿈이 아니다.`],[`1위 ${k}, 멈출 줄 모른다`,`3연승. 리그 1위 ${n}의 기세가 무섭다. 상대 팀들은 "빈틈이 안 보인다"고 혀를 내둘렀다.`]]
+   :exp>=6&&cur<=3?[[`예상 ${exp}위 ${k}, 3연승 돌풍`,`시즌 전 하위권으로 꼽혔던 ${n}가 3연승으로 ${cur}위까지 올라섰다. 전문가들의 예상이 빗나가고 있다.`],[`${k}의 반란, 3연승으로 ${cur}위`,`아무도 기대하지 않았던 ${n}가 3연승을 달렸다. 팬들은 "올해는 진짜 다르다"며 들떠 있다.`]]
+   :bot&&exp>=7?[[`${k}, 3연승! 이변의 시작?`,`최근 몇 년 하위권을 맴돌던 ${n}가 3연승을 달렸다. 팬들 사이에서 이번엔 다르다는 이야기가 조금씩 나오고 있다.`],[`하위권 ${k}, 모처럼 3연승`,`오랜만에 웃은 ${n}. ${cur>=7?`순위는 아직 ${cur}위지만 3연승으로 분위기를 바꿨다`:`3연승으로 ${cur}위까지 올라왔다`}. 이 흐름이 이어질지 관심이 쏠린다.`]]
+   :exp<=3&&cur>=5?[[`강팀 ${k}, 3연승으로 반등 신호`,`시즌 전 상위권 후보였지만 ${cur}위에 머물던 ${n}가 3연승으로 살아나고 있다. 본래 전력이 나오기 시작했다는 평가다.`],[`${k}, 드디어 3연승`,`부진하던 ${n}가 3연승을 달렸다. "이제부터가 진짜"라는 선수단 목소리가 나온다.`]]
+   :exp<=3?[[`${k}, 강팀다운 3연승`,`우승 후보 ${n}가 3연승으로 ${cur}위를 지켰다. 투타 균형이 돋보인다는 평가다.`],[`${k} 3연승, 상위권 경쟁 불붙어`,`${n}가 3연승을 달리며 ${cur}위. 선두 다툼이 점점 뜨거워지고 있다.`]]
+   :[[`${k}, 3연승으로 ${cur}위`,`${n}가 3연승을 달렸다. 중위권 싸움에서 한 발 앞서 나가는 모양새다.`],[`상승세 ${k}, 3연승`,`${n}의 분위기가 좋다. 3연승으로 ${cur}위, 가을야구 경쟁에 다시 불이 붙었다.`]];
+  return S[Math.floor(R()*S.length)]}
 function mailAct(m,a){
   const p=G.P[a.pid],q=a.pid2?G.P[a.pid2]:null;if(!p)return;
   if(a.k==='promise'){p.prom=G.day+14;p.mor=cl(p.mor+12,0,100);plog(p,'감독에게 출전 기회를 약속받다')}
@@ -591,7 +600,7 @@ function injure(p,pitcher){
 // 읽은 메일·본 뉴스는 14일이 지나면 정리 (안 읽은 메일, 답을 안 한 선택지 메일, 안 본 뉴스는 남김)
 const KEEP_DAYS=14,absDay=(y,d)=>y*400+(d||0);
 function purgeOld(){const now=absDay(G.year,G.day),old=(y,d)=>now-absDay(y,d)>KEEP_DAYS;
-  if(G.mail)G.mail=G.mail.filter(m=>m.keep||!m.rd||(m.acts&&!m.done)||!old(m.y,m.day));
+  if(G.mail)G.mail=G.mail.filter(m=>(m.acts&&!m.done)||!old(m.y,m.day)||(!m.rd&&!old(m.y,(m.day||0)+KEEP_DAYS)));   // 읽은 메일 14일, 안 읽은 메일 28일 뒤 삭제(시상식 결과도), 결정이 남은 메일만 남김
   if(G.news)G.news=G.news.filter(n=>!n.rd||!old(n.y,n.d))}
 function dayTick(){
   scoutTick();purgeOld();debtWarn();
