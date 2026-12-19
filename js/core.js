@@ -94,6 +94,7 @@ const FCOST=[0,50000,100000,160000,250000];
 // ================= 도구 =================
 const $=s=>document.querySelector(s);
 const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)];
+const jo=(w,a,b)=>{const c=String(w||'').charCodeAt(String(w||'').length-1)-0xAC00;return c>=0&&c<11172&&!(c%28)?b:a};   // 이/가 같은 조사: 받침 없으면 b (외국 이름 등 한글 아님 → a)
 const rn=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

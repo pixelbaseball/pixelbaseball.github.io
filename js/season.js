@@ -99,7 +99,7 @@ function playRound(r,ourG){
     if(inLu.has(id))d+=.5;else if(!isP(p)&&ovr(p)>=minLu&&p.age>=23)d-=.7;
     p.mor=cl((p.mor??60)+d,0,100)});
   // 약속 체크
-  tm.ids.forEach(id=>{const p=G.P[id];if(p.prom&&G.day>=p.prom){if(!tm.lu.some(x=>x.id===id)){p.mor=cl(p.mor-25,0,100);plog(p,'감독이 출전 약속을 지키지 않았다');mail(p.nm,'약속하셨잖아요',`감독님, 2주 안에 기회를 주신다고 하셨는데 여전히 벤치네요.\n\n솔직히 실망했습니다.`,'😠')}else plog(p,'약속대로 주전 기회를 얻었다');p.prom=0}});
+  tm.ids.forEach(id=>{const p=G.P[id];if(p.prom&&G.day>=p.prom){if(!tm.lu.some(x=>x.id===id)){p.mor=cl(p.mor-25,0,100);plog(p,'감독이 출전 약속을 지키지 않았다');mail(p.nm,...pick([['약속하셨잖아요',`감독님, 2주 안에 기회를 주신다고 하셨는데 여전히 벤치네요.\n\n솔직히 실망했습니다.`],['제 자리는 없는 건가요',`2주를 기다렸습니다. 그런데 라인업에 제 이름은 없더군요.\n\n이제 뭘 믿어야 할지 모르겠습니다.`],['약속은 어디 갔나요',`감독님 말씀만 믿고 준비했는데, 결국 오늘도 벤치였습니다.\n\n다른 팀에서 뛰는 게 나을지도 모르겠어요.`]]),'😠')}else plog(p,'약속대로 주전 기회를 얻었다');p.prom=0}});
   milestones();
   const streak=(()=>{let n=0,c=tm.form[tm.form.length-1];for(let i=tm.form.length-1;i>=0&&tm.form[i]===c;i--)n++;return {n,c}})();
   if(streak.n===3&&streak.c==='W'&&!(G.w3r!=null&&G.w3y===G.year&&G.round-G.w3r<12)){G.w3r=G.round;G.w3y=G.year;const [s,b]=w3Story();mail('미디어',s,b,'📰')}
@@ -113,8 +113,8 @@ function milestones(){
   const M=[['hr',[1,30,40,50],'홈런'],['h',[150,200],'안타'],['w',[15,20],'승'],['sv',[30,40],'세이브'],['kp',[150,200],'탈삼진']];   // 84경기 시즌 기준
   tm.ids.forEach(id=>{const p=G.P[id],s=p.s;
     for(const [k,arr,lab] of M){const v=s[k]||0;for(const n of arr){const key=G.year+k+n;if(v>=n&&!p.ms[key]){p.ms[key]=1;
-      if(n===1){if(!(p.car.hr>0)){plog(p,'프로 첫 홈런!');mail('홍보팀',`${p.nm}, 프로 데뷔 첫 홈런!`,`${p.nm}(${p.age}세)이 프로 첫 홈런을 쏘아 올렸습니다. 기념구는 구단 역사관에 보관할게요.`,'🎉');p.mor=cl(p.mor+6,0,100);G.fans+=.5}}
-      else{plog(p,`시즌 ${n}${lab} 달성`);mail('홍보팀',`${p.nm}, 시즌 ${n}${lab} 달성`,`${p.nm}이 ${G.year} 시즌 ${n}${lab}을 기록했습니다.${n===arr[arr.length-1]?' 구단 역사에 남을 시즌이에요!':''}`,'🏅');p.mor=cl(p.mor+4,0,100);G.fans=cl(G.fans+.6,0,100)}}}}
+      if(n===1){if(!(p.car.hr>0)){plog(p,'프로 첫 홈런!');mail('홍보팀',...pick([[`${p.nm}, 프로 데뷔 첫 홈런!`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 프로 첫 홈런을 쏘아 올렸습니다. 기념구는 구단 역사관에 보관할게요.`],[`${p.nm}의 첫 홈런 공, 찾았습니다`,`${p.nm}(${p.age}세)의 프로 첫 홈런! 공을 잡은 팬이 기꺼이 돌려주셨어요. 사인 배트로 답례했습니다.`],[`손맛 본 ${p.nm}, 생애 첫 아치`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 드디어 첫 홈런을 쳤습니다. 더그아웃에서는 물세례 축하가 이어졌어요.`]]),'🎉');p.mor=cl(p.mor+6,0,100);G.fans+=.5}}
+      else{plog(p,`시즌 ${n}${lab} 달성`);mail('홍보팀',`${p.nm}, 시즌 ${n}${lab} 달성`,pick([`${p.nm}${jo(p.nm,'이','가')} ${G.year} 시즌 ${n}${lab}을 기록했습니다.`,`${p.nm}${jo(p.nm,'이','가')} 시즌 ${n}${lab} 고지를 밟았습니다. 관중석에서 기립 박수가 터졌어요.`,`${n}${lab}! ${p.nm}의 ${G.year} 시즌이 뜨겁습니다. 기념 영상을 구단 채널에 올릴게요.`])+(n===arr[arr.length-1]?' 구단 역사에 남을 시즌이에요!':''),'🏅');p.mor=cl(p.mor+4,0,100);G.fans=cl(G.fans+.6,0,100)}}}}
   });
 }
 
@@ -148,13 +148,13 @@ function weekly(){
     mail('육성 코치 한지수','월간 성장 리포트',`${lm}월 훈련 결과입니다.\n\n${ac.slice(0,8).map(([p,d])=>`${d>0?'▲':'▼'} ${p.nm} (${PNAME[p.pos]}, ${p.age}세) 종합 ${d>0?'+':''}${d}`).join('\n')}\n\n젊은 선수는 꾸준히 크고, 서른을 넘긴 선수는 조금씩 기량이 떨어집니다.`,'📈')}}
   if(R()<SK())storyEvent();aiOffer();G.tradeShock=Math.max(0,(G.tradeShock||0)-2);calcChem();
   const tired=G.teams[0].lu.map(x=>G.P[x.id]).filter(p=>p&&(p.cond??90)<45);
-  if(tired.length&&G.phase==='season')mail('트레이너실','지친 주전들이 있어요',`체력이 많이 떨어진 선수: ${tired.map(p=>`${p.nm}(${Math.round(p.cond)})`).join(', ')}\n\n체력이 낮으면 타격이 무뎌지고 부상 위험이 커져요. 하루 벤치에서 쉬게 하면 회복돼요. 선수단 → 라인업에서 바꿀 수 있어요.`,'🔋');
+  if(tired.length&&G.phase==='season')mail('트레이너실',pick(['지친 주전들이 있어요','휴식이 필요한 선수들','체력 경고']),`${pick(['체력이 많이 떨어진 선수','숨이 찬 선수들','오늘 몸이 무거워 보이는 선수'])}: ${tired.map(p=>`${p.nm}(${Math.round(p.cond)})`).join(', ')}\n\n체력이 낮으면 타격이 무뎌지고 부상 위험이 커져요. 하루 벤치에서 쉬게 하면 회복돼요. 선수단 → 라인업에서 바꿀 수 있어요.`,'🔋');
 }
 function storyEvent(){
   const tm=G.teams[0];if(G.phase!=='season'||G.round<3)return;
   const ps=tm.ids.map(i=>G.P[i]),inLu=new Set(tm.lu.map(x=>x.id)),minLu=Math.min(...tm.lu.map(x=>ovr(G.P[x.id])));
   const bench=ps.filter(p=>!isP(p)&&!inLu.has(p.id)&&!p.prom&&p.mor<52&&ovr(p)>=minLu-2&&p.age>=22).sort((a,b)=>ovr(b)-ovr(a))[0];
-  if(bench&&R()<.7){mail(bench.nm,'출전 기회를 원합니다',`감독님, ${bench.nm}입니다.\n\n벤치에만 앉아 있으니 답답합니다. 저도 주전으로 뛸 실력이 있다고 생각해요. 기회를 주실 수 있나요?`,moodE(bench.mor),
+  if(bench&&R()<.7){mail(bench.nm,...pick([['출전 기회를 원합니다',`감독님, ${bench.nm}입니다.\n\n벤치에만 앉아 있으니 답답합니다. 저도 주전으로 뛸 실력이 있다고 생각해요. 기회를 주실 수 있나요?`],['한 번만 믿어 주세요',`감독님, ${bench.nm}입니다.\n\n훈련에서는 자신 있습니다. 실전에서 보여 드릴 기회를 한 번만 주세요.`],['면담을 요청합니다',`${bench.nm}입니다. 요즘 제 역할이 뭔지 잘 모르겠습니다.\n\n주전 경쟁을 할 수 있게 기회를 주실 수 있을까요?`]]),moodE(bench.mor),
     [{lb:'2주 안에 기회를 주겠다',k:'promise',pid:bench.id},{lb:'지금은 기다려라',k:'deny',pid:bench.id}]);return}
   const vet=ps.find(p=>has(p,'리더')&&p.age>=30),yng=ps.filter(p=>p.age<=22&&!p.mentor&&vet&&isP(p)===isP(vet)).sort((a,b)=>b.pot-a.pot)[0];
   if(vet&&yng&&R()<.35&&!G.mentorAsked){G.mentorAsked=1;mail(vet.nm,`${yng.nm}를 맡아도 될까요?`,`감독님, ${yng.nm} 말인데요. 재능은 확실한데 아직 프로 생활에 서툴러요.\n\n제가 한 달 정도 옆에 끼고 가르쳐 보고 싶습니다.`,'🤝',
@@ -589,7 +589,7 @@ function startSeason(){
   G.fin={};const sp=FAN.spBase+Math.round(G.fans*FAN.spPer);fin('sponsor',sp);genStaffPool();
   Object.values(G.P).forEach(p=>{p.cond=95;if(p.inj){p.inj.d=Math.max(0,p.inj.d-60);if(p.inj.d<=0)p.inj=null}});
   makeSchedule();makeProspects();
-  mail('구단주실',`${G.year} 시즌을 시작합니다`,`새 시즌입니다. 스폰서 수입 ${won(sp)}이 들어왔어요.\n\n선수들은 한 살씩 나이를 먹었고, 코치진이 새 라인업을 짰습니다. 새로 합류한 선수들도 확인해 보세요.`,'🌸');
+  mail('구단주실',`${G.year} 시즌을 시작합니다`,`${(()=>{const lr=G.lastRank||8;return lr===1?pick(['지난 시즌 1위, 정말 대단했어요. 이번엔 지키는 시즌입니다.','챔피언의 자존심을 걸고 다시 시작합니다.']):lr<=4?pick(['지난 시즌 좋은 흐름을 이어 가 봅시다.','상위권 경쟁, 올해는 한 계단 더 올라가 봐요.']):lr>=7?pick(['지난 시즌은 아쉬웠지만, 새 시즌은 새 마음으로!','팬들이 반등을 기다리고 있어요. 힘내 봅시다.']):pick(['새 시즌입니다. 가을야구를 목표로 가 봅시다.','중위권 탈출, 올해는 가능합니다.'])})()} 스폰서 수입 ${won(sp)}이 들어왔어요.\n\n선수들은 한 살씩 나이를 먹었고, 코치진이 새 라인업을 짰습니다. 새로 합류한 선수들도 확인해 보세요.`,'🌸');
   save();V.v='hub';V.tab='home';render();scrollTo(0,0);
 }
 
@@ -609,7 +609,7 @@ function injure(p,pitcher){
   const T=pitcher?INJ_P:INJ_B,tw=T.reduce((a,x)=>a+x[3],0);let r=R()*tw,it=T[0];for(const x of T){r-=x[3];if(r<=0){it=x;break}}
   const cd=p.cond??90,nm=it[0],d=Math.round(ri(it[1],it[2])*(cd<50?1.5:cd<70?1.2:1)),long=d>=14;
   p.inj={nm,d,tot:d};
-  if(p.t===0){plog(p,`${nm}으로 ${d}일 이탈`);mail('트레이너실',`${p.nm}, ${nm}으로 이탈`,`${p.nm}(${PNAME[p.pos]})이 ${nm}으로 약 ${d}일 동안 뛸 수 없습니다.${long?'\n\n장기 부상이에요. 라인업과 로테이션을 다시 점검해 주세요.':'\n\n코치진이 경기마다 대신 뛸 선수를 넣을게요.'}`,'🩹');p.mor=cl(p.mor-6,0,100)}
+  if(p.t===0){plog(p,`${nm}으로 ${d}일 이탈`);mail('트레이너실',`${p.nm}, ${nm}으로 이탈`,`${pick([`${p.nm}(${PNAME[p.pos]})${jo(p.nm,'이','가')} ${nm}으로 약 ${d}일 동안 뛸 수 없습니다.`,`검사 결과 ${p.nm}(${PNAME[p.pos]})${jo(p.nm,'은','는')} ${nm} 진단을 받았습니다. 복귀까지 약 ${d}일 걸려요.`,`${p.nm}(${PNAME[p.pos]})${jo(p.nm,'이','가')} 경기 중 ${nm}을 당했습니다. 약 ${d}일 쉬어야 해요.`])}${long?'\n\n장기 부상이에요. 라인업과 로테이션을 다시 점검해 주세요.':'\n\n코치진이 경기마다 대신 뛸 선수를 넣을게요.'}`,'🩹');p.mor=cl(p.mor-6,0,100)}
 }
 // 읽은 메일·본 뉴스는 14일이 지나면 정리 (안 읽은 메일, 답을 안 한 선택지 메일, 안 본 뉴스는 남김)
 const KEEP_DAYS=14,absDay=(y,d)=>y*400+(d||0);
@@ -623,7 +623,7 @@ function dayTick(){
   const trn=G.staff?G.staff.trn.st:2;
   for(const p of Object.values(G.P)){if(p.t<0)continue;
     p.cond=cl((p.cond??90)+(isP(p)?FAT.pR+A(p,'sta')*FAT.pRs:FAT.bR+A(p,'sta')*FAT.bRs)+trn*.3+(dOf(G.day).getDay()===1?FAT.mon:0),0,100);   // 하루 회복
-    if(p.inj&&p.inj.d>0){p.inj.d-=1+(R()<.06*(trn-2)?1:0);if(p.inj.d<=0){p.inj=null;if(p.t===0){plog(p,'부상에서 복귀');mail('트레이너실',`${p.nm} 복귀`,`${p.nm}이 부상을 털고 돌아왔습니다. 라인업에 다시 넣을 수 있어요.`,'💪')}}}}
+    if(p.inj&&p.inj.d>0){p.inj.d-=1+(R()<.06*(trn-2)?1:0);if(p.inj.d<=0){p.inj=null;if(p.t===0){plog(p,'부상에서 복귀');mail('트레이너실',`${p.nm} 복귀`,pick([`${p.nm}${jo(p.nm,'이','가')} 부상을 털고 돌아왔습니다. 라인업에 다시 넣을 수 있어요.`,`${p.nm}, 재활 끝! 몸 상태가 좋아 보입니다. 라인업에 다시 넣을 수 있어요.`,`${p.nm}${jo(p.nm,'이','가')} "빨리 뛰고 싶다"며 훈련장에 돌아왔어요. 라인업에 다시 넣을 수 있어요.`]),'💪')}}}}
 }
 
 // ================= 재정 장부 =================
@@ -695,7 +695,7 @@ function doTrade(tid,give){
   tgt.t=0;tgt.num=freeNum(us);us.ids.push(tid);tgt.kn=100;tgt.cy=0;tgt.mor=cl(tgt.mor+5,0,100);plog(tgt,`트레이드로 ${CK()} 합류`);tgt.tf='bal';
   autoTeam(oteam);fixLineups();G.tradeShock=(G.tradeShock||0)+3*give.length;calcChem();
   const names=give.map(i=>G.P[i].nm).join(', ');
-  mail('단장실',`트레이드 성사: ${tgt.nm} 영입`,`${TEAMS[ot].nm}에 ${names}을(를) 보내고 ${tgt.nm}(${PNAME[tgt.pos]}, ${tgt.age}세)을 데려왔습니다.\n\n새 등번호는 ${tgt.num}번이에요. 라인업을 확인해 주세요.${starOut?`\n\n팀의 간판선수를 보내서 팬들이 서운해해요. (팬 열기 ${FAN.star*starOut})`:''}`,'🔁');
+  mail('단장실',`트레이드 성사: ${tgt.nm} 영입`,`${TEAMS[ot].nm}에 ${names}을(를) 보내고 ${tgt.nm}(${PNAME[tgt.pos]}, ${tgt.age}세)${jo(tgt.nm,'을','를')} 데려왔습니다.\n\n새 등번호는 ${tgt.num}번이에요. 라인업을 확인해 주세요.${starOut?`\n\n팀의 간판선수를 보내서 팬들이 서운해해요. (팬 열기 ${FAN.star*starOut})`:''}`,'🔁');
   {const art=tradeArt(0,ot,give,[tid]);news(`[트레이드] ${CK()} ${tgt.nm} ↔ ${TEAMS[ot].ab} ${names}`,art?'📸':'🔁',art)}
   save();return `✅ 트레이드 성사! ${tgt.nm}이(가) ${CK()}에 합류했어요.`;
 }
@@ -704,7 +704,7 @@ function aiOffer(){
   const ours=G.teams[0].ids.map(i=>G.P[i]).filter(p=>!injured(p)&&!retiring(p)&&ovr(p)>=58).sort(()=>R()-.5)[0];if(!ours)return;
   const t=ri(1,7),cands=G.teams[t].ids.map(i=>G.P[i]).filter(p=>pval(p)>=pval(ours)*.9&&pval(p)<=pval(ours)*1.5);
   const pk=cands.sort(()=>R()-.5)[0];if(!pk)return;
-  mail(`${TEAMS[t].nm} 단장`,`트레이드 제안: ${ours.nm} ↔ ${pk.nm}`,`안녕하세요, ${TEAMS[t].nm}입니다.\n\n귀 구단의 ${ours.nm}(${PNAME[ours.pos]}, ${ours.age}세)을 원합니다. 대신 저희 ${pk.nm}(${PNAME[pk.pos]}, ${pk.age}세, 종합 약 ${Math.round(ovrView(pk))})을 드리고 싶어요.\n\n${pk.nm}의 정보는 스카우팅 지식 ${pk.kn}%만큼만 알 수 있어요. 선수 이름을 순위 → 팀에서 찾아볼 수 있습니다.`,'📨',
+  mail(`${TEAMS[t].nm} 단장`,`트레이드 제안: ${ours.nm} ↔ ${pk.nm}`,`안녕하세요, ${TEAMS[t].nm}입니다.\n\n귀 구단의 ${ours.nm}(${PNAME[ours.pos]}, ${ours.age}세)${jo(ours.nm,'을','를')} 원합니다. 대신 저희 ${pk.nm}(${PNAME[pk.pos]}, ${pk.age}세, 종합 약 ${Math.round(ovrView(pk))})을 드리고 싶어요.\n\n${pk.nm}의 정보는 스카우팅 지식 ${pk.kn}%만큼만 알 수 있어요. 선수 이름을 순위 → 팀에서 찾아볼 수 있습니다.`,'📨',
     [{lb:'제안 수락',k:'tradeAcc',pid:pk.id,pid2:ours.id},{lb:'거절',k:'tradeNo',pid:pk.id,pid2:ours.id}]);
 }
 // ================= 연장계약 =================
@@ -841,7 +841,7 @@ function rosterCheck(){
   for(let t=0;t<8;t++){const tm=G.teams[t],av=tm.ids.map(i=>G.P[i]).filter(p=>p&&!injured(p)).length;
   if(av>=AVAIL_MIN)continue;
   if(t>0){if(tm.ids.length<ROS_MAX)aiSignCheap(t,'부상 공백을 메우려 임시로',1)}
-  else if(!G.cheapAlert||G.day-G.cheapAlert>=7){G.cheapAlert=G.day;cheapGen(0,true);mail('단장실','뛸 수 있는 선수가 부족해요',`부상자를 빼면 출전 가능한 선수가 ${av}명뿐이에요 (최소 ${AVAIL_MIN}명 권장).\n\n이적 센터 → FA 탭에서 최저 연봉(${won(3000)}, 1년) 선수 3명을 바로 영입할 수 있어요.`,'🩹')}}}
+  else if(!G.cheapAlert||G.day-G.cheapAlert>=7){G.cheapAlert=G.day;cheapGen(0,true);mail('단장실',pick(['뛸 수 있는 선수가 부족해요','엔트리가 비어 갑니다']),`부상자를 빼면 출전 가능한 선수가 ${av}명뿐이에요 (최소 ${AVAIL_MIN}명 권장).\n\n이적 센터 → FA 탭에서 최저 연봉(${won(3000)}, 1년) 선수 3명을 바로 영입할 수 있어요.`,'🩹')}}}
 function aiNeedPos(t){const ps=G.teams[t].ids.map(i=>G.P[i]).filter(Boolean),cand=[...BAT_POS.slice(0,9),'SP','SP','RP'];
   const sc=pos=>{const m=ps.filter(p=>p.pos===pos||(pos==='SP'&&p.pos==='SP')).map(ovr).sort((a,b)=>b-a);return pos==='SP'?(m[3]??40):(m[0]??40)};
   return [...cand].sort((a,b)=>sc(a)-sc(b)+(R()-.5)*6)[0]}
