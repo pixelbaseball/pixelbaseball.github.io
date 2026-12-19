@@ -367,12 +367,12 @@ function seasonEnd(){
   // 골든글러브: 포지션별 최고 선수 (타자는 규정 타석 근처 이상)
   const ggQ=bat.filter(p=>(p.s.ab||0)>=G.sched.length*2),gsc=p=>awardScore(p)+(A(p,'rng')+A(p,'fld'))*.8;
   const GGP=[['투수',pit,awardScore,1],['포수',ggQ.filter(p=>p.pos==='C'),gsc,1],['1루수',ggQ.filter(p=>p.pos==='1B'),gsc,1],['2루수',ggQ.filter(p=>p.pos==='2B'||p.pos==='IF'),gsc,1],['3루수',ggQ.filter(p=>p.pos==='3B'),gsc,1],['유격수',ggQ.filter(p=>p.pos==='SS'),gsc,1],['외야수',ggQ.filter(p=>['LF','CF','RF','OF'].includes(p.pos)),gsc,3],['지명타자',ggQ,awardScore,1]];
-  const gg=[];GGP.forEach(([lb,arr,f,n])=>arr.filter(p=>!gg.some(x=>x.id===p.id)).sort((a,b)=>f(b)-f(a)).slice(0,n).forEach(p=>{gg.push({lb,id:p.id,nm:p.nm,t:p.t});p.aw=p.aw||{};p.aw.gg=(p.aw.gg||0)+1;plog(p,`${G.year} 골든글러브 (${lb})`);if(p.t===0)p.mor=cl(p.mor+8,0,100)}));
+  const gg=[];GGP.forEach(([lb,arr,f,n])=>arr.filter(p=>!gg.some(x=>x.id===p.id)).sort((a,b)=>f(b)-f(a)).slice(0,n).forEach(p=>{gg.push({lb,id:p.id,nm:p.nm,t:p.t,ap:{...p.ap}});p.aw=p.aw||{};p.aw.gg=(p.aw.gg||0)+1;plog(p,`${G.year} 골든글러브 (${lb})`);if(p.t===0)p.mor=cl(p.mor+8,0,100)}));
   mail('픽셀리그 사무국',`${G.year} 골든글러브 수상자`,gg.map(x=>`${x.lb} · ${x.nm} (${TEAMS[x.t].ab})`).join('\n')+(gg.some(x=>x.t===0)?`\n\n🎉 ${CK()} 수상자: ${gg.filter(x=>x.t===0).map(x=>x.nm).join(', ')}`:''),'🧤');
   const ours=me.ids.map(i=>G.P[i]),ob=ours.filter(p=>!isP(p)&&(p.s.ab||0)>=30),op=ours.filter(isP),best=(arr,f)=>arr.length?[...arr].sort((a,b)=>f(b)-f(a))[0]:null;
   const ld=[['타율',best(ob,p=>p.s.h/p.s.ab),p=>avg(p.s)],['홈런',best(ob,p=>p.s.hr||0),p=>(p.s.hr||0)+'개'],['타점',best(ob,p=>p.s.rbi||0),p=>(p.s.rbi||0)+'점'],['다승',best(op,p=>p.s.w||0),p=>(p.s.w||0)+'승'],['탈삼진',best(op,p=>p.s.kp||0),p=>(p.s.kp||0)+'개'],['세이브',best(op,p=>p.s.sv||0),p=>(p.s.sv||0)+'세']].filter(x=>x[1]).map(([l,p,f])=>({l,id:p.id,nm:p.nm,v:f(p)}));
   G.review={y:G.year,rank:pos,w:me.w,l:me.l,d:me.d,rs:me.rs,ra:me.ra,post:G.post?G.post.ours:null,ks:G.post?G.post.champ:null,ksRu:G.post?G.post.runner:null,
-    aw:Object.fromEntries(Object.entries(aw).filter(([k,p])=>p).map(([k,p])=>[k,{nm:p.nm,t:p.t,id:p.id}])),gg,ld,fans0:G.fans0??G.fans,fans:G.fans,prize:G.post?G.post.prize:0,pop:1};
+    aw:Object.fromEntries(Object.entries(aw).filter(([k,p])=>p).map(([k,p])=>[k,{nm:p.nm,t:p.t,id:p.id,ap:{...p.ap},pos:p.pos,st:awStat(p)}])),gg,ld,fans0:G.fans0??G.fans,fans:G.fans,prize:G.post?G.post.prize:0,pop:1};
   G.hist.push({y:G.year,rank:pos,nt:G.teams.length,w:me.w,l:me.l,champ:t[0].t,ks:G.post?G.post.champ:null,mvp:aw.mvp?{nm:aw.mvp.nm,t:aw.mvp.t}:null});
   if(!G.hardOk&&!G.hard&&G.hist.filter(h=>h.rank===1).length>=3){G.hardOk=1;mail('픽셀리그 사무국','하드 모드 해금',`정규시즌 1위를 3번 달성했습니다!\n\n이제 구단 탭에서 하드 모드로 옮길 수 있어요. 하드 모드에서는 다른 7개 구단 선수들의 능력치가 오르고, 리그 평균 수준이 높아집니다. 한 번 옮기면 되돌릴 수 없어요.`,'🔥')}
   // 모기업 지원금 = 기본금 5억 + 순위 보너스 + (승률 − 0.5) × 20억 (5할 미만은 0)

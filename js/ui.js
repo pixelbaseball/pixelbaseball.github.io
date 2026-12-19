@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.64</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.65</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1148,19 +1148,21 @@ function mvpPhoto(p,T,key){if(mvpC[key])return mvpC[key];const W=120,H=84,c=docu
   x.drawImage(a,0,21,20,3,px,py+42,40,6);   // 구두는 트로피 받침 위로 다시 그림
   return mvpC[key]=c.toDataURL()}
 function awardStage(R,AWN){const ent=Object.entries(R.aw);if(!ent.length)return '';
-  const mv=R.aw.mvp,mp=mv&&G.P[mv.id],T=mv?TEAMS[mv.t]:null;
-  const hero=mp?`<div class="mvp${mv.t===0?' mine':''}" data-p="${mp.id}"><img src="${mvpPhoto(mp,T,'m'+R.y+mp.id)}" alt="${esc(mp.nm)} MVP 수상 사진"><div class="mvpt"><span class="mvpl">${R.y} MVP</span><b>${esc(mp.nm)}</b><small>${badge(mv.t)} ${TEAMS[mv.t].nm} · ${PNAME[mp.pos]}</small><small>${awStat(mp)}</small></div></div>`:'';
-  const rest=ent.filter(([k])=>k!=='mvp').map(([k,x])=>{const p=G.P[x.id];return `<button class="awc${x.t===0?' mine':''}" ${p?`data-p="${p.id}"`:''}><span class="awr">${AWN[k]}</span>${p?`<img class="av" src="${suitUrl(p,x.t,'cup')}" alt="">`:''}<b>${esc(x.nm)}</b><small>${badge(x.t)} ${TEAMS[x.t].ab}</small>${p?`<small class="aws">${awStat(p)}</small>`:''}</button>`}).join('');
+  const mv=R.aw.mvp,mp=mv&&awP(mv),T=mv?TEAMS[mv.t]:null;
+  const hero=mp?`<div class="mvp${mv.t===0?' mine':''}" ${G.P[mv.id]?`data-p="${mv.id}"`:''}><img src="${mvpPhoto(mp,T,'m'+R.y+mp.id)}" alt="${esc(mp.nm)} MVP 수상 사진"><div class="mvpt"><span class="mvpl">${R.y} MVP</span><b>${esc(mp.nm)}</b><small>${badge(mv.t)} ${TEAMS[mv.t].nm} · ${PNAME[mp.pos]}</small><small>${mv.st||awStat(G.P[mv.id])}</small></div></div>`:'';
+  const rest=ent.filter(([k])=>k!=='mvp').map(([k,x])=>{const p=awP(x);return `<button class="awc${x.t===0?' mine':''}" ${G.P[x.id]?`data-p="${x.id}"`:''}><span class="awr">${AWN[k]}</span>${p?`<img class="av" src="${suitUrl(p,x.t,'cup')}" alt="">`:''}<b>${esc(x.nm)}</b><small>${badge(x.t)} ${TEAMS[x.t].ab}</small>${x.st||G.P[x.id]?`<small class="aws">${x.st||awStat(G.P[x.id])}</small>`:''}</button>`}).join('');
   return `<section class="pn awstage"><h3>🏆 ${R.y} 픽셀리그 시상식</h3>${hero}<div class="awg">${rest}</div></section>`}
 // 골든글러브: 야구장에 포지션별 수상자를 선발 라인업처럼 세운다 (외야 3명은 좌·중·우, 지명타자는 오른쪽 아래)
 // 골든글러브 전용 배치(360×470): 다섯 줄을 92씩 띄워 카드가 겹치지 않게
 const GG_XY={CF:[180,50],LF:[62,142],RF:[298,142],SS:[118,234],'2B':[242,234],'3B':[58,326],SP:[180,326],'1B':[302,326],C:[180,418],DH:[302,418]};
 const ggpos=k=>{const q=GG_XY[k]||GG_XY.DH;return `left:${(q[0]/360*100).toFixed(2)}%;top:${(q[1]/470*100).toFixed(2)}%`};
+// 시상 기록의 선수가 은퇴·FA 미계약으로 지워져도 저장해 둔 외형(ap)으로 사진을 그림(v0.97.65)
+const awP=x=>G.P[x.id]||(x.ap?{id:x.id,ap:x.ap,pos:x.pos,nm:x.nm}:null);
 const suitC={},suitUrl=(p,t,tro)=>{const k=p.id+':'+t+':'+tro;return suitC[k]||(suitC[k]=suitAv(p,TEAMS[t],tro).toDataURL())};
 const GG_POS={'투수':'SP','포수':'C','1루수':'1B','2루수':'2B','3루수':'3B','유격수':'SS','지명타자':'DH'};
 function ggStage(R){if(!R.gg||!R.gg.length)return '';let of=0;const OFP=['LF','CF','RF'];
-  const cards=R.gg.map(x=>{const pos=x.lb==='외야수'?OFP[of++]||'CF':GG_POS[x.lb]||'DH',p=G.P[x.id];
-    return `<button class="ggc${x.t===0?' mine':''}" ${p?`data-p="${p.id}"`:''} style="${ggpos(pos)}"><span class="ggp">${x.lb}</span>${p?`<img class="av" src="${suitUrl(p,x.t,'glove')}" alt="">`:''}<span class="ggn">${esc(x.nm)}</span><span class="ggt" style="background:${TEAMS[x.t].c1};color:${TEAMS[x.t].c2}">${TEAMS[x.t].ab}</span></button>`}).join('');
+  const cards=R.gg.map(x=>{const pos=x.lb==='외야수'?OFP[of++]||'CF':GG_POS[x.lb]||'DH',p=awP(x);
+    return `<button class="ggc${x.t===0?' mine':''}" ${G.P[x.id]?`data-p="${x.id}"`:''} style="${ggpos(pos)}"><span class="ggp">${x.lb}</span>${p?`<img class="av" src="${suitUrl(p,x.t,'glove')}" alt="">`:''}<span class="ggn">${esc(x.nm)}</span><span class="ggt" style="background:${TEAMS[x.t].c1};color:${TEAMS[x.t].c2}">${TEAMS[x.t].ab}</span></button>`}).join('');
   const mine=R.gg.filter(x=>x.t===0).length;
   return `<section class="pn ggstage"><h3>🧤 ${R.y} 골든글러브<small>포지션별 최고의 선수 ${R.gg.length}명</small></h3>
   <div class="lufield ggf">${FIELD_SVG}<div class="ggsky" aria-hidden="true"></div>${cards}</div>
