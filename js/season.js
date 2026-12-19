@@ -124,13 +124,16 @@ function milestones(){
 }
 
 // ================= 주간 처리 =================
+// 성장 속도 = 잠재 대비 진행률 f=OVR÷잠재: f<0.75 → ×0.85, 0.75~1 → 0.85에서 0.40까지 직선으로 감소, 잠재 이상 → ×0.08
+const GROW_K=.75,GROW_LO=.85,GROW_HI=.40;
+const growMul=(o,pot)=>{const f=o/Math.max(1,pot);return f>=1?.08:f<GROW_K?GROW_LO:GROW_LO-(f-GROW_K)/(1-GROW_K)*(GROW_LO-GROW_HI)};
 function weekly(){
   // 팬 피로: 50을 넘는 만큼의 4%씩 매주 감소 (팬 100 → 주당 −2). 30 밑이면 골수팬이 돌아와 모자란 만큼의 20%씩 회복
   if(G.phase==='season'){if(G.fans>50)fanAdd(-(G.fans-50)*FAN.decay*SK());else if(G.fans<FAN.floor)fanAdd((FAN.floor-G.fans)*FAN.back*SK())}
   const ch=[],tl=G.fac.train,wk=G.phase==='season'?SK():1;   // 시즌 중 주간 성장은 시즌 길이만큼 나눔
   for(const id in G.P){const p=G.P[id];if(p.t===-9)continue;const o0=ovr(p);
     let rate=p.age<=21?.16:p.age<=24?.11:p.age<=27?.06:p.age<=31?.015:p.age<=33?-.03:p.age<=35?-.08:-.14;
-    if(rate>0){rate*=1+(A(p,'wrk')-10)*.05+(has(p,'노력파')?.5:0);if(has(p,'천재형')&&o0<p.pot-8)rate*=1.6;if(o0>=p.pot)rate*=.08;
+    if(rate>0){rate*=1+(A(p,'wrk')-10)*.05+(has(p,'노력파')?.5:0);if(has(p,'천재형')&&o0<p.pot-8)rate*=1.6;rate*=growMul(o0,p.pot);
       if(p.t===0)rate*=1+.12*(tl-1);if(p.mentor>0){rate*=1.5;p.mentor--}if(p.boost>0){rate*=GROW_X;p.boost--}}else if(p.boost>0)p.boost--;
     else if(has(p,'불로장생'))rate*=.25;
     else if(has(p,'철인'))rate*=.6;
