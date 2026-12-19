@@ -9,6 +9,8 @@ const zx=X=>PCX+X*ZS,zy=Y=>PHZ+(PCAMY-Y)*ZS;
 const ZLx=zx(-ZXm),ZRx=zx(ZXm),ZTy=zy(ZTOP),ZBy=zy(ZBOT),CWd=(ZRx-ZLx)/3,CHt=(ZBy-ZTy)/3;
 const SLOW=[.45,.6,.8];
 const FB_ARM={S:[-5,-8.5,-2],U:[-2,-3,-5]};   // 사이드 포심 = 투심(팔 쪽으로 휘며 가라앉음), 언더 포심 = 라이징(덜 떨어져 떠오르는 느낌, 조금 느림)
+// 결과 글자 색: 내가 타자든 투수든 같게 — 안타·출루·세이프 하늘색, 아웃 주황
+const C_SAFE='#7fe0ff',C_OUT='#ff9a7a';
 const PT={너클볼:[0,-10.5,0],포심:[-2.5,-6,0],슬라이더:[5.5,-9.5,-14],커브:[3,-16,-27],체인지업:[-4,-10.5,-16],포크:[-1,-13,-12],싱커:[-4.5,-9,-4],커터:[2.5,-7.5,-6]};
 const cellOf=(X,Y)=>{const c=Math.min(2,Math.max(0,Math.floor((X+ZXm)/(2*ZXm/3)))),r=Math.min(2,Math.max(0,Math.floor((ZTOP-Y)/((ZTOP-ZBOT)/3))));return r*3+c};
 const inZ=(X,Y)=>Math.abs(X)<=ZXm+.037&&Y<=ZTOP+.037&&Y>=ZBOT-.037;
@@ -198,9 +200,9 @@ function nextPA(first){
   // 도루·견제 결과는 화면 가운데에 띄우지 않고 상단 문자 줄(ticker)에만 남긴다
   if(g.flash&&g.flash.type!=='dp'){g.flash=null}
   if(g.flash){const f=g.flash;g.flash=null;const mine=f.fieldTeam===0;
-    if(f.type==='dp'){PL.msg='병살!';PL.col=mine?'#4ade80':'#ff5a4f';PL.sub=mine?`🧤 ${f.nm||''} ${f.code||''} — ${f.b} 병살 처리!`:`😣 ${f.b}, ${f.code||''} 병살타`}
-    else if(f.type==='pick'){PL.msg=mine?'견제 성공!':'견제사';PL.col=mine?'#4ade80':'#ff5a4f';PL.sub=mine?`🎯 ${f.p}의 견제로 ${f.r} 아웃`:`😱 ${f.r}, 1루에서 견제에 걸렸어요`}
-    else{PL.msg=mine?(f.ok?'도루 허용':'도루 저지!'):(f.ok?'도루 성공!':'도루 실패');PL.col=(mine?!f.ok:f.ok)?'#4ade80':'#ff5a4f';PL.sub=`🏃 ${f.r} ${f.to}루 ${f.ok?'도루 성공':'도루 실패'}`}
+    if(f.type==='dp'){PL.msg='병살!';PL.col=C_OUT;PL.sub=mine?`🧤 ${f.nm||''} ${f.code||''} — ${f.b} 병살 처리!`:`😣 ${f.b}, ${f.code||''} 병살타`}
+    else if(f.type==='pick'){PL.msg=mine?'견제 성공!':'견제사';PL.col=C_OUT;PL.sub=mine?`🎯 ${f.p}의 견제로 ${f.r} 아웃`:`😱 ${f.r}, 1루에서 견제에 걸렸어요`}
+    else{PL.msg=mine?(f.ok?'도루 허용':'도루 저지!'):(f.ok?'도루 성공!':'도루 실패');PL.col=f.ok?C_SAFE:C_OUT;PL.sub=`🏃 ${f.r} ${f.to}루 ${f.ok?'도루 성공':'도루 실패'}`}
     PL.st='steal';paintPlay();setTimeout(()=>{if(!PL||PL.st!=='steal')return;PL.msg='';nextPA()},1600);return}
   if(g.halfFlag){showHalf();return}
   // 직접 하는 타석 시작 전: 견제(양 팀)·상대 도루(내가 수비할 때) — 타석마다 한 번만
@@ -314,7 +316,7 @@ function pitchDone(kind,extra){
   if(end){
     if(end.type==='HR'&&PL.bat)G.dp.hr++;if(end.type==='K'&&!PL.bat)G.dp.k++;
     const big={BB:'WALK',K:'STRIKE OUT',HR:'HOME RUN!','1B':'SINGLE','2B':'DOUBLE','3B':'TRIPLE',GO:'GROUND OUT',FO:'FLY OUT',LO:'LINE OUT',PO:'POP OUT'}[end.type]||end.type;
-    PL.msg=big;PL.col=end.type==='HR'?'#ffd23f':['1B','2B','3B','BB'].includes(end.type)?(PL.bat?'#7fe0ff':'#ff9a7a'):(PL.bat?'#ff9a7a':'#7fe0ff');
+    PL.msg=big;PL.col=end.type==='HR'?'#ffd23f':['1B','2B','3B','BB'].includes(end.type)?C_SAFE:C_OUT;
     if(end.type==='HR')sfx.cheer();
     const f0=PL.g.feed.length;
     const o0=PL.g.outs,h0=PL.g.half,i0=PL.g.inn;
@@ -525,7 +527,7 @@ function playAct(a,d){
     PL.ssel=[...sel];paintPlay();return}
   if(a==='sgo'){const g=PL.g,h0=g.half;if(!(PL.ssel||[]).length)return;const res=multiSteal(g,PL.ssel);PL.ssel=[];if(!res){PL.st=PL.prevSt||'await';paintPlay();return}
     const end=g.over||g.half!==h0,prev=PL.prevSt||'await';
-    PL.msg=res.ok?(res.runs?'홈스틸 성공!':'도루 성공!'):'도루 실패';PL.col=res.ok?'#4ade80':'#ff5a4f';
+    PL.msg=res.ok?(res.runs?'홈스틸 성공!':'도루 성공!'):'도루 실패';PL.col=res.ok?C_SAFE:C_OUT;
     PL.sub=[res.safe.length?'🏃 '+res.safe.join(', ')+' 성공':'',res.out.length?'❌ '+res.out.join(', ')+' 아웃':'',res.walk?'🎉 끝내기!':end?'3아웃 공수 교대':''].filter(Boolean).join(' · ');
     PL.st='steal';paintPlay();
     setTimeout(()=>{if(!PL||PL.st!=='steal')return;PL.msg='';if(g.over){PL.st='over';paintPlay()}else if(end)nextPA();else{PL.st=prev;paintPlay()}},end?1800:1300);return}
@@ -706,8 +708,8 @@ function drawFieldView(now){
   if(v.fair&&!v.fairShown&&v.pts[Math.min(i,v.pts.length-1)][1]<=.2&&i>10){v.fairShown=true;PL.banner={k:'fair',t:performance.now()};paintPlay()}
   if(!v.shown&&e>=Math.min(v.catchI/60+.05,v.dur-.8)){v.shown=true;if(!v.outShown&&!v.safeShown)PL.msg='';PL.sub=v.text+' · '+v.info;paintPlay()}
   if(v.nice&&!v.niceShown&&e>=v.catchI/60){v.niceShown=true;PL.banner={k:'nice',t:performance.now()};sfx.cheer();paintPlay()}
-  if(v.safeT!=null&&!v.safeShown&&e>=v.safeT){v.safeShown=true;PL.msg='SAFE';PL.col=PL.bat?'#7fe0ff':'#ff9a7a';sfx.tick();paintPlay()}
-  if(v.outT!=null&&!v.outShown&&e>=v.outT){v.outShown=true;PL.msg=v.plan&&v.plan.dp?'병살!':v.fc?'FORCE OUT':{FO:'FLY OUT',LO:'LINE OUT',PO:'POP OUT',GO:'GROUND OUT'}[v.type];PL.col=PL.bat?'#ff9a7a':'#7fe0ff';sfx.mitt();paintPlay()}
+  if(v.safeT!=null&&!v.safeShown&&e>=v.safeT){v.safeShown=true;PL.msg='SAFE';PL.col=C_SAFE;sfx.tick();paintPlay()}
+  if(v.outT!=null&&!v.outShown&&e>=v.outT){v.outShown=true;PL.msg=v.plan&&v.plan.dp?'병살!':v.fc?'FORCE OUT':{FO:'FLY OUT',LO:'LINE OUT',PO:'POP OUT',GO:'GROUND OUT'}[v.type];PL.col=C_OUT;sfx.mitt();paintPlay()}
   // 공 궤적 선
   pg.globalAlpha=.55;pg.fillStyle='#c58cff';for(let j=0;j<Math.min(i,v.ballEnd);j+=2){const q=v.pts[j],[tx,ty]=fm(q[0],q[2]);pg.fillRect(Math.round(tx),Math.round(ty-q[1]*FK*.9),1,1)}pg.globalAlpha=1;
   // 공 쫓는 수비수 이름
