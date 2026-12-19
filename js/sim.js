@@ -328,7 +328,17 @@ function commit(g){
 const LU_ORD=['C','SS','2B','CF','3B','1B','LF','RF'],TIRED=65,EXHAUST=45;
 function pickLu(tm,fresh){const bat=tm.ids.map(i=>G.P[i]).filter(p=>p&&!isP(p)),used=new Set(),m={};
   const tier=p=>injured(p)?2:!fresh?0:(p.cond??90)<EXHAUST?2:(p.cond??90)<TIRED?1:0;
-  for(const pos of LU_ORD){const c=bat.filter(p=>!used.has(p.id)).sort((x,y)=>tier(x)-tier(y)||(posPen(x,pos)>0)-(posPen(y,pos)>0)||(ovr(y)-posPen(y,pos))-(ovr(x)-posPen(x,pos)))[0];
+  const worse=(x,y)=>tier(x)-tier(y)||ovr(y)-ovr(x);   // <0 이면 x가 더 나음
+  // ① 자기 포지션 선수부터(그 포지션 중 OVR 높은 순)
+  for(const pos of LU_ORD){const c=bat.filter(p=>!used.has(p.id)&&p.pos===pos).sort(worse)[0];if(c){used.add(c.id);m[pos]=c.id}}
+  // ② 내야수(IF)·외야수(OF)는 나중에: 그 그룹 빈자리를 채우거나, 그룹에서 가장 못한 주전보다 나으면 그 자리와 바꿈
+  for(const u of bat.filter(p=>!used.has(p.id)&&(p.pos==='IF'||p.pos==='OF')).sort(worse)){
+    const grp=(u.pos==='IF'?IFS:OFS).filter(pos=>LU_ORD.includes(pos)),empty=grp.find(pos=>m[pos]==null);
+    if(empty){used.add(u.id);m[empty]=u.id;continue}
+    const wp=grp.sort((a,b)=>worse(G.P[m[b]],G.P[m[a]]))[0];
+    if(worse(u,G.P[m[wp]])<0){used.delete(m[wp]);used.add(u.id);m[wp]=u.id}}
+  // ③ 남은 빈자리는 아무나(포지션 맞는 쪽 우선, OVR−포지션 감점 순)
+  for(const pos of LU_ORD){if(m[pos]!=null)continue;const c=bat.filter(p=>!used.has(p.id)).sort((x,y)=>tier(x)-tier(y)||(posPen(x,pos)>0)-(posPen(y,pos)>0)||(ovr(y)-posPen(y,pos))-(ovr(x)-posPen(x,pos)))[0];
     if(!c)break;used.add(c.id);m[pos]=c.id}
   const dh=bat.filter(p=>!used.has(p.id)).sort((x,y)=>tier(x)-tier(y)||(A(y,'con')+A(y,'pow'))-(A(x,'con')+A(x,'pow')))[0];if(dh)m.DH=dh.id;
   return m}
