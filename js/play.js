@@ -482,7 +482,7 @@ function paintPlay(){
     const row=k=>{const r=G.P[bs[k].id],on=sel.includes(k),pr=Math.round(stealProb(g,k)*100);
       return `<button class="pkr srun${on?' on':''}" data-a="stog" data-v="${k}"><span class="sck">${on?'✔':''}</span><span><b>${k+1}루 ${esc(r.nm)}</b> <small>→ ${k===2?'홈':k+2+'루'} · 단독 성공 ${pr}% · 도루 ${Math.round(r.a.stl||0)} 스피드 ${Math.round(r.a.spd)}</small></span><span></span></button>`};
     const note='';
-    bar.innerHTML='';ctl.innerHTML=`<div class="psug"><b>🏃 누가 뛸까요?</b><div class="pkl">${[2,1,0].filter(k=>bs[k]).map(row).join('')}</div>${note}<div class="ctl"><button class="btn g" data-a="sgo" ${sel.length?'':'disabled'}>뛰어!</button><button class="btn w" data-a="pickx">취소</button></div></div>`;return}
+    bar.innerHTML='';ctl.innerHTML=`<div class="pmod" data-a="pickx"><div class="psug" data-a="noop"><b>🏃 누가 뛸까요?</b><div class="pkl">${[2,1,0].filter(k=>bs[k]).map(row).join('')}</div>${note}<div class="ctl"><button class="btn g" data-a="sgo" ${sel.length?'':'disabled'}>뛰어!</button><button class="btn w" data-a="pickx">취소</button></div></div></div>`;return}
   if(PL.st==='bpick'){const g=PL.g,side=g.half,list=benchFor(g,side),m=PL.bmode,tgt=m==='ph'?G.P[g.lu[side][g.bi[side]%9]]:null;
     const bases=g.bases.map((r,k)=>r?k:-1).filter(k=>k>=0);
     const head=m==='ph'?`🔄 ${esc(tgt.nm)} 대신 칠 타자`:`🏃 대주자 — 어느 루?`;
