@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.46</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.47</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1236,9 +1236,8 @@ const TR_CARD={lg:'LEGEND',gd:'RARE',sv:'NORMAL',bz:'BAD'};
 function trModal(){const t=V.trCard;if(!t||V.tab!=='player'||!TRAITS[t]){V.trCard=null;return ''}const k=trTier(t),lab=TR_CARD[k];
   return `<div class="modal tcm" data-a="trclose"><div class="tcd ${k}"><div class="tci"><div class="tct"><i>${lab}</i></div><div class="tr ${k} tcchip">${TR_ICON[k]} ${t}</div><div class="tcds">${TRAITS[t][1]}</div></div></div><div class="tcx">아무 곳이나 누르면 닫혀요</div></div>`}
 // 전설 특성이 있는 선수 특성 리롤 확인
-function trAskModal(){const p=V.trAsk&&G&&G.P[V.pid];if(!p||V.tab!=='player'){V.trAsk=null;return ''}const lg=p.tr.filter(isLegTr);
+function trAskModal(){const p=V.trAsk&&G&&G.P[V.pid];if(!p||V.tab!=='player'){V.trAsk=null;return ''}
   return `<div class="modal" data-a="trno"><div class="mbox" data-a="noop"><h3 style="margin:0 0 10px">정말 리롤하시겠습니까?</h3>
-  <div class="tr lg tcchip" style="margin:0 0 12px;padding:10px;font-size:18px">${TR_ICON.lg} ${lg.join(', ')}</div>
   <p style="margin:0 0 12px;font-size:14px">${esc(p.nm)}의 전설 특성이 사라질 수 있어요. 특성은 전부 새로 뽑혀요.</p>
   <div style="display:flex;gap:8px"><button class="btn w" style="flex:1" data-a="trno">취소</button><button class="btn" style="flex:1;background:#e5483e;color:#fff" data-a="tryes">리롤하기</button></div></div></div>`}
 function offModal(){if(!V.offAsk||!G||G.phase!=='off'){V.offAsk=0;return ''}const s=G.off.step;
