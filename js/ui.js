@@ -14,7 +14,7 @@ function render(){
   if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
   const f={fired:vFired,title:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
   const ks={};app.querySelectorAll('[data-keep]').forEach(e=>ks[e.dataset.keep]=e.scrollTop);   // 안쪽 스크롤 목록은 다시 그려도 위치 유지
-  app.innerHTML=f()+adModal()+modalHtml()+offModal()+revModal()+retModal()+toastHtml();
+  app.innerHTML=f()+adModal()+modalHtml()+offModal()+trModal()+revModal()+retModal()+toastHtml();
   app.querySelectorAll('[data-keep]').forEach(e=>{if(ks[e.dataset.keep])e.scrollTop=ks[e.dataset.keep]});
   if(V.v==='title')startTitle();
   if(V.v==='new1')drawPick();
@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.42</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.43</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -515,7 +515,7 @@ function tPlayer(){
   <section class="pn"><h3>능력치<small>0~120${kn?' · ▲▼ 이번 주 변화':' · 범위는 스카우트 추정치'}</small></h3><div class="attr">${isP(p)?grp('투구',PA)+`<div><h4>구종</h4><dl>${p.pt.map(x=>{const v=attrView(p,'pt'+x.nm,x.v);return `<dt>${ptName(p,x.nm)}</dt><dd style="background:${v.v==null?'#9a9aa8':acol(v.v)}">${v.txt}</dd><span></span>`}).join('')}</dl></div>`
    :grp('타격',{con:BA.con,pow:BA.pow,eye:BA.eye})+grp('주루',{spd:BA.spd,stl:BA.stl,br:BA.br})+grp('수비',{rng:BA.rng,fld:BA.fld,arm:BA.arm})}${grp('정신',MA)}${grp('신체',FA)}</div></section>
   <details class="pn help"><summary>능력치가 경기에서 하는 일</summary><div class="hl">${isP(p)?`<p><b>구속</b> 삼진↑, 안타 허용 조금↓, 공 속도 · <b>구위</b> 안타 허용↓, 장타↓, 삼진↑, 공이 휘는 정도 · <b>제구</b> 볼넷↓, 실투(한가운데 몰림)↓ → 피홈런↓ · <b>스태미나</b> 지치기 전까지 던질 수 있는 공 개수 · <b>구종 능력치</b> 그 구종의 위력·휘는 정도</p>`:`<p><b>컨택</b> 안타 확률↑, 직접 플레이 커서 크기↑ · <b>파워</b> 홈런·2루타↑, 타구 속도↑ · <b>선구안</b> 볼넷↑, 삼진↓</p><p><b>스피드</b> 내야 안타·한 베이스 더·3루타↑ · <b>도루</b> 도루 시도·성공↑ · <b>주루 센스</b> 추가 진루 판단↑</p><p><b>수비 범위</b> 팀 전체가 안타를 아웃으로 만드는 확률↑ · <b>포구</b> 실책↓, 공 잡고 던지기까지 시간↓ · <b>송구</b> 송구 속도↑ → 내야 안타·추가 진루 저지, 포수는 도루 저지</p>`}<p><b>침착함</b> 7회 이후 접전에서 성적↑ · <b>근성</b> 지쳤을 때 성적 하락↓ · <b>노력</b> 성장 속도↑ · <b>리더십</b> 팀 분위기</p></div></details>
-  <section class="pn" id="trsec"><h3>특성</h3>${V.trPick===p.id?'<p class="chip" style="white-space:normal;margin:0 0 8px">🃏 바꿀 특성을 누르세요 <u data-trc="-9" style="cursor:pointer">취소</u></p>':''}${kn?`<div class="trs">${p.tr.map((t,i)=>`<div class="tr ${trTier(t)}"${V.trPick===p.id?` data-trc="${i}" style="cursor:pointer;outline:2px dashed #3b2a1a"`:` data-trd="${i}" style="cursor:pointer${V.trFx&&V.trFx.pid===p.id?';outline:3px solid #ffd23f;animation:zfx .8s 3':''}"`}>${TR_ICON[trTier(t)]} ${t}${V.trOpen===p.id+':'+i?`<small>${TRAITS[t][1]}</small>`:''}</div>`).join('')}${!p.tr.length?'<p class="muted" style="margin:0;font-size:14px">특성이 없어요</p>':''}</div>`:'<p class="muted" style="margin:0;font-size:14px">스카우팅 지식 35% 이상이면 공개돼요.</p>'}${p.t===0?rrRow('trait','🃏 특성 다시 뽑기'):''}</section>
+  <section class="pn" id="trsec"><h3>특성</h3>${V.trPick===p.id?'<p class="chip" style="white-space:normal;margin:0 0 8px">🃏 바꿀 특성을 누르세요 <u data-trc="-9" style="cursor:pointer">취소</u></p>':''}${kn?`<div class="trs">${p.tr.map((t,i)=>`<div class="tr ${trTier(t)}"${V.trPick===p.id?` data-trc="${i}" style="cursor:pointer;outline:2px dashed #3b2a1a"`:` data-trd="${i}" style="cursor:pointer${V.trFx&&V.trFx.pid===p.id?';outline:3px solid #ffd23f;animation:zfx .8s 3':''}"`}>${TR_ICON[trTier(t)]} ${t}</div>`).join('')}${!p.tr.length?'<p class="muted" style="margin:0;font-size:14px">특성이 없어요</p>':''}</div>`:'<p class="muted" style="margin:0;font-size:14px">스카우팅 지식 35% 이상이면 공개돼요.</p>'}${p.t===0?rrRow('trait','🃏 특성 다시 뽑기'):''}</section>
   <section class="pn"><h3>아이템<small data-tab="shop" style="cursor:pointer;text-decoration:underline">💎 ${G.gem} · 상점</small></h3><div class="itg">
    ${p.t===0?`<button class="btn w" data-use="zone" ${G.inv.zone<1?'disabled':''}><i>🎲</i><b>${isP(p)?'주무기 코스':'핫/콜드 존'} 리롤</b><small>고른 칸+랜덤 칸 · ${G.inv.zone}개</small></button>`:''}
    ${p.t===0?`<button class="btn w" data-use="trait" ${G.inv.trait<1?'disabled':''}><i>🃏</i><b>특성 리롤</b><small>${G.inv.trait}개</small></button>`:''}
@@ -824,12 +824,13 @@ app.addEventListener('click',e=>{
   if(d.fsl){V.fsLv=+d.fsl;render();return}
   if(d.fsg){V.xMsg=fsSign(+d.fsg);toast(V.xMsg);render();return}
   if(d.rel){V.relAsk=+d.rel;render();return}
-  if(d.trd!=null){const k=V.pid+':'+d.trd;V.trOpen=V.trOpen===k?null:k;const y=scrollY;render();scrollTo(0,y);return}
+  if(d.trd!=null){const p=G.P[V.pid];V.trCard=p&&p.tr[+d.trd];const y=scrollY;render();scrollTo(0,y);return}
   if(d.trc!=null){const i=+d.trc,pid=V.trPick;V.trPick=null;if(i>-9)useTrait(G.P[pid],i);render();return}
   if(d.rad){adStart(d.rad,d.rad==='gem'?null:G.P[V.pid]);return}
   if(d.use==='trait'){useTrait(G.P[V.pid]);const y=scrollY;render();if(d.rr)scrollTo(0,y);else{const el=document.getElementById('trsec');if(el)el.scrollIntoView({block:'center'})}return}
   if(d.use){if(d.use==='zone'){V.zonePick=V.pid;const y=scrollY;render();if(d.rr)scrollTo(0,y);else{const el=document.getElementById('zpick');if(el)el.scrollIntoView({block:'center'})}return}else if(d.use==='pot')usePot(G.P[V.pid]);else if(d.use==='grow')useGrow(G.P[V.pid]);else if(d.use==='draft')useDraft();render();return}
   const a=d.a;
+  if(a==='trclose'){V.trCard=null;const y=scrollY;render();scrollTo(0,y);return}
   if(a==='noop')return;
   if(a==='relno'){V.relAsk=null;render();return}
   if(a==='relok'){const id=V.relAsk;V.relAsk=null;V.xMsg=releaseP(id);toast(V.xMsg);render();return}
@@ -1227,6 +1228,10 @@ function adStart(k,p){if(V.ad||!radCan(k,p))return;if(noAds()){radGive(k,p);rend
     if(left>0){if(el)el.textContent=left;return}
     clearInterval(iv);const a=V.ad;V.ad=null;radGive(a.k,a.pid!=null?G.P[a.pid]:null);render()},200)}
 function adModal(){return V.ad?`<div class="modal"><div class="mbox" style="text-align:center"><h3 style="margin:0 0 8px">🎬 광고 (테스트)</h3><p class="muted" style="margin:0 0 12px">앱 출시 후에는 여기에 실제 광고가 나와요.</p><b id="adsec" style="font-size:32px">${Math.max(1,Math.ceil((V.ad.end-Date.now())/1000))}</b><p class="muted" style="margin:8px 0 0;font-size:13px">끝나면 보상이 바로 들어와요</p></div></div>`:''}
+// 특성 카드 팝업 (선수 화면 특성 누르면)
+const TR_CARD={lg:['LEGEND','★★★'],gd:['RARE','★★'],sv:['NORMAL','★'],bz:['BAD','']};
+function trModal(){const t=V.trCard;if(!t||V.tab!=='player'||!TRAITS[t]){V.trCard=null;return ''}const k=trTier(t),[lab,st]=TR_CARD[k];
+  return `<div class="modal tcm" data-a="trclose"><div class="tcd ${k}"><div class="tci"><div class="tct"><i>${lab}</i><b>${st}</b></div><div class="tcart"><h2>${t}</h2></div><div class="tcds">${TRAITS[t][1]}</div></div></div><div class="tcx">아무 곳이나 누르면 닫혀요</div></div>`}
 function offModal(){if(!V.offAsk||!G||G.phase!=='off'){V.offAsk=0;return ''}const s=G.off.step;
   const left=s===2?(G.off.exp||[]).filter(e=>e.res!=='재계약'&&G.P[e.id]&&G.P[e.id].t===0&&G.P[e.id].yrs<=0).length:0;
   const msg=s===2?(left?`재계약하지 않은 선수 <b>${left}명</b>은 FA로 팀을 떠나요.`:'계약 만료 선수 정리가 끝났어요.'):s===3?'FA 시장이 닫혀요. 남은 FA 선수는 다른 구단으로 가요.':'드래프트를 마치고 다음 단계로 가요.';
