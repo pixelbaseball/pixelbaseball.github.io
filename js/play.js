@@ -282,7 +282,7 @@ function userSwing(x,y,now){
 // shortcut: 애플이 막으면 아이폰은 조용해짐, 앱(네이티브)으로 낼 때 햅틱 API로 바꾼다
 let hapL=null;function hapTick(){try{if(!hapL){hapL=document.createElement('label');hapL.style.cssText='position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';
   const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');hapL.appendChild(i);document.body.appendChild(hapL)}hapL.click()}catch(e){}}
-function vib(pt){try{if(navigator.vibrate){navigator.vibrate(pt);return}const a=Array.isArray(pt)?pt:[pt];for(let i=0;i<a.length;i+=2)setTimeout(hapTick,i*60)}catch(e){}}
+function vib(pt){if(G&&G.opt&&G.opt.noVib)return;try{if(navigator.vibrate){navigator.vibrate(pt);return}const a=Array.isArray(pt)?pt:[pt];for(let i=0;i<a.length;i+=2)setTimeout(hapTick,i*60)}catch(e){}}
 // 꽃가루: 정해진 색 조각을 흩뿌린다(위치·지연은 무작위)
 // 불꽃놀이: 화면 위쪽 여러 곳에서 차례로 터짐(우리 팀 홈런)
 function fireworks(n){const col=['#ffd23f','#ff5a4f','#4ade80','#7fe0ff','#ff8ad8','#fff'];let s='<div class="fwk">';
@@ -403,7 +403,7 @@ function vPlay(){
   return `<div class="pv"><div class="pstage"><canvas id="pc" width="${PW}" height="${PH}"></canvas><div class="pfn" id="pfn"></div>
   <div class="phud"><div class="psb" id="psb"></div><div class="pcards"><div class="pcard" id="pcl"></div><div class="pcard" id="pcr"></div></div></div>
   <div class="pmsg"><div id="pbig" class="px"></div><div id="psub"></div></div><div class="ptime" id="ptime"></div>
-  <div class="ptick" id="ptick"></div><div class="pmini" id="pmini"></div><div class="psteal" id="psteal"></div><div class="pfb" id="pfb"></div><div class="pstat" id="pstat"></div><div class="pban" id="pban"></div><div class="pcut" id="pcut"></div><div class="hcA" id="phalf" data-a="halfgo" hidden></div><div class="pbar" id="pbar"></div><div class="pover" id="pover" hidden></div><div class="ptut" id="ptut" hidden></div></div>
+  <div class="ptick" id="ptick"></div><div class="pmini" id="pmini"></div><div class="psteal" id="psteal"></div><div class="pmenu" id="pmenu"></div><div class="pfb" id="pfb"></div><div class="pstat" id="pstat"></div><div class="pban" id="pban"></div><div class="pcut" id="pcut"></div><div class="hcA" id="phalf" data-a="halfgo" hidden></div><div class="pbar" id="pbar"></div><div class="pover" id="pover" hidden></div><div class="ptut" id="ptut" hidden></div></div>
   <div class="pctl" id="pctl"></div></div>`;
 }
 // 경기 화면이 스크롤 없이 한 화면에 들어오도록: 아래 조작부 실제 높이를 빼고 남은 높이에 맞춘다
@@ -469,8 +469,12 @@ function paintPlay(){
   paintOverlays(true);
   const b=PL.b,p=PL.p,ctl=document.getElementById('pctl'),bar=document.getElementById('pbar');bar.style.visibility=PL.fv||PL.st==='contact'?'hidden':'';
   {const st=document.getElementById('psteal');if(st)st.innerHTML=''}
+  {const mn=document.getElementById('pmenu'),on=PL.st!=='over'&&PL.st!=='tut';if(!on)PL.menu=0;
+   if(mn){const g=PL.g,ob=PL.bat&&g.t[g.half]===0,as=!(G.opt&&G.opt.autoSub===false),nv=G.opt&&G.opt.noVib;
+    const it=ob?`<button class="btn w" data-a="phit">대타</button>${g.bases.some(Boolean)?'<button class="btn w" data-a="prun">대주자</button>':''}`
+      :`<button class="btn w" data-a="asub">자동교체 ${as?'ON':'OFF'}</button>${!PL.bat&&g.t[PL.ft]===0?'<button class="btn w" data-a="pchg">투수 교체</button>':''}`;
+    mn.innerHTML=on?`<button class="pmb" data-a="pmenu" aria-label="메뉴" aria-expanded="${!!PL.menu}">${PL.menu?'✕':'☰'}</button>${PL.menu?`<div class="pmp"><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${it}<hr><button class="btn w" data-a="pmute">효과음 ${G.mute?'꺼짐':'켜짐'}</button><button class="btn w" data-a="pvib">진동 ${nv?'꺼짐':'켜짐'}</button><hr><button class="btn w pmh" data-a="phome">${PL.askHome?'한 번 더 누르면 홈으로':'홈으로 가기'}</button>${PL.askHome?'<small>남은 경기는 자동으로 끝내요</small>':''}</div>`:''}`:''}}
   if(!b||PL.st==='over'||PL.st==='tut'){ctl.innerHTML='';bar.innerHTML='';return}
-  const asub=!(G.opt&&G.opt.autoSub===false),subBtns=`<button class="btn w" data-a="asub">자동교체 ${asub?'ON':'OFF'}</button>${!PL.bat&&PL.g.t[PL.ft]===0?'<button class="btn w" data-a="pchg">투수 교체</button>':''}`;
   if(PL.st==='sugg'&&PL.g.sugg){const sg=PL.g.sugg,np=G.P[sg.nid],cp=G.P[PL.g.cur[PL.ft].id],tm=G.teams[0],P3=penGroups(tm),role=sg.nid===tm.cl?'마무리':P3.W.includes(sg.nid)?'필승조':P3.L.includes(sg.nid)?'롱릴리프':'추격조';
     bar.innerHTML='';ctl.innerHTML=`<div class="psug"><b>🧢 코치 제안</b><p>${esc(cp.nm)} — ${sg.why}<br><b>${esc(np.nm)}</b>(${role} · 오버롤 ${ovr(np)} · 체력 ${Math.round(np.cond??90)})로 바꿀까요?<br><small style="color:#ffd23f">그대로 두면 더 지치거나 흔들려서 많이 맞고, 부상 위험과 사기 저하가 생길 수 있어요.</small></p><div class="ctl"><button class="btn g" data-a="sgok">교체</button><button class="btn w" data-a="sgno">그대로</button></div></div>`;return}
   if(PL.st==='spick'){const g=PL.g,bs=g.bases,sel=PL.ssel||[];
@@ -490,11 +494,11 @@ function paintPlay(){
     const list=[...P3.W.filter(ok).map(id=>row(id,'필승조')),...P3.C.filter(ok).map(id=>row(id,'추격조')),...P3.L.filter(ok).map(id=>row(id,'롱릴리프')),...(ok(tm.cl)?[row(tm.cl,'마무리')]:[])];
     bar.innerHTML='';ctl.innerHTML=`<div class="psug"><b>🧢 누구를 올릴까요?</b><div class="pkl">${list.join('')||'<span class="muted">나올 수 있는 투수가 없어요</span>'}</div><button class="btn w" data-a="pickx" style="width:100%;margin-top:6px">취소</button></div>`;return}
   if(PL.bat){bar.innerHTML='';
-    const ourBat=PL.g.t[PL.g.half]===0,hasR=PL.g.bases.some(Boolean),bs=PL.g.bases,canSt=PL.g.outs<3&&bs.some(Boolean);
+    const ourBat=PL.g.t[PL.g.half]===0,bs=PL.g.bases,canSt=PL.g.outs<3&&bs.some(Boolean);
     if(ourBat&&canSt)document.getElementById('psteal').innerHTML='<button class="btn g" data-a="steal">🏃 도루</button>';
-    ctl.innerHTML=`${(G.hintN||0)<=3?'<p class="phint">누른 채 끌어서 조준 → 공이 올 때 <b>손을 떼면</b> 스윙</p>':''}<div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${ourBat?`<button class="btn w" data-a="phit">대타</button>${hasR?'<button class="btn w" data-a="prun">대주자</button>':''}`:subBtns}</div>`}
+    ctl.innerHTML=`${(G.hintN||0)<=3?'<p class="phint">누른 채 끌어서 조준 → 공이 올 때 <b>손을 떼면</b> 스윙</p>':''}<div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button></div>`}
   else{bar.innerHTML=`<div class="sg pt">${p.pt.map(x=>`<button data-pt="${esc(x.nm)}" aria-pressed="${PL.sel===x.nm}" ${PL.st!=='select'?'disabled':''}>${ptName(p,x.nm)}<small>${Math.round(x.v)}</small></button>`).join('')}</div>`;
-    ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button><div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${subBtns}</div>`}
+    ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button><div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button></div>`}
 }
 // 공수 교대 화면(A안): 지난 이닝 종료 · 새 이닝 · 점수표 · 다음 타자 3명. 2.8초 뒤 자동 진행, 누르면 바로
 function showHalf(){const g=PL.g,el=document.getElementById('phalf');if(!el){g.halfFlag=0;nextPA();return}
@@ -510,6 +514,12 @@ function showHalf(){const g=PL.g,el=document.getElementById('phalf');if(!el){g.h
   el.hidden=false;PL.st='half';PL.halfT=setTimeout(halfGo,2800)}
 function halfGo(){if(!PL||PL.st!=='half')return;clearTimeout(PL.halfT);const el=document.getElementById('phalf');if(el)el.hidden=true;PL.g.halfFlag=0;PL.st='gap';nextPA()}
 function playAct(a,d){
+  if(!['pmenu','pmute','pvib','autoall','phome','asub'].includes(a))PL.menu=0;
+  if(a==='pmenu'){PL.menu=!PL.menu;PL.askHome=0;paintPlay();return}
+  if(a==='pmute'){G.mute=!G.mute;save();paintPlay();return}
+  if(a==='pvib'){G.opt=G.opt||{};G.opt.noVib=!G.opt.noVib;save();paintPlay();return}
+  if(a==='phome'){if(!(PL.askHome&&performance.now()-PL.askHome<3000)){PL.askHome=performance.now();paintPlay();setTimeout(()=>{if(PL&&PL.askHome){PL.askHome=0;paintPlay()}},3000);return}
+    const g=PL.g;clearTimeout(PL.halfT);g.fullAuto=true;g.sugg=null;g.halfFlag=0;runSim(g);stopPlay();playRound(roundOn(G.day),g);LG=g;PL=null;V.v='hub';V.tab='home';render();scrollTo(0,0);return}
   if(a==='halfgo'){halfGo();return}
   if(a==='tutok'){G.tutPlay=1;save();PL.st='idle';paintPlay();setTimeout(()=>nextPA(true),200);return}
   if(a==='throw'){if(PL.st==='select'){PL.st='gauge';PL.gt=performance.now();PL.gr=26;paintPlay()}else if(PL.st==='gauge')gaugeStop();return}
