@@ -124,8 +124,8 @@ function milestones(){
 }
 
 // ================= 주간 처리 =================
-// 성장 속도 = 잠재 대비 진행률 f=OVR÷잠재: f<0.75 → ×0.85, 0.75~1 → 0.85에서 0.40까지 직선으로 감소, 잠재 이상 → ×0.08
-const GROW_K=.75,GROW_LO=.85,GROW_HI=.40;
+// 성장 속도 = 잠재 대비 진행률 f=OVR÷잠재: f<0.75 → ×0.85, 0.75~1 → 0.85에서 0.28까지 직선으로 감소, 잠재 이상 → ×0.08
+const GROW_K=.75,GROW_LO=.85,GROW_HI=.28;
 const growMul=(o,pot)=>{const f=o/Math.max(1,pot);return f>=1?.08:f<GROW_K?GROW_LO:GROW_LO-(f-GROW_K)/(1-GROW_K)*(GROW_LO-GROW_HI)};
 function weekly(){
   // 팬 피로: 50을 넘는 만큼의 4%씩 매주 감소 (팬 100 → 주당 −2). 30 밑이면 골수팬이 돌아와 모자란 만큼의 20%씩 회복
