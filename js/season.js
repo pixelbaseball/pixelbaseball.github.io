@@ -317,7 +317,7 @@ function cont(){
 }
 function scoutMail(){
   const ps=G.prospects.map(i=>G.P[i]).sort((a,b)=>potView(b)-potView(a)).slice(0,3);
-  return `올해 드래프트에 나올 아마추어 선수들을 살펴보고 왔습니다. 아직 정보가 많지 않아요.\n\n${ps.map(p=>`· ${p.nm} (${p.school}, ${PNAME[p.pos]}, ${p.age}세)`).join('\n')}\n\n구단 탭에서 스카우트를 '드래프트 후보'에 파견하면 이 선수들의 능력치를 더 정확히 알 수 있어요. 다른 구단에 파견하면 그 팀 선수들 정보가 쌓여 FA 영입 때 도움이 됩니다.`;
+  return `올해 드래프트에 나올 아마추어 선수들을 살펴보고 왔습니다. 아직 정보가 많지 않아요.\n\n${ps.map(p=>`· ${p.nm} (${p.school}, ${PNAME[p.pos]}, ${p.age}세)`).join('\n')}\n\n이적 → 드래프트에서 후보를 눌러 스카우트를 보내면 이 선수들의 능력치를 더 정확히 알 수 있어요. 다른 구단에 파견하면 그 팀 선수들 정보가 쌓여 FA 영입 때 도움이 됩니다.`;
 }
 // ---- 운영 자금 적자 페널티 (금액 단위: 만원, 10억 = 100000)
 // 차감 승수 = min(최대, 기본 + ⌊적자 ÷ 10억⌋). 시즌 종료(연봉 지급 직후) 잔고로 정하고 다음 시즌 순위표에서 승수를 뺀다.
@@ -935,7 +935,7 @@ function postAll(){let n=0;while(G.phase==='post'&&n<40){postNext();n++}}
 
 // ================= 스카우터 (레벨 1~5, 연봉을 올려 레벨업) =================
 const SC_ERR=[0,26,21,16,12,9],SC_BUST=[0,.1,.06,.03,.01,0],SC_DAYS=[0,5,4,3,3,2],SC_MAN=5,SC_AUTO=3;
-function scInit(){if(!G.sc2)G.sc2={lv:3,jobs:[],auto:null,crit:{src:'team',pos:'any',minOvr:68,ageMax:30,maxSal:0},reps:[]};G.sc2.lv=3}   // 스카우터는 Lv.3 고정, 연봉 없음(v0.97.5)
+function scInit(){if(!G.sc2)G.sc2={lv:3,jobs:[],auto:null,crit:{src:'team',pos:'any',minOvr:68,ageMax:30,maxSal:0},reps:[]};G.sc2.lv=3;G.sc2.crit.src='team'}   // 자동 스카우팅 대상은 다른 구단만(v0.97.28)   // 스카우터는 Lv.3 고정, 연봉 없음(v0.97.5)
 function knowOwn(p){p.kn=100;p.sc={est:p.pot,lv:5,y:G.year}}
 // 스카우팅 결과: 세부 능력치·특성 공개 + 잠재력 추정 별 (오차 안에서 무작위, 낮은 레벨은 가끔 크게 빗나감)
 // 성장 여지가 클수록, 현재 능력치가 낮을수록 더 크게 틀린다 (최대 ±40)

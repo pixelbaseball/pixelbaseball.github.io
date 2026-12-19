@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.27</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.28</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1208,7 +1208,7 @@ function scoutCenter(){scInit();const S=G.sc2,c=S.crit;
   return `<section class="pn"><h3>직접 스카우팅<small>진행 ${S.jobs.length}/${SC_MAN}</small></h3>${jobs||'<p class="muted" style="margin:0;font-size:14px">선수 화면에서 「스카우트 보내기」를 누르면 여기에 표시돼요.</p>'}</section>
   <section class="pn"><h3>🤖 자동 스카우팅<small>조건에 맞는 선수 최대 ${SC_AUTO}명</small></h3>
   ${S.auto?`<p class="chip" style="white-space:normal;margin:0">진행 중 · ${S.auto.ready<0?'다음 단계에서':Math.max(0,S.auto.ready-G.day)+'일 뒤'} 도착</p>`:`
-  <p class="muted" style="font-size:13px;margin:0 0 4px">대상</p>${segs('src',[['team','다른 구단'],['fa','FA'],['draft','드래프트']])}
+
   <p class="muted" style="font-size:13px;margin:8px 0 4px">포지션</p>${segs('pos',[['any','전체'],['B','타자'],['P','투수'],['C','포수'],['SS','유격'],['CF','중견'],['SP','선발'],['RP','불펜']])}
   <p class="muted" style="font-size:13px;margin:8px 0 4px">최소 종합</p>${segs('minOvr',[[40,'40+'],[55,'55+'],[65,'65+'],[72,'72+'],[78,'78+']])}
   <p class="muted" style="font-size:13px;margin:8px 0 4px">나이</p>${segs('ageMax',[[22,'22세 이하'],[26,'26세 이하'],[30,'30세 이하'],[40,'상관없음']])}
