@@ -403,7 +403,7 @@ function vPlay(){
   return `<div class="pv"><div class="pstage"><canvas id="pc" width="${PW}" height="${PH}"></canvas><div class="pfn" id="pfn"></div>
   <div class="phud"><div class="psb" id="psb"></div><div class="pcards"><div class="pcard" id="pcl"></div><div class="pcard" id="pcr"></div></div></div>
   <div class="pmsg"><div id="pbig" class="px"></div><div id="psub"></div></div><div class="ptime" id="ptime"></div>
-  <div class="ptick" id="ptick"></div><div class="pmini" id="pmini"></div><div class="pfb" id="pfb"></div><div class="pstat" id="pstat"></div><div class="pban" id="pban"></div><div class="pcut" id="pcut"></div><div class="hcA" id="phalf" data-a="halfgo" hidden></div><div class="pbar" id="pbar"></div><div class="pover" id="pover" hidden></div><div class="ptut" id="ptut" hidden></div></div>
+  <div class="ptick" id="ptick"></div><div class="pmini" id="pmini"></div><div class="psteal" id="psteal"></div><div class="pfb" id="pfb"></div><div class="pstat" id="pstat"></div><div class="pban" id="pban"></div><div class="pcut" id="pcut"></div><div class="hcA" id="phalf" data-a="halfgo" hidden></div><div class="pbar" id="pbar"></div><div class="pover" id="pover" hidden></div><div class="ptut" id="ptut" hidden></div></div>
   <div class="pctl" id="pctl"></div></div>`;
 }
 // 경기 화면이 스크롤 없이 한 화면에 들어오도록: 아래 조작부 실제 높이를 빼고 남은 높이에 맞춘다
@@ -468,6 +468,7 @@ function paintPlay(){
    <button class="btn g" data-a="tutok">플레이볼!</button></div>`}else tu.hidden=true;
   paintOverlays(true);
   const b=PL.b,p=PL.p,ctl=document.getElementById('pctl'),bar=document.getElementById('pbar');bar.style.visibility=PL.fv||PL.st==='contact'?'hidden':'';
+  {const st=document.getElementById('psteal');if(st)st.innerHTML=''}
   if(!b||PL.st==='over'||PL.st==='tut'){ctl.innerHTML='';bar.innerHTML='';return}
   const asub=!(G.opt&&G.opt.autoSub===false),subBtns=`<button class="btn w" data-a="asub">자동교체 ${asub?'ON':'OFF'}</button>${!PL.bat&&PL.g.t[PL.ft]===0?'<button class="btn w" data-a="pchg">투수 교체</button>':''}`;
   if(PL.st==='sugg'&&PL.g.sugg){const sg=PL.g.sugg,np=G.P[sg.nid],cp=G.P[PL.g.cur[PL.ft].id],tm=G.teams[0],P3=penGroups(tm),role=sg.nid===tm.cl?'마무리':P3.W.includes(sg.nid)?'필승조':P3.L.includes(sg.nid)?'롱릴리프':'추격조';
@@ -490,7 +491,8 @@ function paintPlay(){
     bar.innerHTML='';ctl.innerHTML=`<div class="psug"><b>🧢 누구를 올릴까요?</b><div class="pkl">${list.join('')||'<span class="muted">나올 수 있는 투수가 없어요</span>'}</div><button class="btn w" data-a="pickx" style="width:100%;margin-top:6px">취소</button></div>`;return}
   if(PL.bat){bar.innerHTML='';
     const ourBat=PL.g.t[PL.g.half]===0,hasR=PL.g.bases.some(Boolean),bs=PL.g.bases,canSt=PL.g.outs<3&&bs.some(Boolean);
-    ctl.innerHTML=`${(G.hintN||0)<=3?'<p class="phint">누른 채 끌어서 조준 → 공이 올 때 <b>손을 떼면</b> 스윙</p>':''}<div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${ourBat?`${canSt?'<button class="btn g" data-a="steal">🏃 도루</button>':''}<button class="btn w" data-a="phit">대타</button>${hasR?'<button class="btn w" data-a="prun">대주자</button>':''}`:subBtns}</div>`}
+    if(ourBat&&canSt)document.getElementById('psteal').innerHTML='<button class="btn g" data-a="steal">🏃 도루</button>';
+    ctl.innerHTML=`${(G.hintN||0)<=3?'<p class="phint">누른 채 끌어서 조준 → 공이 올 때 <b>손을 떼면</b> 스윙</p>':''}<div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${ourBat?`<button class="btn w" data-a="phit">대타</button>${hasR?'<button class="btn w" data-a="prun">대주자</button>':''}`:subBtns}</div>`}
   else{bar.innerHTML=`<div class="sg pt">${p.pt.map(x=>`<button data-pt="${esc(x.nm)}" aria-pressed="${PL.sel===x.nm}" ${PL.st!=='select'?'disabled':''}>${ptName(p,x.nm)}<small>${Math.round(x.v)}</small></button>`).join('')}</div>`;
     ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button><div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${subBtns}</div>`}
 }
