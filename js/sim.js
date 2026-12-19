@@ -24,8 +24,8 @@ function bx(g,id){return g.bx[id]||(g.bx[id]={ab:0,h:0,d2:0,d3:0,hr:0,rbi:0,bb:0
 const lim=(p,role)=>role==='start'?62+A(p,'stm')*2.6+(has(p,'이닝이터')?14:0)+(has(p,'강철 어깨')?28:0):role==='long'?30+A(p,'stm')*2.2+(has(p,'강철 어깨')?14:0):14+A(p,'stm')*1.3+(has(p,'강철 어깨')?10:0);
 // 지금 던지는 투수의 실제 한계: 체력(컨디션)이 떨어져 있으면 그만큼 줄어든다
 // 지친 투수 능력 저하(0~20 단위): 체력 80 미만부터, 체력 1당 0.06 → 체력 50이면 1.8(0~100 기준 9) 떨어짐
-// 피로·회복 숫자 모음 (타자: 경기당 감소 bD−회복력×bS, 하루 회복 bR+회복력×bRs / 투수: 투구당 감소 선발 spK·불펜 rpK, 하루 회복 pR+회복력×pRs)
-var FAT={bD:8.2,bS:.22,bR:1.5,bRs:.12,pR:6,pRs:.12,spK:.5,rpK:.8,clK:1.2,mon:4};
+// 피로·회복 숫자 모음 (타자: 경기당 감소 bD−회복력×bS, 하루 회복 bR+회복력×bRs+bLo×(100−체력)÷100 / 투수: 투구당 감소 선발 spK·불펜 rpK, 하루 회복 pR+회복력×pRs)
+var FAT={bD:8.2,bS:.22,bR:1.5,bRs:.12,bLo:2,pR:6,pRs:.12,spK:.5,rpK:.8,clK:1.2,mon:4};
 // 보직 불일치 페널티(0~100 기준 3): 선발↔불펜(롱릴리프 제외), 마무리 자리에 마무리 아닌 투수. 마무리(CL)는 어느 불펜이든 괜찮음
 const ROLE_PEN=3;
 function pRole(p){const tm=p&&p.t>=0&&G&&G.teams?G.teams[p.t]:null;if(!tm)return null;if(tm.rotn&&tm.rotn.includes(p.id))return 'start';if(tm.cl===p.id)return 'cl';

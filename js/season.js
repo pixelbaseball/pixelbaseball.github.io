@@ -630,7 +630,7 @@ function dayTick(){
   fscoutTick();
   const trn=G.staff?G.staff.trn.st:2;
   for(const p of Object.values(G.P)){if(p.t<0)continue;
-    p.cond=cl((p.cond??90)+(isP(p)?FAT.pR+A(p,'sta')*FAT.pRs:FAT.bR+A(p,'sta')*FAT.bRs)+trn*.3+(dOf(G.day).getDay()===1?FAT.mon:0),0,100);   // 하루 회복
+    p.cond=cl((p.cond??90)+(isP(p)?FAT.pR+A(p,'sta')*FAT.pRs:FAT.bR+A(p,'sta')*FAT.bRs+FAT.bLo*(100-(p.cond??90))/100)+trn*.3+(dOf(G.day).getDay()===1?FAT.mon:0),0,100);   // 하루 회복
     if(p.inj&&p.inj.d>0){p.inj.d-=1+(R()<.06*(trn-2)?1:0);if(p.inj.d<=0){p.inj=null;if(p.t===0){plog(p,'부상에서 복귀');mail('트레이너실',`${p.nm} 복귀`,pick([`${p.nm}${jo(p.nm,'이','가')} 부상을 털고 돌아왔습니다. 라인업에 다시 넣을 수 있어요.`,`${p.nm}, 재활 끝! 몸 상태가 좋아 보입니다. 라인업에 다시 넣을 수 있어요.`,`${p.nm}${jo(p.nm,'이','가')} "빨리 뛰고 싶다"며 훈련장에 돌아왔어요. 라인업에 다시 넣을 수 있어요.`]),'💪')}}}}
 }
 

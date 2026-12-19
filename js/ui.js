@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.28</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.29</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -501,7 +501,7 @@ function tPlayer(){
   const where=p.t===0?`${CN()}`:p.t>0?TEAMS[p.t].nm:p.t===-1?`아마추어 · ${p.school||''}`:'FA';
   return `<button class="btn w" ${NAVH.length?'data-a="goback"':p.t>0?`data-team="${p.t}"`:`data-tab="${p.t===0?'squad':'home'}"`} style="align-self:flex-start">← 뒤로</button>
   <section class="pn"><div class="ph">${pCard(p)}<div><span class="num">${p.num?'#'+p.num+' · ':''}${esc(where)}</span><h2>${esc(p.nm)} ${p.flag||''}</h2><p>${posT(p.pos)}${p.age}세 · ${p.bats==='L'?'좌타':p.bats==='S'?'양타':'우타'} ${p.thr==='L'?'좌투':'우투'}</p>
-  <p>현재 <b style="font-size:18px;color:${acol(ovr(p))}">${ovr(p)}</b>${!isP(p)&&p.arch&&ARCH[p.arch]?` <span class="atag">${ARCH[p.arch].nm}</span>`:''}${isP(p)&&p.arm?` <span class="atag">${FORM_NM[pForm(p)]}</span>`:''}</p><p>잠재 ${p.potRev?`<b style="font-size:18px;color:${acol(p.pot)}">${p.pot}</b> <small class="muted">🔍 확정</small>`:p.t===0?`${potTxt(p)} <small class="muted">스카우터 추정</small>`:p.sc?`${potTxt(p)} <small class="muted">Lv.${p.sc.lv} 스카우트 추정 (${p.sc.y})</small>`:'<b>?</b> <small class="muted">스카우트를 보내야 알 수 있어요</small>'}</p></div></div>
+  <p>현재 <b style="font-size:18px;color:${acol(ovr(p))}">${ovr(p)}</b>${!isP(p)&&p.arch&&ARCH[p.arch]?` <span class="atag">${ARCH[p.arch].nm}</span>`:''}${isP(p)&&p.arm?` <span class="atag">${FORM_NM[pForm(p)]}</span>`:''}</p><p>잠재 ${p.potRev?`<b style="font-size:18px;color:${acol(p.pot)}">${p.pot}</b> <small class="muted">🔍 확정</small>`:p.t===0?`${potTxt(p)} <small class="muted">스카우터 추정</small>`:p.sc?`${potTxt(p)} <small class="muted">Lv.${p.sc.lv} 스카우트 추정 (${p.sc.y})</small>`:p.t===-1?`${potTxt(p)} <small class="muted">스카우터 추정</small>`:'<b>?</b> <small class="muted">스카우트를 보내야 알 수 있어요</small>'}</p></div></div>
   <div class="kv" style="margin-top:12px"><div><b>${ovr(p)}</b><small>종합</small></div><div><b>${won(p.sal)}</b><small>연봉</small></div>${p.t===-2?'':`<div><b>${p.t===0?moodI(p.mor)+' '+Math.round(p.mor):p.sc?'✅':'❌'}</b><small>${p.t===0?'사기':'스카우팅'}</small></div>`}</div>${p.t!==0&&p.t!==-2?scoutBtn(p):''}
   ${p.t===0?`<p class="muted" style="font-size:13px;margin:8px 0 0">계약 ${p.yrs}년 남음 · ${CK()} ${p.cy+1}년차${p.mentor?' · 멘토링 중':''}${p.prom?' · 출전 약속 받음':''}</p>`:''}
   ${injured(p)?`<p class="chip" style="margin:8px 0 0;white-space:normal">🩹 ${p.inj.nm} · 복귀까지 ${p.inj.d}일</p>`:''}

@@ -335,11 +335,11 @@ function attrView(p,k,v){
   return {txt:err<2?String(Math.round(v)):`${lo}~${hi}`,v:(lo+hi)/2,ok:false};
 }
 function ovrView(p){return ovr(p);const err=(100-p.kn)/100*24;return ovr(p)+(hsh(p.id,3)-.5)*err}
-function potView(p){if(p.potRev)return p.pot;if(p.t===0){const e=G&&G.sc2?scErr(p,G.sc2.lv):26;return Math.max(ovr(p),p.pot+(hsh(p.id,9)*2-1)*e)}if(p.sc)return Math.max(ovr(p),p.sc.est??((p.sc.lo+p.sc.hi)/2));return ovr(p)}
-const potKnown=p=>p.potRev||p.t===0||!!p.sc;
+function potView(p){if(p.potRev)return p.pot;if(p.t===0){const e=G&&G.sc2?scErr(p,G.sc2.lv):26;return Math.max(ovr(p),p.pot+(hsh(p.id,9)*2-1)*e)}if(p.sc)return Math.max(ovr(p),p.sc.est??((p.sc.lo+p.sc.hi)/2));if(p.t===-1)return Math.max(ovr(p),p.pot+(hsh(p.id,9)*2-1)*scErr(p,3));return ovr(p)}
+const potKnown=p=>p.potRev||p.t===0||p.t===-1||!!p.sc;   // 드래프트 후보(t=-1)는 스카우트 없이 Lv.3 추정(v0.97.29)
 // 잠재력 추정 범위: 스카우트 오차(scErr)만큼 위아래로. 확정이면 한 숫자, 모르면 null
 // 범위 = [max(현재, 추정−오차), min(99, 추정+오차)]
-function potRange(p){if(p.potRev)return [p.pot,p.pot];const lv=p.t===0?(G&&G.sc2?G.sc2.lv:1):p.sc?p.sc.lv:0;if(!lv)return null;
+function potRange(p){if(p.potRev)return [p.pot,p.pot];const lv=p.t===0?(G&&G.sc2?G.sc2.lv:1):p.sc?p.sc.lv:p.t===-1?3:0;if(!lv)return null;
   const c=potView(p),e=typeof scErr==='function'?scErr(p,lv):26,o=ovr(p);return [Math.round(Math.max(o,c-e)),Math.round(Math.min(99,Math.max(o,c+e)))]}
 function potTxt(p){const r=potRange(p);if(!r)return '<span class="muted">?</span>';const col=acol((r[0]+r[1])/2);return r[0]===r[1]?`<b style="color:${col}">${r[0]}</b>`:`<b style="color:${col}">${r[0]}~${r[1]}</b>`}
 function plog(p,t){p.log=p.log||[];p.log.unshift({y:G.year,d:G.day,t});if(p.log.length>30)p.log.pop()}
