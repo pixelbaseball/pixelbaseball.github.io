@@ -103,7 +103,7 @@ function playRound(r,ourG){
   milestones();
   const streak=(()=>{let n=0,c=tm.form[tm.form.length-1];for(let i=tm.form.length-1;i>=0&&tm.form[i]===c;i--)n++;return {n,c}})();
   if(streak.n===3&&streak.c==='W'&&!(G.w3r!=null&&G.w3y===G.year&&G.round-G.w3r<12)){G.w3r=G.round;G.w3y=G.year;const [s,b]=w3Story();mail('미디어',s,b,'📰')}
-  if(streak.n===5&&streak.c==='L')mail('수석코치 박정훈','분위기가 가라앉았습니다','5연패입니다. 라인업이나 선발 순서를 한번 바꿔보시는 건 어떨까요? 선수단 → 라인업에서 바꿀 수 있어요.','📋');
+  if(streak.n===5&&streak.c==='L'&&!(G.l5r!=null&&G.l5y===G.year&&G.round-G.l5r<12)){G.l5r=G.round;G.l5y=G.year;const [f,s,b,ic]=l5Story();mail(f,s,b,ic)}
   roundNews(r);checkGoals();
   if(G.round>=G.sched.length)startPost();
   save();
@@ -170,6 +170,20 @@ function w3Story(){const exp=G.hist&&G.hist.length?G.hist[G.hist.length-1].rank:
    :exp<=3&&cur>=5?[[`강팀 ${k}, 3연승으로 반등 신호`,`시즌 전 상위권 후보였지만 ${cur}위에 머물던 ${n}가 3연승으로 살아나고 있다. 본래 전력이 나오기 시작했다는 평가다.`],[`${k}, 드디어 3연승`,`부진하던 ${n}가 3연승을 달렸다. "이제부터가 진짜"라는 선수단 목소리가 나온다.`]]
    :exp<=3?[[`${k}, 강팀다운 3연승`,`우승 후보 ${n}가 3연승으로 ${cur}위를 지켰다. 투타 균형이 돋보인다는 평가다.`],[`${k} 3연승, 상위권 경쟁 불붙어`,`${n}가 3연승을 달리며 ${cur}위. 선두 다툼이 점점 뜨거워지고 있다.`]]
    :[[`${k}, 3연승으로 ${cur}위`,`${n}가 3연승을 달렸다. 중위권 싸움에서 한 발 앞서 나가는 모양새다.`],[`상승세 ${k}, 3연승`,`${n}의 분위기가 좋다. 3연승으로 ${cur}위, 가을야구 경쟁에 다시 불이 붙었다.`]];
+  return S[Math.floor(R()*S.length)]}
+// 5연패 메일: 순위·부상·기대 순위에 따라 보내는 사람과 이야기를 고른다
+function l5Story(){const tm=G.teams[0],cur=+rank(0)||8,exp=G.hist&&G.hist.length?G.hist[G.hist.length-1].rank:8,inj=tm.ids.map(i=>G.P[i]).filter(injured),tired=tm.lu.map(x=>G.P[x.id]).filter(p=>p&&!injured(p)&&(p.cond??90)<55),cap=tm.ids.map(i=>G.P[i]).filter(p=>!isP(p)).sort((a,b)=>b.age-a.age)[0],L='선수단 → 라인업에서 바꿀 수 있어요.';
+  const S=[];
+  if(inj.length>=3)S.push(['수석코치 박정훈','부상 공백이 큽니다',`5연패입니다. ${inj.slice(0,3).map(p=>p.nm).join('·')} 등 ${inj.length}명이 빠져 있어서 버티기가 쉽지 않네요. 복귀 전까지는 대체 선수로 버텨야 합니다. 이적 센터에서 임시 전력을 알아보는 것도 방법이에요.`,'🩹']);
+  if(tired.length>=2)S.push(['컨디셔닝 코치','선수들이 지쳐 있어요',`5연패 동안 ${tired.slice(0,2).map(p=>p.nm).join('·')} 선수의 체력이 많이 떨어졌어요. 한두 경기 쉬게 하면 금방 회복됩니다. ${L}`,'🔋']);
+  if(cur<=3){S.push(['수석코치 박정훈','순위는 아직 괜찮습니다',`5연패지만 아직 ${cur}위입니다. 여기서 끊으면 문제없어요. 선발 순서만 한번 점검해 보시죠.`,'📋']);
+    S.push(['미디어',`${CK()}, 5연패로 선두권 흔들`,`잘 나가던 ${CN()}가 5연패에 빠졌다. ${cur}위는 지켰지만 뒤따라오는 팀들과의 격차가 좁혀졌다.`,'📰'])}
+  else if(exp<=3){S.push(['미디어',`우승 후보 ${CK()}, 5연패 충격`,`시즌 전 상위권 후보로 꼽혔던 ${CN()}가 5연패로 ${cur}위까지 내려앉았다. 감독의 선택에 관심이 쏠린다.`,'📰'])}
+  else if(cur>=7){S.push(['구단주실','팬들이 걱정하고 있습니다',`5연패에 ${cur}위… 홈구장 분위기가 많이 가라앉았어요. 그래도 감독님을 믿습니다. 작은 변화라도 한번 시도해 보시죠.`,'🏟️'])}
+  if(cap)S.push([cap.nm,'선수들끼리 이야기해 봤습니다',`감독님, 5연패라 다들 마음이 무겁습니다. 선수들끼리 미팅을 했어요. 다음 경기부터 다시 집중하겠습니다.`,'🧢']);
+  S.push(['수석코치 박정훈','분위기가 가라앉았습니다',`5연패입니다. 라인업이나 선발 순서를 한번 바꿔보시는 건 어떨까요? ${L}`,'📋'],
+    ['타격코치','방망이가 식었습니다',`최근 5경기 동안 타선이 좀처럼 터지지 않네요. 타순을 조금 바꿔서 흐름을 바꿔 보는 것도 방법입니다. ${L}`,'🏏'],
+    ['투수코치','마운드 점검이 필요합니다',`5연패 동안 실점이 많았어요. 지친 투수가 있으면 불펜 순서를 바꿔 보시죠. ${L}`,'⚾']);
   return S[Math.floor(R()*S.length)]}
 function mailAct(m,a){
   const p=G.P[a.pid],q=a.pid2?G.P[a.pid2]:null;if(!p)return;
