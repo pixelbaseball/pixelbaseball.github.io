@@ -368,7 +368,7 @@ function seasonEnd(){
   const ggQ=bat.filter(p=>(p.s.ab||0)>=G.sched.length*2),gsc=p=>awardScore(p)+(A(p,'rng')+A(p,'fld'))*.8;
   const GGP=[['투수',pit,awardScore,1],['포수',ggQ.filter(p=>p.pos==='C'),gsc,1],['1루수',ggQ.filter(p=>p.pos==='1B'),gsc,1],['2루수',ggQ.filter(p=>p.pos==='2B'||p.pos==='IF'),gsc,1],['3루수',ggQ.filter(p=>p.pos==='3B'),gsc,1],['유격수',ggQ.filter(p=>p.pos==='SS'),gsc,1],['외야수',ggQ.filter(p=>['LF','CF','RF','OF'].includes(p.pos)),gsc,3],['지명타자',ggQ,awardScore,1]];
   const gg=[];GGP.forEach(([lb,arr,f,n])=>arr.filter(p=>!gg.some(x=>x.id===p.id)).sort((a,b)=>f(b)-f(a)).slice(0,n).forEach(p=>{gg.push({lb,id:p.id,nm:p.nm,t:p.t,ap:{...p.ap}});p.aw=p.aw||{};p.aw.gg=(p.aw.gg||0)+1;plog(p,`${G.year} 골든글러브 (${lb})`);if(p.t===0)p.mor=cl(p.mor+8,0,100)}));
-  mail('픽셀리그 사무국',`${G.year} 골든글러브 수상자`,gg.map(x=>`${x.lb} · ${x.nm} (${TEAMS[x.t].ab})`).join('\n')+(gg.some(x=>x.t===0)?`\n\n🎉 ${CK()} 수상자: ${gg.filter(x=>x.t===0).map(x=>x.nm).join(', ')}`:''),'🧤');
+  {const og=gg.filter(x=>x.t===0);news(`[골든글러브] ${G.year} 수상자 ${gg.length}명 발표${og.length?` — ${CK()} ${og.length}명`:''}`,'🧤',null,gg.map(x=>`${x.lb} · ${x.nm} (${TEAMS[x.t].ab})`).join('\n')+(og.length?`\n\n${CK()} 수상자: ${og.map(x=>x.nm).join(', ')}`:''))}
   const ours=me.ids.map(i=>G.P[i]),ob=ours.filter(p=>!isP(p)&&(p.s.ab||0)>=30),op=ours.filter(isP),best=(arr,f)=>arr.length?[...arr].sort((a,b)=>f(b)-f(a))[0]:null;
   const ld=[['타율',best(ob,p=>p.s.h/p.s.ab),p=>avg(p.s)],['홈런',best(ob,p=>p.s.hr||0),p=>(p.s.hr||0)+'개'],['타점',best(ob,p=>p.s.rbi||0),p=>(p.s.rbi||0)+'점'],['다승',best(op,p=>p.s.w||0),p=>(p.s.w||0)+'승'],['탈삼진',best(op,p=>p.s.kp||0),p=>(p.s.kp||0)+'개'],['세이브',best(op,p=>p.s.sv||0),p=>(p.s.sv||0)+'세']].filter(x=>x[1]).map(([l,p,f])=>({l,id:p.id,nm:p.nm,v:f(p)}));
   G.review={y:G.year,rank:pos,w:me.w,l:me.l,d:me.d,rs:me.rs,ra:me.ra,post:G.post?G.post.ours:null,ks:G.post?G.post.champ:null,ksRu:G.post?G.post.runner:null,
@@ -381,7 +381,7 @@ function seasonEnd(){
   const pay=me.ids.reduce((s,i)=>s+G.P[i].sal,0);fin('salary',-pay);G.lastFin={...G.fin,y:G.year};
   {const n=debtPen(G.money);G.debtPen=n?{y:G.year+1,n,m:G.money}:null;
    if(n){G.debtW=G.year*400+G.day;mail('픽셀리그 사무국',`[필독] ${G.year+1} 시즌 ${n}승 차감 징계`,`시즌 종료 시점 운영 자금이 마이너스입니다 (잔고 ${won(G.money)}).\n\n리그 재정 규정에 따라 ${G.year+1} 시즌 순위표에서 ${n}승을 차감합니다.\n· 차감 승수 = 기본 ${DEBT_P0}승 + 적자 10억마다 1승 (최대 ${DEBT_PMAX}승)\n· ${DEBT_P0} + ⌊${(-G.money/10000).toFixed(1)}억 ÷ 10억⌋ = ${DEBT_P0+Math.floor(-G.money/DEBT_STEP)}승${n<DEBT_P0+Math.floor(-G.money/DEBT_STEP)?` → 최대치 ${n}승 적용`:''}\n\n승률은 (승 − ${n}) ÷ (승 + 패)로 계산되고, 순위표의 승 옆에 빨간 −${n} 표시가 붙습니다.`,'⚖️');G.mail[0].req=1}}
-  mail('KBO… 아니, 픽셀리그 사무국',`${G.year} 시즌 시상식 결과`,`정규시즌 우승: ${TEAMS[t[0].t].nm}\n\nMVP: ${L('mvp')}\n신인왕: ${L('roy')}\n홈런왕: ${L('hr')} · ${aw.hr?aw.hr.s.hr||0:0}개\n타격왕: ${L('avg')}${aw.avg?' · '+(aw.avg.s.h/aw.avg.s.ab).toFixed(3).replace(/^0/,''):''}\n다승왕: ${L('w')} · ${aw.w?aw.w.s.w||0:0}승\n세이브왕: ${L('sv')} · ${aw.sv?aw.sv.s.sv||0:0}세이브`,'🏆');G.mail[0].rv={y:G.year,aw:G.review.aw,gg:G.review.gg};G.mail[0].keep=1;G.mail[0].sub=`${G.year} 시즌 시상식 결과 · 사진`;
+  news(`[시상식] ${G.year} MVP ${L('mvp')}`,'🏆',null,`정규시즌 우승: ${TEAMS[t[0].t].nm}\n\nMVP: ${L('mvp')}\n신인왕: ${L('roy')}\n홈런왕: ${L('hr')} · ${aw.hr?aw.hr.s.hr||0:0}개\n타격왕: ${L('avg')}${aw.avg?' · '+(aw.avg.s.h/aw.avg.s.ab).toFixed(3).replace(/^0/,''):''}\n다승왕: ${L('w')} · ${aw.w?aw.w.s.w||0:0}승\n세이브왕: ${L('sv')} · ${aw.sv?aw.sv.s.sv||0:0}세이브`);
   mail('구단주실',`${G.year} 시즌 종료 — 최종 ${pos}위`,`한 시즌 수고 많으셨습니다. 최종 순위는 ${pos}위(${me.w}승 ${me.l}패)입니다.${pos<G.teams.length?'\n\n드디어 꼴찌를 벗어났어요!':''}\n\n선수 연봉 ${won(pay)}을 지급했습니다. 남은 운영 자금은 ${won(G.money)}입니다.${G.fanEnd?`\n\n비시즌이 되면서 팬 열기가 ${Math.round(G.fanEnd.f0)} → ${Math.round(G.fanEnd.f1)}로 식었어요.${pos>=6?' 하위권 성적에 실망한 팬도 있어요.':''}`:''}\n\n이제 오프시즌입니다. 은퇴 → 재계약 → FA 시장 → 신인 드래프트 순서로 진행돼요. 위의 '다음 단계' 버튼을 누르세요.`,'📋');
   checkGoals();
   // 게임 오버: 첫 3시즌은 유예, 4번째 시즌부터 3년 연속 꼴찌면 운영권 회수
@@ -665,7 +665,7 @@ const STAD_DEM=.15; // 구장 레벨당 관중 수요 +15%
 const TICKET=[[.8,'8천원','관중↑ 팬↑'],[1.2,'1만 2천원','보통'],[1.6,'1만 6천원','관중↓ 수입↑ 팬 조금↓'],[2.2,'2만 2천원','관중↓↓ 팬↓']];
 
 // ================= 뉴스 =================
-function news(t,ic,art){G.news=G.news||[];G.nid=(G.nid||0)+1;G.news.unshift({id:G.nid,y:G.year,d:G.day,t,ic:ic||'📰',art:art||null});if(G.news.length>40)G.news.length=40}
+function news(t,ic,art,b){G.news=G.news||[];G.nid=(G.nid||0)+1;G.news.unshift({id:G.nid,y:G.year,d:G.day,t,ic:ic||'📰',art:art||null,...(b?{b}:{})});if(G.news.length>40)G.news.length=40}
 // ---- 기사: 오버롤 높은 선수(75+) 계약·트레이드는 사진 기사로
 const ART_OVR=75;
 const snapP=(p,t)=>({id:p.id,nm:p.nm,pos:p.pos,age:p.age,ovr:ovr(p),ap:{...p.ap},pit:isP(p),cat:p.pos==='C',t,num:p.num,flag:p.flag||'',fg:!!p.foreign});
