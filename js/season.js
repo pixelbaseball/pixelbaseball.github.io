@@ -292,8 +292,8 @@ function advDays(){
   }
 }
 // 일정에서 고른 경기(라운드 ti)까지 우리 경기를 빠른 시뮬로 치르며 진행. 필독 메일이 오면 멈춤
-const SKIP_DAYS=5;   // 일정 건너뛰기는 오늘부터 5일 뒤 경기까지만
-function simTo(ti){let w=0,l=0,n=0,why='';if(G.sched[ti]&&G.sched[ti].day>G.day+SKIP_DAYS)return {n:0,w:0,l:0,why:'far'};
+const SKIP_N=5;   // 일정 건너뛰기는 한 번에 최대 5경기(다음 경기 포함, v0.97.35 — 예전엔 5일 기준)
+function simTo(ti){let w=0,l=0,n=0,why='';if(G.sched[ti]&&ti-nextOur()>=SKIP_N)return {n:0,w:0,l:0,why:'far'};
   for(let k=0;k<2000;k++){
     if(G.phase!=='season'||G.over){why='season';break}
     if(G.round>ti)break;

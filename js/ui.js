@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.34</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.35</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -539,7 +539,7 @@ function tSched(){
     if(i==null){cells.push(`<div class="c off"><span class="d${dc}">${dd}</span></div>`);continue}
     const r=rs(i);let cls=r.home?' H':'',inner='',tag='div',at='';
     if(r.k){r.k==='W'?w++:r.k==='L'?l++:0;cls+=' '+r.k;inner=`${badge(r.op)}<span class="lo rs">${r.us}:${r.th}</span>`;tag='button';at=` data-cald="${i}"`;if(V.calSel===i)cls+=' on'}
-    else{left++;const sk=nx>=0&&i>=nx&&G.sched[i].day<=G.day+SKIP_DAYS;if(i===nx)cls+=' nx';if(sk){cls+=' sk';tag='button';at=` data-simto="${i}" aria-label="${fDs(G.sched[i].day)} 경기까지 빠른 진행"`}
+    else{left++;const sk=nx>=0&&i>=nx&&i-nx<SKIP_N;if(i===nx)cls+=' nx';if(sk){cls+=' sk';tag='button';at=` data-simto="${i}" aria-label="${fDs(G.sched[i].day)} 경기까지 빠른 진행"`}
       inner=`${badge(r.op)}<span class="lo ha">${r.home?'홈':'원정'}</span>${i===nx?'<span class="rib px">NEXT</span>':''}${sk?'<span class="ff">⏩</span>':''}`}
     if(day===G.day)cls+=' today';
     cells.push(`<${tag} class="c${cls}"${at}><span class="d${dc}">${dd}</span>${inner}</${tag}>`)}
@@ -550,7 +550,7 @@ function tSched(){
   <div class="calw">${[...'일월화수목금토'].map((x,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${x}</span>`).join('')}</div>
   <div class="calg">${cells.join('')}</div>${info}
   <div class="calf"><span><i></i> 홈 경기</span><span class="W">● 승</span><span class="L">● 패</span><span class="T">● 무</span><span class="muted">지난 날짜 → 결과</span></div>
-  <p class="calp">⏩ 붙은 날짜를 누르면 그 경기까지 빠르게 넘어가요 (오늘부터 ${SKIP_DAYS}일 뒤까지, 필독 메일이 오면 멈춰요)</p></section>`;
+  <p class="calp">⏩ 붙은 날짜를 누르면 그 경기까지 빠르게 넘어가요 (한 번에 ${SKIP_N}경기까지, 필독 메일이 오면 멈춰요)</p></section>`;
 }
 function histPanel(){if(!G.hist.length)return '';return `<section class="pn"><h3>구단 역사</h3><div class="scroll"><table class="tbl"><tr><th>시즌</th><th>순위</th><th>승</th><th>패</th><th>우승팀</th><th>MVP</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${h.y}</td><td>${h.rank}위</td><td>${h.w}</td><td>${h.l}</td><td>${TEAMS[h.champ].ab}</td><td>${h.mvp?esc(h.mvp.nm):'-'}</td></tr>`).join('')}</table></div></section>`}
 function tTable(){
