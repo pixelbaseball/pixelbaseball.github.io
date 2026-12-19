@@ -676,7 +676,7 @@ function tradeArt(ta,tb,aIds,bIds){const A=aIds.map(i=>G.P[i]).filter(Boolean),B
 function roundNews(r){
   const rd=G.sched[r];
   rd.ms.forEach(m=>{const a=m.res.a,h=m.res.h,w=a>h?m.a:m.h,l=a>h?m.h:m.a,diff=Math.abs(a-h);
-    if(diff>=9)news(`${TEAMS[w].ab}, ${TEAMS[l].ab}에 ${Math.max(a,h)}-${Math.min(a,h)} 대승`,'💥');
+    if(diff>=10)news(`${TEAMS[w].ab}, ${TEAMS[l].ab}에 ${Math.max(a,h)}-${Math.min(a,h)} 대승`,'💥');
     if(m.res.inn>9)news(`${TEAMS[m.a].ab}-${TEAMS[m.h].ab}, 연장 ${m.res.inn}회 혈투 끝 ${TEAMS[w].ab} 승리`,'⏱️')});
   const t=table();if(G.round>5&&G.lastTop!=null&&t[0].t!==G.lastTop)news(`순위 변동! ${TEAMS[t[0].t].nm}, 1위 탈환`,'🏆');G.lastTop=t[0].t;
   G.teams.forEach(tm=>{const f=tm.form;if(f.length>=6&&f.slice(-6).every(x=>x==='W')&&f[f.length-7]!=='W')news(`${TEAMS[tm.t].nm}, 6연승 질주`,'🔥');
