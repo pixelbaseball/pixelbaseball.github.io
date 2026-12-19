@@ -7,7 +7,9 @@ const TEAMS=[
  {nm:'남풍 여우스',ab:'여우',ic:'여',c1:'#ff7a3d',c2:'#fff3e0',str:.99,home:'남풍'},
  {nm:'백야 부엉이즈',ab:'부엉이',ic:'부',c1:'#2c3e66',c2:'#cfd8ff',str:.97,home:'백야'},
  {nm:'산맥 산양스',ab:'산양',ic:'산',c1:'#8d6e4f',c2:'#f4e2c2',str:.96,home:'산맥'},
- {nm:'화산 도마뱀즈',ab:'도마뱀',ic:'도',c1:'#d64545',c2:'#2b1d12',str:1.01,home:'화산'}
+ {nm:'화산 도마뱀즈',ab:'도마뱀',ic:'도',c1:'#d64545',c2:'#2b1d12',str:1.01,home:'화산'},
+ {nm:'꽃잎 나비즈',ab:'나비',ic:'나',c1:'#e85d9a',c2:'#fff3e0',str:.98,home:'꽃잎'},
+ {nm:'청록 거북스',ab:'거북',ic:'거',c1:'#00a3a3',c2:'#ffffff',str:1.0,home:'청록'}
 ];
 // ---- 우리 구단 이름·엠블럼 (새 게임에서 직접 정함). 기본값은 물빛 개구리즈
 const CLUB0={home:'물빛',nick:'개구리즈',ab:'개구리',ic:'개',c1:'#3fbf6b',c2:'#ffe066',sh:0};
@@ -345,10 +347,10 @@ function potTxt(p){const r=potRange(p);if(!r)return '<span class="muted">?</span
 function plog(p,t){p.log=p.log||[];p.log.unshift({y:G.year,d:G.day,t});if(p.log.length>30)p.log.pop()}
 
 // ================= 일정 =================
-// 시즌 길이: 8팀이 서로 SCYC번씩 → 팀당 7×SCYC경기 (12 → 84경기). 경기·주 단위로 쌓이는 값은 SK()(= 42 ÷ 경기 수)를 곱해 42경기 때 시즌 합계에 맞춘다
-const SCYC=12,SK=()=>42/((G&&G.sched&&G.sched.length)||42),SFR=f=>Math.round(((G&&G.sched&&G.sched.length)||42)*f);
+// 시즌 길이: 10팀이 서로 SCYC번씩 → 팀당 9×SCYC경기 (10 → 90경기, v0.97.55 전엔 8팀×12 = 84경기). 팀 수는 G.teams.length(예전 세이브는 다음 시즌까지 8팀). 경기·주 단위로 쌓이는 값은 SK()(= 42 ÷ 경기 수)를 곱해 42경기 때 시즌 합계에 맞춘다
+const SCYC=10,SK=()=>42/((G&&G.sched&&G.sched.length)||42),SFR=f=>Math.round(((G&&G.sched&&G.sched.length)||42)*f);
 function makeSchedule(){
-  const n=8,ids=[...Array(n).keys()],rounds=[];
+  const n=G.teams.length,ids=[...Array(n).keys()],rounds=[];
   for(let cyc=0;cyc<SCYC;cyc++){
     const arr=[...ids];
     for(let r=0;r<n-1;r++){

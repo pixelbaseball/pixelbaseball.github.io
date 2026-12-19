@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.54</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.55</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -206,7 +206,7 @@ function vNew2(){V.club=V.club||{...CLUB0};applyClub(V.club);
   <div style="display:flex;align-items:center;gap:12px;margin-top:12px" id="cprev">${badge(0,1)}<div><b style="font-weight:400;font-size:20px">${CN()}</b><div class="muted" style="font-size:14px">연고지 ${CH()}시 · 창단 1998년</div></div></div>
   ${clubEditor()}
   <div class="letter">"우리 ${CK()}를 맡아주신다니 고맙습니다. 3년 내리 꼴찌였지만, 이 동네 사람들은 아직 이 팀을 사랑해요. 언젠가 다시 가을야구를 보고 싶습니다." — 전 구단주</div>
-  <dl class="deal"><dt>인수 금액</dt><dd>1원 (부채 인수 조건)</dd><dt>운영 자금</dt><dd>42억 원</dd><dt>최근 성적</dt><dd>3년 연속 8위</dd><dt>홈구장</dt><dd>${CP()} (1만 2천 석)</dd><dt>목표</dt><dd>없음. 마음대로 키워보세요</dd><dt>조건</dt><dd>첫 3시즌은 유예. 그 뒤 3년 연속 꼴찌면 운영권 회수</dd></dl>
+  <dl class="deal"><dt>인수 금액</dt><dd>1원 (부채 인수 조건)</dd><dt>운영 자금</dt><dd>42억 원</dd><dt>최근 성적</dt><dd>3년 연속 10위</dd><dt>홈구장</dt><dd>${CP()} (1만 2천 석)</dd><dt>목표</dt><dd>없음. 마음대로 키워보세요</dd><dt>조건</dt><dd>첫 3시즌은 유예. 그 뒤 3년 연속 꼴찌면 운영권 회수</dd></dl>
   <h3 style="font-weight:400;font-size:16px;margin:16px 0 6px">2027 시즌 전문가 예상 순위</h3>
   <div class="prev">${pre.map((t,i)=>`<div class="${t===0?'me':''}"><span class="px" style="font-size:9px;width:20px">${i+1}</span>${badge(t)}<span>${TEAMS[t].nm}</span></div>`).join('')}</div>
   <button class="btn g" style="width:100%;margin-top:16px" data-a="n2">다음: 두 유망주 만나기</button>
@@ -1064,7 +1064,7 @@ function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
   if(sub==='trade'){const tt=V.xteam||1,pf=V.xpf||'all',tm=G.teams[tt];
     const ps=tm.ids.map(i=>G.P[i]).filter(p=>pf==='all'||(pf==='p')===isP(p)).sort((a,b)=>ovr(b)-ovr(a));
     body=`<section class="pn"><h3>트레이드<small>${tradeOpen()?(off?'오프시즌 진행 중':'마감: 30라운드'):'지금은 마감'}</small></h3>
-    <div class="seg wrap">${[1,2,3,4,5,6,7].map(t=>`<button data-xt="${t}" aria-pressed="${t===tt}">${TEAMS[t].ab}</button>`).join('')}</div>
+    <div class="seg wrap">${G.teams.slice(1).map(x=>x.t).map(t=>`<button data-xt="${t}" aria-pressed="${t===tt}">${TEAMS[t].ab}</button>`).join('')}</div>
     <div class="seg" style="margin-top:6px">${[['all','전체'],['b','타자'],['p','투수']].map(([k,l])=>`<button data-xpf="${k}" aria-pressed="${pf===k}">${l}</button>`).join('')}</div>
     <p class="muted" style="font-size:13px;margin:8px 0">선수를 누르면 정보, 오른쪽 버튼으로 바로 트레이드 협상을 시작해요.</p>
     <div class="pl">${ps.map(p=>`<div class="dp">${plRow(p,'')}${p.foreign?'<span class="nott">외국인<br>트레이드 불가</span>':`<button class="btn g" data-trade="${p.id}" ${tradeOpen()?'':'disabled'}>협상</button>`}</div>`).join('')}</div></section>`}
