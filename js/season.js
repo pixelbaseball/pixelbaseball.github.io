@@ -737,7 +737,7 @@ function aiOffer(){
 // AI끼리 트레이드: 시즌 중 트레이드 기간에 주마다 AIT_N번, 한 번에 AIT_P 확률로 시도.
 // A팀 약한 포지션(aiWeak 하위 AIT_K곳)의 선수를 B팀(그 포지션 2명 이상)에서 데려오고, A팀이 그 포지션에서 약해지지 않는 선수를 보냄. 가치 비율 pval(준 선수)÷pval(받은 선수) = 0.9~1.15.
 // 연봉: 늘어나는 쪽은 트레이드 뒤 국내 연봉 ≤ max(캡, 지금 연봉) + AIT_SAL(1억) — 이미 캡을 넘긴 팀이 많아서
-const AIT_N=2,AIT_P=.7,AIT_R=[.9,1.15],AIT_SAL=10000,AIT_K=5;
+const AIT_N=2,AIT_P=.35,AIT_R=[.9,1.15],AIT_SAL=10000,AIT_K=5;
 function aiTrade(){if(G.phase!=='season'||G.round<SFR(5/42)||G.round>=SFR(30/42))return;for(let k=0;k<AIT_N;k++)if(R()<AIT_P)aiTrade1()}
 const payOk=(t,d)=>d<=0||aiPay(t)+d<=Math.max(aiCap(t),aiPay(t))+AIT_SAL;
 function aiTrade1(){
