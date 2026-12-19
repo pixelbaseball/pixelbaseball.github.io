@@ -11,7 +11,6 @@ const SLOW=[.45,.6,.8];
 const FB_ARM={S:[-5,-8.5,-2],U:[-2,-3,-5]};   // 사이드 포심 = 투심(팔 쪽으로 휘며 가라앉음), 언더 포심 = 라이징(덜 떨어져 떠오르는 느낌, 조금 느림)
 // 결과 글자 색: 내가 타자든 투수든 같게 — 안타·출루·세이프 하늘색, 아웃 주황
 const C_SAFE='#7fe0ff',C_OUT='#ff9a7a';
-const AUTO_B='<button class="btn w pauto" data-a="autopa">타석<br>자동</button>';
 const PT={너클볼:[0,-10.5,0],포심:[-2.5,-6,0],슬라이더:[5.5,-9.5,-14],커브:[3,-16,-27],체인지업:[-4,-10.5,-16],포크:[-1,-13,-12],싱커:[-4.5,-9,-4],커터:[2.5,-7.5,-6]};
 const cellOf=(X,Y)=>{const c=Math.min(2,Math.max(0,Math.floor((X+ZXm)/(2*ZXm/3)))),r=Math.min(2,Math.max(0,Math.floor((ZTOP-Y)/((ZTOP-ZBOT)/3))));return r*3+c};
 const inZ=(X,Y)=>Math.abs(X)<=ZXm+.037&&Y<=ZTOP+.037&&Y>=ZBOT-.037;
@@ -474,7 +473,7 @@ function paintPlay(){
    if(mn){const g=PL.g,ob=PL.bat&&g.t[g.half]===0,as=!(G.opt&&G.opt.autoSub===false),nv=G.opt&&G.opt.noVib;
     const it=ob?`<button class="btn w" data-a="phit">대타</button>${g.bases.some(Boolean)?'<button class="btn w" data-a="prun">대주자</button>':''}`
       :`<button class="btn w" data-a="asub">자동교체 ${as?'ON':'OFF'}</button>${!PL.bat&&g.t[PL.ft]===0?'<button class="btn w" data-a="pchg">투수 교체</button>':''}`;
-    mn.innerHTML=on?`<button class="pmb" data-a="pmenu" aria-label="메뉴" aria-expanded="${!!PL.menu}">${PL.menu?'✕':'☰'}</button>${PL.menu?`<div class="pmp"><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${it}<hr><button class="btn w" data-a="pmute">효과음 ${G.mute?'꺼짐':'켜짐'}</button><button class="btn w" data-a="pvib">진동 ${nv?'꺼짐':'켜짐'}</button><hr><button class="btn w pmh" data-a="phome">${PL.askHome?'한 번 더 누르면 홈으로':'홈으로 가기'}</button>${PL.askHome?'<small>남은 경기는 자동으로 끝내요</small>':''}</div>`:''}`:''}}
+    mn.innerHTML=on?`<div class="pmrow"><button class="pmb" data-a="autopa" aria-label="타석 자동"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="2.5" height="12" fill="currentColor"/><path d="M6.5 2l8 6-8 6z" fill="currentColor"/></svg></button><button class="pmb" data-a="pmenu" aria-label="메뉴" aria-expanded="${!!PL.menu}">${PL.menu?'✕':'☰'}</button></div>${PL.menu?`<div class="pmp"><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${it}<hr><button class="btn w" data-a="pmute">효과음 ${G.mute?'꺼짐':'켜짐'}</button><button class="btn w" data-a="pvib">진동 ${nv?'꺼짐':'켜짐'}</button><hr><button class="btn w pmh" data-a="phome">${PL.askHome?'한 번 더 누르면 홈으로':'홈으로 가기'}</button>${PL.askHome?'<small>남은 경기는 자동으로 끝내요</small>':''}</div>`:''}`:''}}
   if(!b||PL.st==='over'||PL.st==='tut'){ctl.innerHTML='';bar.innerHTML='';return}
   if(PL.st==='sugg'&&PL.g.sugg){const sg=PL.g.sugg,np=G.P[sg.nid],cp=G.P[PL.g.cur[PL.ft].id],tm=G.teams[0],P3=penGroups(tm),role=sg.nid===tm.cl?'마무리':P3.W.includes(sg.nid)?'필승조':P3.L.includes(sg.nid)?'롱릴리프':'추격조';
     bar.innerHTML='';ctl.innerHTML=`<div class="pmod" data-a="noop"><div class="psug" data-a="noop"><b>🧢 코치 제안</b><p>${esc(cp.nm)} — ${sg.why}<br><b>${esc(np.nm)}</b>(${role} · 오버롤 ${ovr(np)} · 체력 ${Math.round(np.cond??90)})로 바꿀까요?<br><small style="color:#ffd23f">그대로 두면 더 지치거나 흔들려서 많이 맞고, 부상 위험과 사기 저하가 생길 수 있어요.</small></p><div class="ctl"><button class="btn g" data-a="sgok">교체</button><button class="btn w" data-a="sgno">그대로</button></div></div></div>`;return}
@@ -496,10 +495,10 @@ function paintPlay(){
     bar.innerHTML='';ctl.innerHTML=`<div class="pmod" data-a="pickx"><div class="psug" data-a="noop"><b>🧢 누구를 올릴까요?</b><div class="pkl">${list.join('')||'<span class="muted">나올 수 있는 투수가 없어요</span>'}</div><button class="btn w" data-a="pickx" style="width:100%;margin-top:6px">취소</button></div></div>`;return}
   if(PL.bat){bar.innerHTML='';
     const ourBat=PL.g.t[PL.g.half]===0,bs=PL.g.bases,canSt=PL.g.outs<3&&bs.some(Boolean);
-    document.getElementById('psteal').innerHTML=`<button class="btn g" data-a="steal" ${ourBat&&canSt?'':'style="visibility:hidden"'}>도루</button>${AUTO_B}`;
+    if(ourBat&&canSt)document.getElementById('psteal').innerHTML='<button class="btn g" data-a="steal">도루</button>';
     ctl.innerHTML=''}
   else{bar.innerHTML=`<div class="sg pt">${p.pt.map(x=>`<button data-pt="${esc(x.nm)}" aria-pressed="${PL.sel===x.nm}" ${PL.st!=='select'?'disabled':''}>${ptName(p,x.nm)}<small>${Math.round(x.v)}</small></button>`).join('')}</div>`;
-    ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button>`;document.getElementById('psteal').innerHTML=`<button class="btn g" data-a="steal" style="visibility:hidden">도루</button>${AUTO_B}`}
+    ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button>`}
 }
 // 공수 교대 화면(A안): 지난 이닝 종료 · 새 이닝 · 점수표 · 다음 타자 3명. 2.8초 뒤 자동 진행, 누르면 바로
 function showHalf(){const g=PL.g,el=document.getElementById('phalf');if(!el){g.halfFlag=0;nextPA();return}
