@@ -111,7 +111,12 @@ function playRound(r,ourG){
 function milestones(){
   const tm=G.teams[0];
   const M=[['hr',[1,30,40,50],'홈런'],['h',[150,200],'안타'],['w',[15,20],'승'],['sv',[30,40],'세이브'],['kp',[150,200],'탈삼진']];   // 84경기 시즌 기준
+  const CM=[['hr',[100,200,300],'홈런'],['h',[500,1000,1500,2000],'안타'],['w',[50,100,150],'승'],['sv',[100,200],'세이브'],['kp',[500,1000,1500],'탈삼진']];   // 통산(이전 시즌 car + 이번 시즌 s)
   tm.ids.forEach(id=>{const p=G.P[id],s=p.s;
+    for(const [k,arr,lab] of CM){const b4=(p.car&&p.car[k])||0,tot=b4+(s[k]||0);for(const n of arr){const key='c'+k+n;if(tot<n||p.ms[key])continue;p.ms[key]=1;if(b4>=n)continue;   // 이미 넘긴 기록(예전 시즌)은 조용히 표시만
+      plog(p,`통산 ${n}${lab} 달성`);p.mor=cl(p.mor+5,0,100);G.fans=cl(G.fans+1,0,100);
+      news(`${p.nm}, 통산 ${n}${lab} 금자탑`,'🏆');
+      mail('홍보팀',`${p.nm}, 통산 ${n}${lab} 달성!`,pick([`${p.nm}${jo(p.nm,'이','가')} 프로 통산 ${n}${lab}${jo(lab,'을','를')} 달성했습니다. 기념 행사를 준비할게요.`,`통산 ${n}${lab}! ${p.nm}${jo(p.nm,'이','가')} 리그 역사에 이름을 새겼습니다. 기념 유니폼을 구단 역사관에 걸어 둘게요.`,`${p.nm}의 통산 ${n}번째 ${lab}${jo(lab,'이','가')} 나왔습니다. 관중석에서 축하 현수막이 올라왔어요.`]),'🏆')}}
     for(const [k,arr,lab] of M){const v=s[k]||0;for(const n of arr){const key=G.year+k+n;if(v>=n&&!p.ms[key]){p.ms[key]=1;
       if(n===1){if(!(p.car.hr>0)){plog(p,'프로 첫 홈런!');mail('홍보팀',...pick([[`${p.nm}, 프로 데뷔 첫 홈런!`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 프로 첫 홈런을 쏘아 올렸습니다. 기념구는 구단 역사관에 보관할게요.`],[`${p.nm}의 첫 홈런 공, 찾았습니다`,`${p.nm}(${p.age}세)의 프로 첫 홈런! 공을 잡은 팬이 기꺼이 돌려주셨어요. 사인 배트로 답례했습니다.`],[`손맛 본 ${p.nm}, 생애 첫 아치`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 드디어 첫 홈런을 쳤습니다. 더그아웃에서는 물세례 축하가 이어졌어요.`]]),'🎉');p.mor=cl(p.mor+6,0,100);G.fans+=.5}}
       else{plog(p,`시즌 ${n}${lab} 달성`);mail('홍보팀',`${p.nm}, 시즌 ${n}${lab} 달성`,pick([`${p.nm}${jo(p.nm,'이','가')} ${G.year} 시즌 ${n}${lab}을 기록했습니다.`,`${p.nm}${jo(p.nm,'이','가')} 시즌 ${n}${lab} 고지를 밟았습니다. 관중석에서 기립 박수가 터졌어요.`,`${n}${lab}! ${p.nm}의 ${G.year} 시즌이 뜨겁습니다. 기념 영상을 구단 채널에 올릴게요.`])+(n===arr[arr.length-1]?' 구단 역사에 남을 시즌이에요!':''),'🏅');p.mor=cl(p.mor+4,0,100);G.fans=cl(G.fans+.6,0,100)}}}}
