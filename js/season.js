@@ -805,7 +805,7 @@ function useTrait(p){shopInit();if(!p||p.t!==0||G.inv.trait<1)return;const old=p
   const r=R(),n=r<.1?0:r<.5?1:r<.8?2:3,nt=[];
   while(nt.length<n)nt.push(pickTrait(p,nt));
   p.tr=nt;knuckleSync(p);G.inv.trait--;traitStat(p);
-  const f=a=>a.length?a.join(', '):'없음';V.trFx={pid:p.id,all:1,old:f(old),n:(V.trFx&&V.trFx.pid===p.id?V.trFx.n||0:0)+1};if(nt.some(isLegTr))toast(`🌈 전설 특성 ${nt.filter(isLegTr).join(', ')} 획득!!`);if(nt.some(isRareTr))toast(`✨ 희귀 특성 ${nt.filter(isRareTr).join(', ')} 획득!`);plog(p,`특성 리롤: ${f(old)} → ${f(nt)}`);save()}
+  const f=a=>a.length?a.join(', '):'없음';V.trFx={pid:p.id,all:1,old:f(old),n:(V.trFx&&V.trFx.pid===p.id?V.trFx.n||0:0)+1};if(nt.some(isLegTr))toast(`🌈 전설 특성 ${nt.filter(isLegTr).join(', ')} 획득!!`);if(nt.some(isRareTr))toast(`✨ 희귀 특성 ${nt.filter(isRareTr).join(', ')} 획득!`);save()}
 
 // ================= 이적 센터: 외국인 선수 제한 & 외국인 스카우팅 =================
 const ROS_MIN=26,ROS_MAX=32,AVAIL_MIN=22,FLIM=3,FS_DAYS=7;

@@ -14,7 +14,7 @@ function render(){
   if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
   const f={fired:vFired,title:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
   const ks={};app.querySelectorAll('[data-keep]').forEach(e=>ks[e.dataset.keep]=e.scrollTop);   // 안쪽 스크롤 목록은 다시 그려도 위치 유지
-  app.innerHTML=f()+adModal()+modalHtml()+offModal()+trModal()+revModal()+retModal()+toastHtml();
+  app.innerHTML=f()+adModal()+modalHtml()+offModal()+trModal()+trAskModal()+revModal()+retModal()+toastHtml();
   app.querySelectorAll('[data-keep]').forEach(e=>{if(ks[e.dataset.keep])e.scrollTop=ks[e.dataset.keep]});
   if(V.v==='title')startTitle();
   if(V.v==='new1')drawPick();
@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.45</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.46</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -526,7 +526,7 @@ function tPlayer(){
    ${G.inv.zone<1&&G.inv.pot<1&&!G.inv.trait?'<p class="muted" style="font-size:13px;margin:8px 0 0">아이템이 없어요. 상점에서 살 수 있어요.</p>':''}</section>
   ${isP(p)?zone(p.pz,'주무기 코스','포수 시점 · 핫일수록 이 코스로 자주, 날카롭게 던져요'):zone(p.z,'핫/콜드 존','포수 시점 · 핫존 공은 더 잘 치고, 콜드존 공엔 약해요')}
   <section class="pn"><h3>기록</h3><div class="scroll">${stat}</div></section>
-  ${p.t===0&&p.log&&p.log.length?`<section class="pn"><h3>선수 이야기</h3><div class="story">${p.log.map(l=>`<div><small>${l.y} · ${fDs(l.d)}</small><span>${esc(l.t)}</span></div>`).join('')}</div></section>`:''}`;
+  ${p.t===0&&p.log&&p.log.some(l=>!/리롤/.test(l.t))?`<section class="pn"><h3>선수 이야기</h3><div class="story">${p.log.filter(l=>!/리롤/.test(l.t)).map(l=>`<div><small>${l.y} · ${fDs(l.d)}</small><span>${esc(l.t)}</span></div>`).join('')}</div></section>`:''}`;
 }
 function tSched(){
   if(G.phase==='off')return `<section class="pn"><h3>${G.year} 정규시즌 종료</h3><p class="muted" style="margin:0">다음 시즌 일정은 개막 때 공개돼요.</p></section>`+histPanel();
@@ -827,9 +827,12 @@ app.addEventListener('click',e=>{
   if(d.trd!=null){const p=G.P[V.pid];V.trCard=p&&p.tr[+d.trd];const y=scrollY;render();scrollTo(0,y);return}
   if(d.trc!=null){const i=+d.trc,pid=V.trPick;V.trPick=null;if(i>-9)useTrait(G.P[pid],i);render();return}
   if(d.rad){adStart(d.rad,d.rad==='gem'?null:G.P[V.pid]);return}
+  if(d.use==='trait'&&G.P[V.pid]&&G.P[V.pid].tr.some(isLegTr)&&(G.inv.trait||0)>0){V.trAsk={rr:!!d.rr};const y=scrollY;render();scrollTo(0,y);return}
   if(d.use==='trait'){useTrait(G.P[V.pid]);const y=scrollY;render();if(d.rr)scrollTo(0,y);else{const el=document.getElementById('trsec');if(el)el.scrollIntoView({block:'center'})}return}
   if(d.use){if(d.use==='zone'){V.zonePick=V.pid;const y=scrollY;render();if(d.rr)scrollTo(0,y);else{const el=document.getElementById('zpick');if(el)el.scrollIntoView({block:'center'})}return}else if(d.use==='pot')usePot(G.P[V.pid]);else if(d.use==='grow')useGrow(G.P[V.pid]);else if(d.use==='draft')useDraft();render();return}
   const a=d.a;
+  if(a==='trno'){V.trAsk=null;const y=scrollY;render();scrollTo(0,y);return}
+  if(a==='tryes'){V.trAsk=null;useTrait(G.P[V.pid]);const y=scrollY;render();scrollTo(0,y);return}
   if(a==='trclose'){V.trCard=null;const y=scrollY;render();scrollTo(0,y);return}
   if(a==='noop')return;
   if(a==='relno'){V.relAsk=null;render();return}
@@ -1232,6 +1235,12 @@ function adModal(){return V.ad?`<div class="modal"><div class="mbox" style="text
 const TR_CARD={lg:'LEGEND',gd:'RARE',sv:'NORMAL',bz:'BAD'};
 function trModal(){const t=V.trCard;if(!t||V.tab!=='player'||!TRAITS[t]){V.trCard=null;return ''}const k=trTier(t),lab=TR_CARD[k];
   return `<div class="modal tcm" data-a="trclose"><div class="tcd ${k}"><div class="tci"><div class="tct"><i>${lab}</i></div><div class="tr ${k} tcchip">${TR_ICON[k]} ${t}</div><div class="tcds">${TRAITS[t][1]}</div></div></div><div class="tcx">아무 곳이나 누르면 닫혀요</div></div>`}
+// 전설 특성이 있는 선수 특성 리롤 확인
+function trAskModal(){const p=V.trAsk&&G&&G.P[V.pid];if(!p||V.tab!=='player'){V.trAsk=null;return ''}const lg=p.tr.filter(isLegTr);
+  return `<div class="modal" data-a="trno"><div class="mbox" data-a="noop"><h3 style="margin:0 0 10px">정말 리롤하시겠습니까?</h3>
+  <div class="tr lg tcchip" style="margin:0 0 12px;padding:10px;font-size:18px">${TR_ICON.lg} ${lg.join(', ')}</div>
+  <p style="margin:0 0 12px;font-size:14px">${esc(p.nm)}의 전설 특성이 사라질 수 있어요. 특성은 전부 새로 뽑혀요.</p>
+  <div style="display:flex;gap:8px"><button class="btn w" style="flex:1" data-a="trno">취소</button><button class="btn" style="flex:1;background:#e5483e;color:#fff" data-a="tryes">리롤하기</button></div></div></div>`}
 function offModal(){if(!V.offAsk||!G||G.phase!=='off'){V.offAsk=0;return ''}const s=G.off.step;
   const left=s===2?(G.off.exp||[]).filter(e=>e.res!=='재계약'&&G.P[e.id]&&G.P[e.id].t===0&&G.P[e.id].yrs<=0).length:0;
   const msg=s===2?(left?`재계약하지 않은 선수 <b>${left}명</b>은 FA로 팀을 떠나요.`:'계약 만료 선수 정리가 끝났어요.'):s===3?'FA 시장이 닫혀요. 남은 FA 선수는 다른 구단으로 가요.':'드래프트를 마치고 다음 단계로 가요.';
