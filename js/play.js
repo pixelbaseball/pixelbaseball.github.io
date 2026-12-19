@@ -11,6 +11,7 @@ const SLOW=[.45,.6,.8];
 const FB_ARM={S:[-5,-8.5,-2],U:[-2,-3,-5]};   // 사이드 포심 = 투심(팔 쪽으로 휘며 가라앉음), 언더 포심 = 라이징(덜 떨어져 떠오르는 느낌, 조금 느림)
 // 결과 글자 색: 내가 타자든 투수든 같게 — 안타·출루·세이프 하늘색, 아웃 주황
 const C_SAFE='#7fe0ff',C_OUT='#ff9a7a';
+const AUTO_B='<button class="btn w pauto" data-a="autopa">타석<br>자동</button>';
 const PT={너클볼:[0,-10.5,0],포심:[-2.5,-6,0],슬라이더:[5.5,-9.5,-14],커브:[3,-16,-27],체인지업:[-4,-10.5,-16],포크:[-1,-13,-12],싱커:[-4.5,-9,-4],커터:[2.5,-7.5,-6]};
 const cellOf=(X,Y)=>{const c=Math.min(2,Math.max(0,Math.floor((X+ZXm)/(2*ZXm/3)))),r=Math.min(2,Math.max(0,Math.floor((ZTOP-Y)/((ZTOP-ZBOT)/3))));return r*3+c};
 const inZ=(X,Y)=>Math.abs(X)<=ZXm+.037&&Y<=ZTOP+.037&&Y>=ZBOT-.037;
@@ -495,10 +496,10 @@ function paintPlay(){
     bar.innerHTML='';ctl.innerHTML=`<div class="psug"><b>🧢 누구를 올릴까요?</b><div class="pkl">${list.join('')||'<span class="muted">나올 수 있는 투수가 없어요</span>'}</div><button class="btn w" data-a="pickx" style="width:100%;margin-top:6px">취소</button></div>`;return}
   if(PL.bat){bar.innerHTML='';
     const ourBat=PL.g.t[PL.g.half]===0,bs=PL.g.bases,canSt=PL.g.outs<3&&bs.some(Boolean);
-    if(ourBat&&canSt)document.getElementById('psteal').innerHTML='<button class="btn g" data-a="steal">도루</button>';
-    ctl.innerHTML=`<div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button></div>`}
+    document.getElementById('psteal').innerHTML=`<button class="btn g" data-a="steal" ${ourBat&&canSt?'':'style="visibility:hidden"'}>도루</button>${AUTO_B}`;
+    ctl.innerHTML=''}
   else{bar.innerHTML=`<div class="sg pt">${p.pt.map(x=>`<button data-pt="${esc(x.nm)}" aria-pressed="${PL.sel===x.nm}" ${PL.st!=='select'?'disabled':''}>${ptName(p,x.nm)}<small>${Math.round(x.v)}</small></button>`).join('')}</div>`;
-    ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button><div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button></div>`}
+    ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button>`;document.getElementById('psteal').innerHTML=`<button class="btn g" data-a="steal" style="visibility:hidden">도루</button>${AUTO_B}`}
 }
 // 공수 교대 화면(A안): 지난 이닝 종료 · 새 이닝 · 점수표 · 다음 타자 3명. 2.8초 뒤 자동 진행, 누르면 바로
 function showHalf(){const g=PL.g,el=document.getElementById('phalf');if(!el){g.halfFlag=0;nextPA();return}
