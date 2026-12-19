@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.65</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.66</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1149,7 +1149,7 @@ function mvpPhoto(p,T,key){if(mvpC[key])return mvpC[key];const W=120,H=84,c=docu
   return mvpC[key]=c.toDataURL()}
 function awardStage(R,AWN){const ent=Object.entries(R.aw);if(!ent.length)return '';
   const mv=R.aw.mvp,mp=mv&&awP(mv),T=mv?TEAMS[mv.t]:null;
-  const hero=mp?`<div class="mvp${mv.t===0?' mine':''}" ${G.P[mv.id]?`data-p="${mv.id}"`:''}><img src="${mvpPhoto(mp,T,'m'+R.y+mp.id)}" alt="${esc(mp.nm)} MVP 수상 사진"><div class="mvpt"><span class="mvpl">${R.y} MVP</span><b>${esc(mp.nm)}</b><small>${badge(mv.t)} ${TEAMS[mv.t].nm} · ${PNAME[mp.pos]}</small><small>${mv.st||awStat(G.P[mv.id])}</small></div></div>`:'';
+  const hero=mp?`<div class="mvp${mv.t===0?' mine':''}" ${G.P[mv.id]?`data-p="${mv.id}"`:''}><img src="${mvpPhoto(mp,T,'m'+R.y+mp.id)}" alt="${esc(mp.nm)} MVP 수상 사진"><div class="mvpt"><span class="mvpl">${R.y} MVP</span><b>${esc(mp.nm)}</b><small>${badge(mv.t)} ${TEAMS[mv.t].nm}${mp.pos?' · '+PNAME[mp.pos]:''}</small><small>${mv.st||awStat(G.P[mv.id])}</small></div></div>`:'';
   const rest=ent.filter(([k])=>k!=='mvp').map(([k,x])=>{const p=awP(x);return `<button class="awc${x.t===0?' mine':''}" ${G.P[x.id]?`data-p="${x.id}"`:''}><span class="awr">${AWN[k]}</span>${p?`<img class="av" src="${suitUrl(p,x.t,'cup')}" alt="">`:''}<b>${esc(x.nm)}</b><small>${badge(x.t)} ${TEAMS[x.t].ab}</small>${x.st||G.P[x.id]?`<small class="aws">${x.st||awStat(G.P[x.id])}</small>`:''}</button>`}).join('');
   return `<section class="pn awstage"><h3>🏆 ${R.y} 픽셀리그 시상식</h3>${hero}<div class="awg">${rest}</div></section>`}
 // 골든글러브: 야구장에 포지션별 수상자를 선발 라인업처럼 세운다 (외야 3명은 좌·중·우, 지명타자는 오른쪽 아래)
@@ -1157,7 +1157,10 @@ function awardStage(R,AWN){const ent=Object.entries(R.aw);if(!ent.length)return 
 const GG_XY={CF:[180,50],LF:[62,142],RF:[298,142],SS:[118,234],'2B':[242,234],'3B':[58,326],SP:[180,326],'1B':[302,326],C:[180,418],DH:[302,418]};
 const ggpos=k=>{const q=GG_XY[k]||GG_XY.DH;return `left:${(q[0]/360*100).toFixed(2)}%;top:${(q[1]/470*100).toFixed(2)}%`};
 // 시상 기록의 선수가 은퇴·FA 미계약으로 지워져도 저장해 둔 외형(ap)으로 사진을 그림(v0.97.65)
-const awP=x=>G.P[x.id]||(x.ap?{id:x.id,ap:x.ap,pos:x.pos,nm:x.nm}:null);
+// v0.97.66: 외형을 저장하기 전 예전 기록은 우리 레전드면 저장된 진짜 얼굴, 아니면 선수 번호로 정해지는 얼굴(makeAp과 같은 범위, 볼 때마다 같음)
+const apSeed=id=>{let v=(id*2654435761)>>>0;const r=()=>(v=(v*1664525+1013904223)>>>0)/4294967296,rr=(a,b)=>a+Math.floor(r()*(b-a+1)),pk=a=>a[Math.floor(r()*a.length)];
+  return {sk:pk([0,1,2,4]),hc:pk([0,0,0,1,1,5,6]),hs:pk([0,1,2,3,4,5,6,0,1,3,7]),ey:rr(0,6),mo:rr(0,6),fc:pk([0,0,0,1,2,3,4]),ac:0,bd:0,gl:false}};
+const awP=x=>{if(G.P[x.id])return G.P[x.id];const L=x.t===0&&(G.legends||[]).find(l=>l.id===x.id);return {id:x.id,ap:x.ap||(L&&L.ap)||apSeed(x.id),pos:x.pos||(L&&L.pos),nm:x.nm}};
 const suitC={},suitUrl=(p,t,tro)=>{const k=p.id+':'+t+':'+tro;return suitC[k]||(suitC[k]=suitAv(p,TEAMS[t],tro).toDataURL())};
 const GG_POS={'투수':'SP','포수':'C','1루수':'1B','2루수':'2B','3루수':'3B','유격수':'SS','지명타자':'DH'};
 function ggStage(R){if(!R.gg||!R.gg.length)return '';let of=0;const OFP=['LF','CF','RF'];
