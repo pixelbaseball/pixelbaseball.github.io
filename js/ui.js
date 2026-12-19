@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.36</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.37</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -485,12 +485,15 @@ function swapSel(a,b){
   if(out(a))set(b,ia);else if(out(b))set(a,ib);else{set(a,ib);set(b,ia)}
   return true;
 }
+// 리롤 줄(v0.97.37): 특성·존 칸 안에서 바로 다시 누르고 결과를 그 자리에서 봄
+function rrRow(k,res,lab){const n=G.inv[k]||0,pick=k==='zone'&&V.zonePick===V.pid;
+  return `<div class="rrw">${res?`<p class="rrres">${res}</p>`:''}${pick?`<p class="rrres">🎯 바꿀 칸을 누르세요 · 남은 ${n}개 <u data-zc="-1" style="cursor:pointer">그만</u></p>`:n?`<button class="btn w rrb" data-use="${k}" data-rr="1">${lab} <small>남은 ${n}개</small></button>`:`<button class="btn w rrb" data-tab="shop">${lab} · 상점에서 구매</button>`}</div>`}
 function tPlayer(){
   const p=G.P[V.pid];if(!p)return `<button class="btn w" data-tab="squad">← 뒤로</button><section class="pn">선수 정보가 없어요.</section>`;
   const kn=known(p);
   const grp=(title,keys)=>`<div><h4>${title}</h4><dl>${Object.entries(keys).map(([k,l])=>{const v=attrView(p,k,p.a[k]);const c=kn?p.ch[k]:0;return `<dt>${l}</dt><dd style="background:${v.v==null?'#9a9aa8':acol(v.v)}">${v.txt}</dd><span class="ch ${c>0?'up':c<0?'dn':''}">${c>0?'▲':c<0?'▼':''}</span>`}).join('')}</dl></div>`;
   const zoneShow=true;
-  const zone=(z,lab,note)=>`<section class="pn"${V.zonePick===p.id?' id="zpick"':''}><h3>${lab}</h3>${V.zonePick===p.id?'<p class="chip" style="white-space:normal;margin:0 0 8px">🎯 바꾸고 싶은 칸을 누르세요 · 그 칸 + 무작위 한 칸이 바뀌어요 <u data-zc="-1" style="cursor:pointer">취소</u></p>':''}${zoneShow?`<div class="zm">${z.map((v,i)=>`<div style="background:${ZC[v+2]}${V.zoneFx&&V.zoneFx.pid===p.id&&V.zoneFx.cells.includes(i)?';outline:3px solid #ffd23f;outline-offset:-3px;animation:zfx .8s 3':''}${V.zonePick===p.id?';cursor:pointer;box-shadow:inset 0 0 0 2px #0b0820':''}" title="${ZN[i]}"${V.zonePick===p.id?` data-zc="${i}"`:''}>${ZL[v+2]}</div>`).join('')}</div><div class="zleg">${note}</div>`:`<p class="muted" style="margin:0;font-size:14px">스카우팅 정보가 부족해요 (지식 ${p.kn}%). 50% 이상이면 공개돼요.</p>`}</section>`;
+  const zone=(z,lab,note)=>`<section class="pn"${V.zonePick===p.id?' id="zpick"':''}><h3>${lab}</h3>${V.zonePick===p.id?'<p class="chip" style="white-space:normal;margin:0 0 8px">🎯 바꾸고 싶은 칸을 누르세요 · 그 칸 + 무작위 한 칸이 바뀌어요 <u data-zc="-1" style="cursor:pointer">취소</u></p>':''}${zoneShow?`<div class="zm">${z.map((v,i)=>`<div style="background:${ZC[v+2]}${V.zoneFx&&V.zoneFx.pid===p.id&&V.zoneFx.cells.includes(i)?';outline:3px solid #ffd23f;outline-offset:-3px;animation:zfx .8s 3':''}${V.zonePick===p.id?';cursor:pointer;box-shadow:inset 0 0 0 2px #0b0820':''}" title="${ZN[i]}"${V.zonePick===p.id?` data-zc="${i}"`:''}>${ZL[v+2]}</div>`).join('')}</div><div class="zleg">${note}</div>${p.t===0?rrRow('zone',V.zoneFx&&V.zoneFx.pid===p.id&&V.zoneFx.txt?V.zoneFx.txt.join('<br>'):'',V.zonePick===p.id?'칸을 누를 때마다 1개씩 써요':'🎲 존 리롤'):''}`:`<p class="muted" style="margin:0;font-size:14px">스카우팅 정보가 부족해요 (지식 ${p.kn}%). 50% 이상이면 공개돼요.</p>`}</section>`;
   const s=p.s,c=p.car||{};
   const bRow=(lab,s)=>`<tr><td>${lab}</td><td>${s.gp||0}</td><td>${avg(s)}</td><td>${s.h||0}</td><td>${s.hr||0}</td><td>${s.rbi||0}</td><td>${s.bb||0}</td><td>${s.k||0}</td><td>${s.sb||0}</td><td>${s.gdp||0}</td></tr>`;
   const pRow=(lab,s)=>`<tr><td>${lab}</td><td>${s.g||0}</td><td>${s.w||0}</td><td>${s.l||0}</td><td>${s.sv||0}</td><td>${ip(s.outs||0)}</td><td>${era(s)}</td><td>${s.kp||0}</td></tr>`;
@@ -513,7 +516,7 @@ function tPlayer(){
   <section class="pn"><h3>능력치<small>0~120${kn?' · ▲▼ 이번 주 변화':' · 범위는 스카우트 추정치'}</small></h3><div class="attr">${isP(p)?grp('투구',PA)+`<div><h4>구종</h4><dl>${p.pt.map(x=>{const v=attrView(p,'pt'+x.nm,x.v);return `<dt>${ptName(p,x.nm)}</dt><dd style="background:${v.v==null?'#9a9aa8':acol(v.v)}">${v.txt}</dd><span></span>`}).join('')}</dl></div>`
    :grp('타격',{con:BA.con,pow:BA.pow,eye:BA.eye})+grp('주루',{spd:BA.spd,stl:BA.stl,br:BA.br})+grp('수비',{rng:BA.rng,fld:BA.fld,arm:BA.arm})}${grp('정신',MA)}${grp('신체',FA)}</div></section>
   <details class="pn help"><summary>능력치가 경기에서 하는 일</summary><div class="hl">${isP(p)?`<p><b>구속</b> 삼진↑, 안타 허용 조금↓, 공 속도 · <b>구위</b> 안타 허용↓, 장타↓, 삼진↑, 공이 휘는 정도 · <b>제구</b> 볼넷↓, 실투(한가운데 몰림)↓ → 피홈런↓ · <b>스태미나</b> 지치기 전까지 던질 수 있는 공 개수 · <b>구종 능력치</b> 그 구종의 위력·휘는 정도</p>`:`<p><b>컨택</b> 안타 확률↑, 직접 플레이 커서 크기↑ · <b>파워</b> 홈런·2루타↑, 타구 속도↑ · <b>선구안</b> 볼넷↑, 삼진↓</p><p><b>스피드</b> 내야 안타·한 베이스 더·3루타↑ · <b>도루</b> 도루 시도·성공↑ · <b>주루 센스</b> 추가 진루 판단↑</p><p><b>수비 범위</b> 팀 전체가 안타를 아웃으로 만드는 확률↑ · <b>포구</b> 실책↓, 공 잡고 던지기까지 시간↓ · <b>송구</b> 송구 속도↑ → 내야 안타·추가 진루 저지, 포수는 도루 저지</p>`}<p><b>침착함</b> 7회 이후 접전에서 성적↑ · <b>근성</b> 지쳤을 때 성적 하락↓ · <b>노력</b> 성장 속도↑ · <b>리더십</b> 팀 분위기</p></div></details>
-  <section class="pn" id="trsec"><h3>특성</h3>${V.trPick===p.id?'<p class="chip" style="white-space:normal;margin:0 0 8px">🃏 바꿀 특성을 누르세요 <u data-trc="-9" style="cursor:pointer">취소</u></p>':''}${kn?`<div class="trs">${p.tr.map((t,i)=>`<div class="tr ${trTier(t)}"${V.trPick===p.id?` data-trc="${i}" style="cursor:pointer;outline:2px dashed #3b2a1a"`:V.trFx&&V.trFx.pid===p.id?' style="outline:3px solid #ffd23f;animation:zfx .8s 3"':''}>${TR_ICON[trTier(t)]} ${t}<small>${TRAITS[t][1]}</small></div>`).join('')}${!p.tr.length?'<p class="muted" style="margin:0;font-size:14px">특성이 없어요</p>':''}</div>`:'<p class="muted" style="margin:0;font-size:14px">스카우팅 지식 35% 이상이면 공개돼요.</p>'}</section>
+  <section class="pn" id="trsec"><h3>특성</h3>${V.trPick===p.id?'<p class="chip" style="white-space:normal;margin:0 0 8px">🃏 바꿀 특성을 누르세요 <u data-trc="-9" style="cursor:pointer">취소</u></p>':''}${kn?`<div class="trs">${p.tr.map((t,i)=>`<div class="tr ${trTier(t)}"${V.trPick===p.id?` data-trc="${i}" style="cursor:pointer;outline:2px dashed #3b2a1a"`:V.trFx&&V.trFx.pid===p.id?' style="outline:3px solid #ffd23f;animation:zfx .8s 3"':''}>${TR_ICON[trTier(t)]} ${t}<small>${TRAITS[t][1]}</small></div>`).join('')}${!p.tr.length?'<p class="muted" style="margin:0;font-size:14px">특성이 없어요</p>':''}</div>`:'<p class="muted" style="margin:0;font-size:14px">스카우팅 지식 35% 이상이면 공개돼요.</p>'}${p.t===0?rrRow('trait',V.trFx&&V.trFx.pid===p.id&&V.trFx.old!=null?`${V.trFx.n}번째 · 이전: ${esc(V.trFx.old)}`:'','🃏 특성 다시 뽑기'):''}</section>
   <section class="pn"><h3>아이템<small data-tab="shop" style="cursor:pointer;text-decoration:underline">💎 ${G.gem} · 상점</small></h3><div class="itg">
    ${p.t===0?`<button class="btn w" data-use="zone" ${G.inv.zone<1?'disabled':''}><i>🎲</i><b>${isP(p)?'주무기 코스':'핫/콜드 존'} 리롤</b><small>고른 칸+랜덤 칸 · ${G.inv.zone}개</small></button>`:''}
    ${p.t===0?`<button class="btn w" data-use="trait" ${G.inv.trait<1?'disabled':''}><i>🃏</i><b>특성 리롤</b><small>${G.inv.trait}개</small></button>`:''}
@@ -781,7 +784,7 @@ app.addEventListener('click',e=>{
   if(d.prnd!=null){syncPros();const x=V.pros[+d.prnd];x.ap=makeAp(false);render();return}
   if(d.rtp!=null){V.retPop=d.rtp==='x'?null:+d.rtp;render();const b=document.querySelector('.rvin');if(b)b.scrollTop=0;return}
   if(d.rvp){const R=G.review;R.pop=R.pop>=3?0:R.pop+1;save();render();const b=document.querySelector('.rvin');if(b)b.scrollTop=0;if(!R.pop)scrollTo(0,0);return}
-  if(d.csub){V.csub=d.csub;V.tab='club';V.v='hub';render();scrollTo(0,0);return}
+  if(d.csub){const same=V.tab==='club'&&V.v==='hub';V.csub=d.csub;V.tab='club';V.v='hub';const y=scrollY;render();scrollTo(0,same?y:0);return}   // 구단 안 작은 탭은 위치 유지
   if(d.mf){V.mailUn=!V.mailUn;V.mailN=3;render();return}
   if(d.mmore){V.mailN=(V.mailN||3)+10;render();return}
   if(d.mnav){if(d.mnav!=='null')openMail(d.mnav);return}
@@ -811,7 +814,7 @@ app.addEventListener('click',e=>{
   if(d.shi){V.shopOpen=V.shopOpen===d.shi?null:d.shi;render();return}
   if(d.cash!=null){buyCash(+d.cash);render();return}
   if(d.gem!=null&&d.gem!==''){buyGem(+d.gem);render();return}
-  if(d.zc!=null){const i=+d.zc;const pid=V.zonePick;V.zonePick=null;if(i>=0)useZone(G.P[pid],i);render();return}
+  if(d.zc!=null){const i=+d.zc;const pid=V.zonePick;V.zonePick=null;if(i>=0){useZone(G.P[pid],i);if(G.inv.zone>0)V.zonePick=pid}const y=scrollY;render();scrollTo(0,y);return}   // 남은 리롤이 있으면 고르기 모드 유지 → 연속으로 칸만 누름
   if(d.scout){V.xMsg=scSend(+d.scout);toast(V.xMsg);render();return}
   if(d.colv){const [r,l]=d.colv.split(':');V.hireMsg=coachLevel(r,+l);toast(V.hireMsg);render();return}
   if(d.scc){const [k,v]=d.scc.split(':');scInit();G.sc2.crit[k]=['minOvr','ageMax','maxSal'].includes(k)?+v:v;render();return}
@@ -825,8 +828,8 @@ app.addEventListener('click',e=>{
   if(d.rel){V.relAsk=+d.rel;render();return}
   if(d.trc!=null){const i=+d.trc,pid=V.trPick;V.trPick=null;if(i>-9)useTrait(G.P[pid],i);render();return}
   if(d.rad){adStart(d.rad,d.rad==='gem'?null:G.P[V.pid]);return}
-  if(d.use==='trait'){useTrait(G.P[V.pid]);render();const el=document.getElementById('trsec');if(el)el.scrollIntoView({block:'center'});return}
-  if(d.use){if(d.use==='zone'){V.zonePick=V.pid;V.zoneFx=null;render();const el=document.getElementById('zpick');if(el)el.scrollIntoView({block:'center'});return}else if(d.use==='pot')usePot(G.P[V.pid]);else if(d.use==='grow')useGrow(G.P[V.pid]);else if(d.use==='draft')useDraft();render();return}
+  if(d.use==='trait'){useTrait(G.P[V.pid]);const y=scrollY;render();if(d.rr)scrollTo(0,y);else{const el=document.getElementById('trsec');if(el)el.scrollIntoView({block:'center'})}return}
+  if(d.use){if(d.use==='zone'){V.zonePick=V.pid;const y=scrollY;render();if(d.rr)scrollTo(0,y);else{const el=document.getElementById('zpick');if(el)el.scrollIntoView({block:'center'})}return}else if(d.use==='pot')usePot(G.P[V.pid]);else if(d.use==='grow')useGrow(G.P[V.pid]);else if(d.use==='draft')useDraft();render();return}
   const a=d.a;
   if(a==='noop')return;
   if(a==='relno'){V.relAsk=null;render();return}

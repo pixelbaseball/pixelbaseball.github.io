@@ -796,8 +796,7 @@ function useGrow(p){shopInit();if(!p||p.t!==0||G.inv.grow<1)return;if((p.boost||
 function buyItem(k){shopInit();const it=SHOP_IT[k];if(!it)return;if(G.gem<it.gem){toast('다이아가 부족해요');return}G.gem-=it.gem;G.inv[k]++;toast(`${it.ic} ${it.nm} 구매! (보유 ${G.inv[k]}개)`);save()}
 function useZone(p,ci){shopInit();if(!p||p.t!==0||G.inv.zone<1||!(ci>=0&&ci<9))return;const arr=isP(p)?p.pz:p.z;if(!arr)return;
   const roll=i=>{const o=arr[i],nv=pick([-2,-1,0,1,2].filter(v=>v!==o));arr[i]=nv;return {i,o,nv}};
-  const r2=pick([0,1,2,3,4,5,6,7,8].filter(i=>i!==ci));const A1=roll(ci),A2=roll(r2);G.inv.zone--;V.zoneFx={pid:p.id,cells:[ci,r2]};
-  toast(`🎯 ${ZN[ci]}: ${ZL[A1.o+2]} → ${ZL[A1.nv+2]}`);toast(`🎲 ${ZN[r2]}: ${ZL[A2.o+2]} → ${ZL[A2.nv+2]}`);save()}
+  const r2=pick([0,1,2,3,4,5,6,7,8].filter(i=>i!==ci));const A1=roll(ci),A2=roll(r2);G.inv.zone--;V.zoneFx={pid:p.id,cells:[ci,r2],txt:[`🎯 ${ZN[ci]}: ${ZL[A1.o+2]} → ${ZL[A1.nv+2]}`,`🎲 ${ZN[r2]}: ${ZL[A2.o+2]} → ${ZL[A2.nv+2]}`]};save()}   // 결과는 존 칸 아래 줄에(v0.97.37, 토스트 대신)
 function usePot(p){shopInit();if(!p||p.potRev||G.inv.pot<1)return;G.inv.pot--;p.potRev=1;toast(`🔍 ${p.nm}의 잠재력: ${p.pot}`);save()}
 function canDraftReroll(){return (G.prospects||[]).length>0&&G.prospects.every(id=>G.P[id]&&G.P[id].t===-1)}
 function useDraft(){shopInit();if(G.inv.draft<1||!canDraftReroll())return;G.inv.draft--;makeProspects();toast('🔄 드래프트 후보 10명이 새로 뽑혔어요');save()}
@@ -806,7 +805,7 @@ function useTrait(p){shopInit();if(!p||p.t!==0||G.inv.trait<1)return;const old=p
   const r=R(),n=r<.1?0:r<.5?1:r<.8?2:3,nt=[];
   while(nt.length<n)nt.push(pickTrait(p,nt));
   p.tr=nt;knuckleSync(p);G.inv.trait--;traitStat(p);
-  V.trFx={pid:p.id,all:1};const f=a=>a.length?a.join(', '):'없음';toast(`🃏 ${f(old)} → ${f(nt)}`);if(nt.some(isLegTr))toast(`🌈 전설 특성 ${nt.filter(isLegTr).join(', ')} 획득!!`);if(nt.some(isRareTr))toast(`✨ 희귀 특성 ${nt.filter(isRareTr).join(', ')} 획득!`);plog(p,`특성 리롤: ${f(old)} → ${f(nt)}`);save()}
+  const f=a=>a.length?a.join(', '):'없음';V.trFx={pid:p.id,all:1,old:f(old),n:(V.trFx&&V.trFx.pid===p.id?V.trFx.n||0:0)+1};if(nt.some(isLegTr))toast(`🌈 전설 특성 ${nt.filter(isLegTr).join(', ')} 획득!!`);if(nt.some(isRareTr))toast(`✨ 희귀 특성 ${nt.filter(isRareTr).join(', ')} 획득!`);plog(p,`특성 리롤: ${f(old)} → ${f(nt)}`);save()}
 
 // ================= 이적 센터: 외국인 선수 제한 & 외국인 스카우팅 =================
 const ROS_MIN=26,ROS_MAX=32,AVAIL_MIN=22,FLIM=3,FS_DAYS=7;
