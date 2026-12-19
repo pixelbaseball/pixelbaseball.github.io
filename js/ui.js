@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.30</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.31</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -528,18 +528,29 @@ function tPlayer(){
 }
 function tSched(){
   if(G.phase==='off')return `<section class="pn"><h3>${G.year} 정규시즌 종료</h3><p class="muted" style="margin:0">다음 시즌 일정은 개막 때 공개돼요.</p></section>`+histPanel();
-  const nx=nextOur();
-  // 달별로 묶어 접고, 다음 경기가 있는 달만 펼친다
-  const mon=i=>dOf(G.sched[i].day).getMonth()+1,curM=mon(nx>=0?nx:G.sched.length-1),groups={};
-  const row=i=>{const rd=G.sched[i],m=ourM(i),home=m.h===0,op=home?m.a:m.h;
-    let res='<span class="muted" style="font-size:13px">18:30</span>';
-    if(m.res){const us=home?m.res.h:m.res.a,th=home?m.res.a:m.res.h,k=us>th?'W':us<th?'L':'T';res=`<span class="res ${k}">${{W:'승',L:'패',T:'무'}[k]} ${us}:${th}</span>`}
-    const go=!m.res&&i>=nx&&nx>=0&&rd.day<=G.day+SKIP_DAYS?`<button class="btn w simto" data-simto="${i}" title="이 경기까지 자동 진행">⏩</button>`:'<span></span>';
-    return `<div class="${i===nx?'nx':''}"><span>${fDs(rd.day)}</span>${badge(op)}<span>${home?'vs':'@'} ${TEAMS[op].ab}</span>${res}${go}</div>`};
-  G.sched.forEach((_,i)=>(groups[mon(i)]=groups[mon(i)]||[]).push(i));
-  const wl=ix=>{let w=0,l=0,d=0;for(const i of ix){const m=ourM(i);if(!m.res)continue;const home=m.h===0,us=home?m.res.h:m.res.a,th=home?m.res.a:m.res.h;us>th?w++:us<th?l++:d++}return {w,l,d,left:ix.filter(i=>!ourM(i).res).length}};
-  return `<section class="pn"><h3>${G.year} 정규시즌<small>팀당 ${G.sched.length}경기</small></h3>${Object.entries(groups).map(([mo,ix])=>{const r=wl(ix);
-    return `<details class="scm"${+mo===curM?' open':''}><summary><b>${mo}월</b><span class="muted">${[r.w+r.l+r.d?`${r.w}승 ${r.l}패${r.d?' '+r.d+'무':''}`:'',r.left?`남은 ${r.left}경기`:'끝'].filter(Boolean).join(' · ')}</span></summary><div class="sc">${ix.map(row).join('')}</div></details>`}).join('')}<p class="muted" style="font-size:12px;margin:8px 0 0">⏩를 누르면 그 경기까지 빠른 시뮬로 넘어가요. 오늘부터 ${SKIP_DAYS}일 뒤 경기까지만 넘길 수 있고, 필독 메일이 오면 멈춰요.</p></section>`;
+  // 벽걸이 달력(v0.97.31): 한 달씩, 끝난 경기는 승·패 도장, 홈 경기는 칸 아래 구단색 줄, 5일 안 경기는 ⏩(누르면 simTo)
+  const nx=nextOur(),T=TEAMS[0],mon=i=>dOf(G.sched[i].day).getMonth()+1,mos=[...new Set(G.sched.map((_,i)=>mon(i)))];
+  if(!mos.includes(V.calMo))V.calMo=mon(nx>=0?nx:G.sched.length-1);
+  const mo=V.calMo,mi=mos.indexOf(mo),byDay={};G.sched.forEach((rd,i)=>byDay[rd.day]=i);
+  const s0=G.sched.find((_,i)=>mon(i)===mo).day,d0=s0-(dOf(s0).getDate()-1),y=dOf(s0).getFullYear(),nD=new Date(y,mo,0).getDate(),pad=dOf(d0).getDay();
+  const rs=i=>{const m=ourM(i),home=m.h===0,op=home?m.a:m.h;if(!m.res)return {home,op};const us=home?m.res.h:m.res.a,th=home?m.res.a:m.res.h;return {home,op,us,th,k:us>th?'W':us<th?'L':'T',inn:m.res.inn}};
+  let w=0,l=0,left=0;const cells=Array(pad).fill('<div class="c e"></div>');
+  for(let dd=1;dd<=nD;dd++){const day=d0+dd-1,i=byDay[day],wd=(pad+dd-1)%7,dc=wd===0?' su':wd===6?' sa':'';
+    if(i==null){cells.push(`<div class="c off"><span class="d${dc}">${dd}</span></div>`);continue}
+    const r=rs(i);let cls=r.home?' H':'',inner='',tag='div',at='';
+    if(r.k){r.k==='W'?w++:r.k==='L'?l++:0;cls+=' '+r.k;inner=`<span class="stamp">${{W:'승',L:'패',T:'무'}[r.k]}</span>${badge(r.op)}<span class="lo">${r.us}:${r.th}</span>`;tag='button';at=` data-cald="${i}"`;if(V.calSel===i)cls+=' on'}
+    else{left++;const sk=nx>=0&&i>=nx&&G.sched[i].day<=G.day+SKIP_DAYS;if(i===nx)cls+=' nx';if(sk){cls+=' sk';tag='button';at=` data-simto="${i}" aria-label="${fDs(G.sched[i].day)} 경기까지 빠른 진행"`}
+      inner=`${badge(r.op)}<span class="lo ha">${r.home?'홈':'원정'}</span>${i===nx?'<span class="rib px">NEXT</span>':''}${sk?'<span class="ff">⏩</span>':''}`}
+    if(day===G.day)cls+=' today';
+    cells.push(`<${tag} class="c${cls}"${at}><span class="d${dc}">${dd}</span>${inner}</${tag}>`)}
+  const sel=V.calSel!=null&&G.sched[V.calSel]&&mon(V.calSel)===mo?rs(V.calSel):null;
+  const info=sel&&sel.k?`<p class="cdi">${fDs(G.sched[V.calSel].day)} · ${badge(sel.op)} ${sel.home?'vs':'@'} ${esc(TEAMS[sel.op].nm||TEAMS[sel.op].ab)} · <b class="${sel.k}">${{W:'승',L:'패',T:'무'}[sel.k]} ${sel.us}:${sel.th}</b>${sel.inn&&sel.inn!==9?` · ${sel.inn}회`:''}</p>`:'';
+  return `<section class="pn cal" style="--c1:${T.c1};--c2:${T.c2}"><div class="rings">${'<i></i>'.repeat(6)}</div>
+  <div class="calh"><button class="btn w" data-calm="-1"${mi>0?'':' disabled'} aria-label="이전 달">◀</button>${badge(0)}<div class="mt"><b class="px">${mo}<small>월</small></b><span>${w+l?`${w}승 ${l}패`:''}${w+l&&left?' · ':''}${left?`남은 ${left}경기`:w+l?'':'경기 끝'}</span></div><button class="btn w" data-calm="1"${mi<mos.length-1?'':' disabled'} aria-label="다음 달">▶</button></div>
+  <div class="calw">${[...'일월화수목금토'].map((x,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${x}</span>`).join('')}</div>
+  <div class="calg">${cells.join('')}</div>${info}
+  <div class="calf"><span><i></i> 홈 경기</span><span class="W">● 승</span><span class="L">● 패</span><span class="muted">지난 날짜 → 결과</span></div>
+  <p class="calp">⏩ 붙은 날짜를 누르면 그 경기까지 빠르게 넘어가요 (오늘부터 ${SKIP_DAYS}일 뒤까지, 필독 메일이 오면 멈춰요)</p></section>`;
 }
 function histPanel(){if(!G.hist.length)return '';return `<section class="pn"><h3>구단 역사</h3><div class="scroll"><table class="tbl"><tr><th>시즌</th><th>순위</th><th>승</th><th>패</th><th>우승팀</th><th>MVP</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${h.y}</td><td>${h.rank}위</td><td>${h.w}</td><td>${h.l}</td><td>${TEAMS[h.champ].ab}</td><td>${h.mvp?esc(h.mvp.nm):'-'}</td></tr>`).join('')}</table></div></section>`}
 function tTable(){
@@ -739,7 +750,7 @@ function vPost(){
 
 // ================= 입력 =================
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-cmp],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-fsl],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
+  const t=e.target.closest('[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-calm],[data-cald],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-cmp],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-fsl],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
   const d=t.dataset;
   if(d.bg){bgSet(d.bg);render();return}
   if(d.hofon!=null){if(!hofToggle(d.hofon))toast(`명예의 전당에는 ${HOF_MAX}명까지 등록할 수 있어요. 먼저 한 명을 내려 주세요`);V.hofL=hofLocal();render();return}
@@ -757,6 +768,8 @@ app.addEventListener('click',e=>{
   if(d.a&&PL&&V.v==='play'){playAct(d.a,d);return}
   if(d.tab){if(d.ldk!=null){V.stP=d.ldk==='1';V.stK=null;V.stD=null}V.tab=d.tab;V.v='hub';V.sel=null;V.from=null;render();scrollTo(0,0);return}
   if(d.team!==undefined&&d.team!==''){V.tab='team';V.team=+d.team;V.v='hub';render();scrollTo(0,0);return}
+  if(d.calm!=null){const mos=[...new Set(G.sched.map(r=>dOf(r.day).getMonth()+1))],k=mos.indexOf(V.calMo)+ +d.calm;if(mos[k])V.calMo=mos[k];V.calSel=null;render();return}
+  if(d.cald!=null){V.calSel=V.calSel===+d.cald?null:+d.cald;render();return}
   if(d.simto!=null){const r=simTo(+d.simto);V.v='hub';
     if(r.why==='mail'){const rq=pendReq();toast(`📝 필독 메일이 와서 멈췄어요 (${r.n}경기 ${r.w}승 ${r.l}패)`);if(rq){V.mailSeq=[rq.id];V.tab='mail';V.mail=rq.id;rq.rd=true;save()}}
     else toast(r.n?`⏩ ${r.n}경기 진행 · ${r.w}승 ${r.l}패${r.n-r.w-r.l?' '+(r.n-r.w-r.l)+'무':''}`:'진행할 경기가 없어요');
