@@ -417,7 +417,7 @@ function offNext(){purgeOld();debtWarn();
   const o=G.off;
   if(o.step===0){o.step=1;for(const i of o.ret||[]){const q=G.P[i];if(q&&q.t===0&&q.rnWant)retireNum(q)}if((o.ret||[]).some(i=>G.P[i]&&G.P[i].t===0))V.retPop=0}   // 은퇴 단계에 들어서면 우리 선수 은퇴식 팝업을 바로 연다
   else if(o.step===1){
-    for(const id of o.ret){const p=G.P[id];if(!p)continue;const tm=G.teams[p.t];hofCheck(p);
+    for(const id of o.ret){const p=G.P[id];if(!p)continue;const tm=G.teams[p.t];
       if(p.t===0){G.legends.push({id:p.id,nm:p.nm,num:p.num,pos:p.pos,cy:clubYrs(p)-1,y:G.year,ap:p.ap,car:sumCar(p)})}
       if(tm){tm.ids=tm.ids.filter(i=>i!==id)}delete G.P[id]}
     // 계약 만료
@@ -762,15 +762,7 @@ function calcChem(){
   const v=cl(Math.round(45+Object.values(parts).reduce((a,b)=>a+b,0)),0,100);
   G.chem=v;G.chemParts=parts;return v;
 }
-// ================= 명예의 전당 =================
-function hofCheck(p){
-  const c=sumCar(p),aw=p.aw||{},seasons=(p.prevSeasons||0)+(p.hist||[]).length+1;
-  const why=[];if((c.hr||0)>=90)why.push(`통산 ${c.hr}홈런`);if((c.h||0)>=800)why.push(`통산 ${c.h}안타`);if((c.w||0)>=70)why.push(`통산 ${c.w}승`);if((c.sv||0)>=100)why.push(`통산 ${c.sv}세이브`);if((aw.mvp||0)>=2)why.push(`MVP ${aw.mvp}회`);
-  if(!why.length||seasons<8)return;
-  G.hof=G.hof||[];G.hof.push({nm:p.nm,t:p.t,pos:p.pos,ap:p.ap,y:G.year,why,c,seasons,ours:p.t===0});
-  news(`${p.nm}, 명예의 전당 헌액 (${why.join(' · ')})`,'🏛️');
-  if(p.t===0)mail('픽셀리그 사무국',`${p.nm}, 명예의 전당 헌액`,`${CK()}의 ${p.nm}이(가) 은퇴와 함께 픽셀리그 명예의 전당에 올랐습니다.\n\n${why.join('\n')}`,'🏛️');
-}
+// 인게임 명예의 전당 헌액(hofCheck·G.hof)은 v0.97.69에서 없앰 — 처음 화면 명예의 전당(영구결번 레전드)만 남김
 
 // ===== 상점 (유료 재화: 다이아) — 지금은 테스트 모드라 실제 결제 없이 지급 =====
 const SHOP_IT={
