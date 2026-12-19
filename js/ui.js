@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.31</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.32</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -528,7 +528,7 @@ function tPlayer(){
 }
 function tSched(){
   if(G.phase==='off')return `<section class="pn"><h3>${G.year} 정규시즌 종료</h3><p class="muted" style="margin:0">다음 시즌 일정은 개막 때 공개돼요.</p></section>`+histPanel();
-  // 벽걸이 달력(v0.97.31): 한 달씩, 끝난 경기는 승·패 도장, 홈 경기는 칸 아래 구단색 줄, 5일 안 경기는 ⏩(누르면 simTo)
+  // 벽걸이 달력(v0.97.31): 한 달씩, 끝난 경기는 아래에 점수(승 초록·패 빨강·무 회색), 홈 경기는 칸 아래 구단색 줄, 5일 안 경기는 ⏩(누르면 simTo)
   const nx=nextOur(),T=TEAMS[0],mon=i=>dOf(G.sched[i].day).getMonth()+1,mos=[...new Set(G.sched.map((_,i)=>mon(i)))];
   if(!mos.includes(V.calMo))V.calMo=mon(nx>=0?nx:G.sched.length-1);
   const mo=V.calMo,mi=mos.indexOf(mo),byDay={};G.sched.forEach((rd,i)=>byDay[rd.day]=i);
@@ -538,7 +538,7 @@ function tSched(){
   for(let dd=1;dd<=nD;dd++){const day=d0+dd-1,i=byDay[day],wd=(pad+dd-1)%7,dc=wd===0?' su':wd===6?' sa':'';
     if(i==null){cells.push(`<div class="c off"><span class="d${dc}">${dd}</span></div>`);continue}
     const r=rs(i);let cls=r.home?' H':'',inner='',tag='div',at='';
-    if(r.k){r.k==='W'?w++:r.k==='L'?l++:0;cls+=' '+r.k;inner=`<span class="stamp">${{W:'승',L:'패',T:'무'}[r.k]}</span>${badge(r.op)}<span class="lo">${r.us}:${r.th}</span>`;tag='button';at=` data-cald="${i}"`;if(V.calSel===i)cls+=' on'}
+    if(r.k){r.k==='W'?w++:r.k==='L'?l++:0;cls+=' '+r.k;inner=`${badge(r.op)}<span class="lo rs">${r.us}:${r.th}</span>`;tag='button';at=` data-cald="${i}"`;if(V.calSel===i)cls+=' on'}
     else{left++;const sk=nx>=0&&i>=nx&&G.sched[i].day<=G.day+SKIP_DAYS;if(i===nx)cls+=' nx';if(sk){cls+=' sk';tag='button';at=` data-simto="${i}" aria-label="${fDs(G.sched[i].day)} 경기까지 빠른 진행"`}
       inner=`${badge(r.op)}<span class="lo ha">${r.home?'홈':'원정'}</span>${i===nx?'<span class="rib px">NEXT</span>':''}${sk?'<span class="ff">⏩</span>':''}`}
     if(day===G.day)cls+=' today';
@@ -549,7 +549,7 @@ function tSched(){
   <div class="calh"><button class="btn w" data-calm="-1"${mi>0?'':' disabled'} aria-label="이전 달">◀</button>${badge(0)}<div class="mt"><b class="px">${mo}<small>월</small></b><span>${w+l?`${w}승 ${l}패`:''}${w+l&&left?' · ':''}${left?`남은 ${left}경기`:w+l?'':'경기 끝'}</span></div><button class="btn w" data-calm="1"${mi<mos.length-1?'':' disabled'} aria-label="다음 달">▶</button></div>
   <div class="calw">${[...'일월화수목금토'].map((x,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${x}</span>`).join('')}</div>
   <div class="calg">${cells.join('')}</div>${info}
-  <div class="calf"><span><i></i> 홈 경기</span><span class="W">● 승</span><span class="L">● 패</span><span class="muted">지난 날짜 → 결과</span></div>
+  <div class="calf"><span><i></i> 홈 경기</span><span class="W">● 승</span><span class="L">● 패</span><span class="T">● 무</span><span class="muted">지난 날짜 → 결과</span></div>
   <p class="calp">⏩ 붙은 날짜를 누르면 그 경기까지 빠르게 넘어가요 (오늘부터 ${SKIP_DAYS}일 뒤까지, 필독 메일이 오면 멈춰요)</p></section>`;
 }
 function histPanel(){if(!G.hist.length)return '';return `<section class="pn"><h3>구단 역사</h3><div class="scroll"><table class="tbl"><tr><th>시즌</th><th>순위</th><th>승</th><th>패</th><th>우승팀</th><th>MVP</th></tr>${G.hist.slice().reverse().map(h=>`<tr><td>${h.y}</td><td>${h.rank}위</td><td>${h.w}</td><td>${h.l}</td><td>${TEAMS[h.champ].ab}</td><td>${h.mvp?esc(h.mvp.nm):'-'}</td></tr>`).join('')}</table></div></section>`}
