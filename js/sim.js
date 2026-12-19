@@ -136,6 +136,8 @@ function pickZone(p){
 }
 // 타격 밸런스: 인플레이 타구 안타 확률 = h0 + hk×(컨택−투수 구위) …, 안타 중 홈런 비율 = hr0 + hrk×(파워−10) …
 const BAL={h0:.282,hk:.0065,hs:.0025,hr0:.160,hrk:.024,hrMin:.003};
+// 큰 점수 차 완화: 공격 팀이 d점 이상 앞서면 그 팀 타자의 컨택·선구 −con, 파워 −pow (능력치 0~24 기준)
+const BLOW={d:9,con:5,pow:3};
 // 구종 고르기: 수치가 높을수록 자주 (가중치 (수치/50)², 포심 ×1.3 — 직접 플레이 aiPitch와 같은 기준)
 function ptPick(pt){const w=pt.map(x=>Math.pow(x.v/50,2)*(x.nm==='포심'?1.3:1));let r=R()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pt.length;i++){r-=w[i];if(r<=0)return pt[i]}return pt[pt.length-1]}
 function autoPA(g){
@@ -151,11 +153,11 @@ function autoPA(g){
   const pitch=p.pt?(p.pt.some(x=>x.nm==='너클볼')?(R()<.75?p.pt.find(x=>x.nm==='너클볼'):p.pt.find(x=>x.nm!=='너클볼')||p.pt[0]):ptPick(p.pt)):{nm:'포심',v:50};
   const kn=pitch.nm==='너클볼';
   const mb=((b.mor??60)-60)*.0006,mp=((p.mor??60)-60)*.0005;
-  const pf=pFat(p);
-  let pK=.2+((A(p,'velo')+A(p,'stf')+pitch.v/5)/3-pf-(A(b,'eye')+A(b,'con'))/2)*.012-zl*.03-tired+mp;
+  const pf=pFat(p),bl=g.sc[bt]-g.sc[ft]>=BLOW.d,bc=bl?BLOW.con:0,bp=bl?BLOW.pow:0;
+  let pK=.2+((A(p,'velo')+A(p,'stf')+pitch.v/5)/3-pf-(A(b,'eye')+A(b,'con'))/2+bc)*.012-zl*.03-tired+mp;
   if(has(p,'탈삼진 머신'))pK+=.05;if(has(p,'마구'))pK+=.06;
-  let pBB=.085+(A(b,'eye')-A(p,'ctl')+pf)*.007+tired*.5;if(has(p,'제구 난조')&&R()<.3)pBB+=.07;
-  let pH=BAL.h0+(A(b,'con')-(A(p,'stf')*.8+A(p,'velo')*.2+pitch.v/5)/2+pf)*BAL.hk+(A(b,'spd')-10)*BAL.hs+zl*.04+tired+mb;
+  let pBB=.085+(A(b,'eye')-bc-A(p,'ctl')+pf)*.007+tired*.5;if(has(p,'제구 난조')&&R()<.3)pBB+=.07;
+  let pH=BAL.h0+(A(b,'con')-bc-(A(p,'stf')*.8+A(p,'velo')*.2+pitch.v/5)/2+pf)*BAL.hk+(A(b,'spd')-10)*BAL.hs+zl*.04+tired+mb;
   if(risp&&has(b,'클러치 히터'))pH+=.04;if(risp&&has(b,'해결사'))pH+=.08;if(late&&has(b,'새가슴'))pH-=.04;if(risp&&has(p,'위기관리'))pH-=.035;
   if(has(b,'슬로 스타터')&&G.round<SFR(10/42))pH-=.02;
   pH-=(D.rng-10)*.006;pH+=((b.cond??90)-80)*.0007;
@@ -172,7 +174,7 @@ function autoPA(g){
   if(r<.009)type='HBP';else if(r<.009+pBB)type='BB';else if(r<.009+pBB+pK)type='K';
   else if(R()<pH){
     const stuff=A(p,'stf')-pf;
-    const hr=cl(BAL.hr0+(A(b,'pow')-10)*BAL.hrk-(stuff-10)*.012+(10-A(p,'ctl')+pf)*.004+zl*.025-(has(p,'땅볼 유도')?.035:0)+(has(b,'당겨치기')?.03:0)+(has(b,'홈런왕 기질')?.06:0)-(has(p,'마구')?.03:0),BAL.hrMin,.45),tri=cl(.014+(A(b,'spd')-10)*.003,0,.06),dbl=cl(.2+(A(b,'pow')-10)*.006-(stuff-10)*.004+(has(b,'당겨치기')?.03:0),.1,.35);
+    const hr=cl(BAL.hr0+(A(b,'pow')-bp-10)*BAL.hrk-(stuff-10)*.012+(10-A(p,'ctl')+pf)*.004+zl*.025-(has(p,'땅볼 유도')?.035:0)+(has(b,'당겨치기')?.03:0)+(has(b,'홈런왕 기질')?.06:0)-(has(p,'마구')?.03:0),BAL.hrMin,.45),tri=cl(.014+(A(b,'spd')-10)*.003,0,.06),dbl=cl(.2+(A(b,'pow')-10)*.006-(stuff-10)*.004+(has(b,'당겨치기')?.03:0),.1,.35);
     crs=pickCourse(b);const cm=COURSE[crs],sp=A(b,'spd')-10;
     const dbl2=cl((dbl+sp*.004)*cm.d*.93,.06,.4),tri2=cl((tri)*cm.t,0,.12);
     let hr2=hr*(has(b,'황금 배트')?1.35:1)-(has(p,'황금 글러브')?.03:0)-(kn?.04:0);hr2=cl(hr2,.005,.6);const tri3=tri2*(has(b,'황금 부츠')?2:1),dbl3=dbl2*(kn?.75:1);
