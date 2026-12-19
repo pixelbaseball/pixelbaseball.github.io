@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.66</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.67</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1157,10 +1157,10 @@ function awardStage(R,AWN){const ent=Object.entries(R.aw);if(!ent.length)return 
 const GG_XY={CF:[180,50],LF:[62,142],RF:[298,142],SS:[118,234],'2B':[242,234],'3B':[58,326],SP:[180,326],'1B':[302,326],C:[180,418],DH:[302,418]};
 const ggpos=k=>{const q=GG_XY[k]||GG_XY.DH;return `left:${(q[0]/360*100).toFixed(2)}%;top:${(q[1]/470*100).toFixed(2)}%`};
 // 시상 기록의 선수가 은퇴·FA 미계약으로 지워져도 저장해 둔 외형(ap)으로 사진을 그림(v0.97.65)
-// v0.97.66: 외형을 저장하기 전 예전 기록은 우리 레전드면 저장된 진짜 얼굴, 아니면 선수 번호로 정해지는 얼굴(makeAp과 같은 범위, 볼 때마다 같음)
-const apSeed=id=>{let v=(id*2654435761)>>>0;const r=()=>(v=(v*1664525+1013904223)>>>0)/4294967296,rr=(a,b)=>a+Math.floor(r()*(b-a+1)),pk=a=>a[Math.floor(r()*a.length)];
-  return {sk:pk([0,1,2,4]),hc:pk([0,0,0,1,1,5,6]),hs:pk([0,1,2,3,4,5,6,0,1,3,7]),ey:rr(0,6),mo:rr(0,6),fc:pk([0,0,0,1,2,3,4]),ac:0,bd:0,gl:false}};
-const awP=x=>{if(G.P[x.id])return G.P[x.id];const L=x.t===0&&(G.legends||[]).find(l=>l.id===x.id);return {id:x.id,ap:x.ap||(L&&L.ap)||apSeed(x.id),pos:x.pos||(L&&L.pos),nm:x.nm}};
+// v0.97.66~67: 외형을 저장하기 전 예전 기록은 우리 레전드면 저장된 진짜 얼굴, 아니면 선수 번호로 정해지는 얼굴(makeAp과 같은 범위, 이름이 FOR에 있으면 외국인 범위, 볼 때마다 같음)
+const apSeed=(id,fg)=>{let v=(id*2654435761)>>>0;const r=()=>(v=(v*1664525+1013904223)>>>0)/4294967296,rr=(a,b)=>a+Math.floor(r()*(b-a+1)),pk=a=>a[Math.floor(r()*a.length)];
+  return {sk:fg?rr(0,5):pk([0,1,2,4]),hc:fg?pk([0,1,2,3,4,6,7]):pk([0,0,0,1,1,5,6]),hs:pk([0,1,2,3,4,5,6,0,1,3,7]),ey:rr(0,6),mo:rr(0,6),fc:pk([0,0,0,1,2,3,4]),ac:0,bd:0,gl:false}};
+const awP=x=>{if(G.P[x.id])return G.P[x.id];const L=x.t===0&&(G.legends||[]).find(l=>l.id===x.id);return {id:x.id,ap:x.ap||(L&&L.ap)||apSeed(x.id,FOR.includes(x.nm)),pos:x.pos||(L&&L.pos),nm:x.nm}};
 const suitC={},suitUrl=(p,t,tro)=>{const k=p.id+':'+t+':'+tro;return suitC[k]||(suitC[k]=suitAv(p,TEAMS[t],tro).toDataURL())};
 const GG_POS={'투수':'SP','포수':'C','1루수':'1B','2루수':'2B','3루수':'3B','유격수':'SS','지명타자':'DH'};
 function ggStage(R){if(!R.gg||!R.gg.length)return '';let of=0;const OFP=['LF','CF','RF'];
