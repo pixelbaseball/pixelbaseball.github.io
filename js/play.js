@@ -495,8 +495,8 @@ function paintPlay(){
     bar.innerHTML='';ctl.innerHTML=`<div class="psug"><b>🧢 누구를 올릴까요?</b><div class="pkl">${list.join('')||'<span class="muted">나올 수 있는 투수가 없어요</span>'}</div><button class="btn w" data-a="pickx" style="width:100%;margin-top:6px">취소</button></div>`;return}
   if(PL.bat){bar.innerHTML='';
     const ourBat=PL.g.t[PL.g.half]===0,bs=PL.g.bases,canSt=PL.g.outs<3&&bs.some(Boolean);
-    if(ourBat&&canSt)document.getElementById('psteal').innerHTML='<button class="btn g" data-a="steal">🏃 도루</button>';
-    ctl.innerHTML=`${(G.hintN||0)<=3?'<p class="phint">누른 채 끌어서 조준 → 공이 올 때 <b>손을 떼면</b> 스윙</p>':''}<div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button></div>`}
+    if(ourBat&&canSt)document.getElementById('psteal').innerHTML='<button class="btn g" data-a="steal">도루</button>';
+    ctl.innerHTML=`<div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button></div>`}
   else{bar.innerHTML=`<div class="sg pt">${p.pt.map(x=>`<button data-pt="${esc(x.nm)}" aria-pressed="${PL.sel===x.nm}" ${PL.st!=='select'?'disabled':''}>${ptName(p,x.nm)}<small>${Math.round(x.v)}</small></button>`).join('')}</div>`;
     ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button><div class="ctl ctl4"><button class="btn w" data-a="autopa">타석 자동</button></div>`}
 }
