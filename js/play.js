@@ -176,6 +176,8 @@ function ctrl(g){
 // 상대 타자가 자동 타석에서 공을 맞히면, 실제 결과에 맞는 타구를 만들어 필드 화면으로 보여준다
 const REPLAY_T=['1B','2B','3B','HR','GO','FO','LO','PO','E'];
 // 공수는 그 타석 기준으로 잠깐 되돌린다(3아웃으로 공수가 바뀐 뒤라도 그 타석의 수비 팀으로 그리려고)
+// 홈런 배너(직접 투구·타석 자동 리플레이 공통). 시즌 홈런 수 = 지난 경기까지(p.s) + 이번 경기 기록(g.bx, 이 홈런 포함)
+function hrBanner(b,bb){vib([80,50,160]);const x=PL.g.bx&&PL.g.bx[b.id];PL.banner={k:'hr',nm:b.nm,n:(b.s.hr||0)+(x?x.hr||0:0),mine:b.t===0,t:performance.now(),ev:bb&&bb.ev,la:bb&&bb.la,d:bb&&bb.d}}
 function startReplay(lp){const g=PL.g,b=G.P[lp.bid];if(!b)return false;const want=lp.type==='E'?'GO':lp.type;
   const sb=g.bases,so=g.outs,sbb=PL.b,sh=g.half;g.bases=lp.bs0;g.outs=lp.outs0;g.half=lp.half;PL.b=b;PL.ft=1-lp.half;if(!PL.p||PL.p.t===g.t[lp.half])PL.p=G.P[g.cur[PL.ft].id];let o=null,fl=null;
   const laR={GO:[-14,9],LO:[11,25],FO:[27,48],PO:[52,70],HR:[24,34]}[want]||[2,30],cs=lp.crs&&COURSE[lp.crs]?COURSE[lp.crs].s:null;
@@ -184,7 +186,7 @@ function startReplay(lp){const g=PL.g,b=G.P[lp.bid];if(!b)return false;const wan
   if(!o){g.bases=sb;g.outs=so;g.half=sh;PL.b=sbb;return false}
   const now=performance.now();PL.noInf=lp.PP&&lp.PP.d?lp.PP:1;PL.hit={fl,start:now+60,o,q:.6,type:want};setupFieldView(now+120,fl,want,o);PL.noInf=0;
   PL.plan=null;g.bases=sb;g.outs=so;g.half=sh;
-  PL.st='replay';PL.until=PL.fv.t0+PL.fv.dur*1000;PL.msg='';PL.sub='';paintPlay();return true}
+  PL.st='replay';PL.until=PL.fv.t0+PL.fv.dur*1000;PL.msg='';PL.sub='';if(want==='HR'){hrBanner(b,{ev:o.ev,la:o.la,d:Math.round(fl.land?fl.land.d:Math.hypot(fl.pts[fl.pts.length-1][0],fl.pts[fl.pts.length-1][2]))});PL.until+=1200}paintPlay();return true}
 function nextPA(first){
   const g=PL.g;let auto=0;
   let rep=null;
@@ -322,7 +324,7 @@ function pitchDone(kind,extra){
     PL.st='paend';PL.until=performance.now()+1500;
     const gained=PL.g.sc.map((v,i)=>v-sc0[i]);
     {const j=gained[0]>0?0:gained[1]>0?1:-1;if(j>=0&&sc0[j]<sc0[1-j]&&PL.g.sc[j]>=PL.g.sc[1-j]){sfx.roar();PL.shake=Math.max(PL.shake||0,10);vib([60,40,60,40,120])}}   // 역전·동점
-    if(end.type==='HR'){vib([80,50,160]);PL.banner={k:'hr',nm:PL.b.nm,n:PL.b.s.hr||0,mine:PL.b.t===0,t:performance.now(),ev:PL.fb.bb&&PL.fb.bb.ev,la:PL.fb.bb&&PL.fb.bb.la,d:PL.fb.bb&&PL.fb.bb.d};PL.until+=1200}
+    if(end.type==='HR'){hrBanner(PL.b,PL.fb.bb);PL.until+=1200}
     if(gained.some(v=>v>0)){PL.banner2={k:'score',t:performance.now()+(end.type==='HR'?1800:1100)};PL.until+=end.type==='HR'?1000:1500}   // 안타 글자를 1.1초 보여 준 뒤 점수판
   }else{PL.st='res';PL.until=performance.now()+1000}
   paintPlay();
