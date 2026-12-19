@@ -291,7 +291,7 @@ function genPlayer(t,pos,o={}){
   const nt=R()<.45?1:R()<.8?2:3;while(p.tr.length<nt)p.tr.push(pickTrait(p,p.tr));
   traitStat(p);knuckleSync(p);
   const now=ovr(p);
-  p.pot=o.pot||Math.min(96,Math.round(age<=21?now+ri(8,24):age<=24?now+ri(3,15):age<=27?now+ri(0,7):now+ri(0,2)));
+  p.pot=POT_UP+(o.pot||Math.min(96,Math.round(age<=21?now+ri(8,24):age<=24?now+ri(3,15):age<=27?now+ri(0,7):now+ri(0,2))));
   p.sal=askSal(p);p.yrs=o.yrs||ri(1,4);
   // 게임 시작 전 경력(베테랑은 통산 기록을 갖고 시작)
   if(t>=0&&age>=23){const yrs=Math.min(age-21,15),o2=now,k=yrs*(.7+R()*.4);p.prevSeasons=yrs;
@@ -372,6 +372,8 @@ function save(){try{localStorage.setItem(slotKey(SLOT),JSON.stringify(G));localS
   catch(e){if(!saveErr){saveErr=1;if(typeof toast==='function')toast('⚠️ 저장에 실패했어요. 설정에서 저장 코드로 백업해 주세요')}}}
 function slotInfo(n){try{const m=localStorage.getItem(metaKey(n));if(m)return JSON.parse(m);const d=localStorage.getItem(slotKey(n));if(!d)return null;const i=slotMeta(JSON.parse(d));i.at=0;return i}catch(e){return null}}
 function delSlot(n){try{localStorage.removeItem(slotKey(n));localStorage.removeItem(metaKey(n))}catch(e){}}
+// v0.97.27: 모든 선수 잠재력 +1(새로 만드는 선수는 genPlayer·makeRookie에서, 예전 세이브는 migrate에서 한 번)
+const POT_UP=1;
 function migrate(d){
   for(const id in d.P){const p=d.P[id];if(p&&p.a&&p.a.velo!=null&&p.a.hld==null)p.a.hld=Math.round(Math.max(20,Math.min(95,p.a.ctl*.7+15+(Math.random()-.5)*20)))}
   if(d.v===1){for(const id in d.P){const p=d.P[id];for(const k in p.a)p.a[k]=Math.round(p.a[k]*5);if(p.pt)p.pt.forEach(x=>x.v=Math.round(x.v*5))}d.v=2}
@@ -398,6 +400,7 @@ function load(n){if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(S
   if(!G.undFix2){G.undFix2=1;for(const id in G.P){const p=G.P[id];if(p.arm==='U'&&p.a)p.a.stf=Math.min(AMAX,p.a.stf+13)}}   // 낮춘 구속만큼 구위를 올린다(한 번만, v0.86.2 값)
   if(!G.undFix3){G.undFix3=1;for(const id in G.P){const p=G.P[id];if(p.arm==='U'&&p.a){p.a.stf=Math.max(1,p.a.stf-5);if(p.pt)p.pt.forEach(x=>{if(x.nm!=='너클볼')x.v=Math.min(PTMAX,x.v+12)})}}}   // v0.86.3: 구위 +13 → +8, 구종 +12(한 번만)
   if(!G.undFix4){G.undFix4=1;for(const id in G.P){const p=G.P[id];if(p.arm==='U'&&p.a){p.a.stf=Math.min(AMAX,p.a.stf+2);for(const k of ['ctl','stm','hld'])p.a[k]=Math.min(AMAX,p.a[k]+UND_ALL);if(p.pt)p.pt.forEach(x=>{if(x.nm!=='너클볼')x.v=Math.max(1,x.v-10)})}}}   // v0.86.4: 구위 +8 → +10, 구종 +12 → +2, 제구·스태미나·견제 +2(한 번만)
+  if(!G.potUp){G.potUp=1;for(const id in G.P){const p=G.P[id];if(p&&p.pot!=null)p.pot+=POT_UP}}
   if(!G.undFix5){G.undFix5=1;for(const id in G.P){const p=G.P[id];if(p.arm!=='U'||!p.a)continue;   // v0.86.5: 견제·나머지 구종 +2는 되돌리고 견제를 절반으로(한 번만)
     p.a.hld=Math.max(1,Math.round((p.a.hld-UND_ALL)*UND_HLD));if(p.pt){const b=p.pt.reduce((a,x)=>x.v>a.v?x:a);p.pt.forEach(x=>{if(x!==b&&x.nm!=='너클볼')x.v=Math.max(1,x.v-UND_ALL)})}}}
   if(!G.armFix2){G.armFix2=1;for(const id in G.P){const p=G.P[id];if(p.arm&&p.arm!=='O')noFork(p)}}   // 능력치 다시 뽑기에서 폼만 안 바뀌어 생긴 사이드·언더 포크 정리

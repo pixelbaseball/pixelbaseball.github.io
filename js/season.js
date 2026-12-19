@@ -1,16 +1,16 @@
 // ================= 새 게임 =================
 // AI 국내 스타: 시작 OVR 88~92, 잠재력 최대 97 (첫 시즌에 98 이상이 나오지 않게)
-const STAR_LO=88,STAR_HI=92,STAR_POT=97;
+const STAR_LO=88,STAR_HI=92,STAR_POT=97+POT_UP;
 function newGame(nm,hair,pros,club){
-  applyClub(club);NID=1;const P={};G={club:Object.assign({},CLUB0,club||{}),newPros:pros,v:3,year:2027,mgr:{nm,hair},day:0,P,teams:[],mail:[],round:0,over:false,phase:'season',undFix:1,undFix2:1,undFix3:1,undFix4:1,undFix5:1,fans:30,money:420000,
+  applyClub(club);NID=1;const P={};G={club:Object.assign({},CLUB0,club||{}),newPros:pros,v:3,year:2027,mgr:{nm,hair},day:0,P,teams:[],mail:[],round:0,over:false,phase:'season',potUp:1,undFix:1,undFix2:1,undFix3:1,undFix4:1,undFix5:1,fans:30,money:420000,
     fac:{stad:1,train:1,scout:1,youth:1},focus:-1,goals:{},rnum:[],hist:[],legends:[],prospects:[],dp:{hr:0,k:0,w:0},att:0};
   G.teams=TEAMS.map((T,t)=>({t,w:0,l:0,d:0,form:[],rot:0,lu:[],rotn:[],pen:[],cl:null,ids:[],rs:0,ra:0}));
   G.teams.forEach((tm,t)=>{
     const fs=new Set();while(fs.size<(t>0?FLIM:2))fs.add(ri(0,25));const fA=t>0?[...fs].sort((a,b)=>a-b)[0]:-1;
     // 개구리즈: 망한 구단을 인수한 신생 구단 컨셉 — 기존 선수는 현재 71 이하, 잠재 81 이하로 제한
     [...BAT_POS,...PIT_POS].forEach((pos,i)=>{let p=t>0&&fs.has(i)?aiFgnInit(t,pos,i===fA?'A':'B'):t===0&&fs.has(i)?userFgnInit(pos):genPlayer(t,pos,{foreign:fs.has(i)});
-      if(t===0&&!fs.has(i))for(let k=0;k<30&&(ovr(p)>74||p.pot>84);k++){NID--;p=genPlayer(t,pos,{foreign:false})}
-      if(t===0)p.pot=Math.max(ovr(p),Math.min(p.pot,84));P[p.id]=p;tm.ids.push(p.id)});
+      if(t===0&&!fs.has(i))for(let k=0;k<30&&(ovr(p)>74||p.pot>84+POT_UP);k++){NID--;p=genPlayer(t,pos,{foreign:false})}
+      if(t===0)p.pot=Math.max(ovr(p),Math.min(p.pot,84+POT_UP));P[p.id]=p;tm.ids.push(p.id)});
     // 다른 팀: 팀당 평균 0.8명꼴로 현재 85+ (별 5개) 스타 (자연 발생 포함 약 0.9명)
     if(t>0){const n=(R()<.75?1:0)+(R()<.05?1:0);const cand=tm.ids.map(id=>P[id]).filter(p=>!p.foreign&&p.age>=24&&p.age<=32&&p.pos!=='RP'&&p.pos!=='CL').sort(()=>R()-.5).slice(0,n);
       cand.forEach(p=>{for(let k=0;k<60&&(ovr(p)<STAR_LO||ovr(p)>STAR_HI);k++){const q=genPlayer(t,p.pos,{age:p.age,q:15.4+R()*1.2,arch:p.arch});p.a=q.a;if(q.pt){p.pt=q.pt;p.arm=q.arm}}p.pot=Math.min(STAR_POT,Math.max(p.pot,ovr(p)+ri(0,4)));p.sal=askSal(p)})}
@@ -19,7 +19,7 @@ function newGame(nm,hair,pros,club){
       // 유망주 2명: 감독이 직접 만든 이름·포지션·외형, 현재 41~55, 잠재 78~90 (평균 84 정규분포)
       const PR=(G.newPros&&G.newPros.length===2)?G.newPros:[{pos:'SS'},{pos:'SP'}];
       const [gem1,gem2]=PR.map((c,i)=>{const pos=c.pos||(i?'SP':'SS'),age=i?20:19,pot=cl(Math.round(87+rn()*2.6),81,93);
-        const p=fit(genPlayer(0,pos,{age,q:11.8,pot}),44,58,()=>genPlayer(0,pos,{age,q:11.8}));p.pot=Math.max(pot,ovr(p));
+        const p=fit(genPlayer(0,pos,{age,q:11.8,pot}),44,58,()=>genPlayer(0,pos,{age,q:11.8}));p.pot=Math.max(pot+POT_UP,ovr(p));
         if(c.nm)p.nm=c.nm;if(c.ap)p.ap={...c.ap};if(c.bats)p.bats=c.bats;if(c.thr)p.thr=['C','SS','2B','3B'].includes(pos)?'R':c.thr;if(isP(p))p.bats=p.thr;
         p.tr=i?['노력파',isP(p)?'탈삼진 머신':'클러치 히터']:['천재형',isP(p)?'위기관리':'분위기 메이커'];if(i)p.a.wrk=85;p.custom=1;return p});
       delete G.newPros;
@@ -68,7 +68,7 @@ function makeRookie(t,yl){const pos=R()<.5?pick(BAT_POS.filter(x=>x!=='DH')):pic
   const pot=cl(proPot(yl)+(pos==='SP'?2:pos==='RP'?-2:0),30,PRO_MAX),cur=col?cl(Math.round(52+(pot-67)*.4+rn()*4),42,pot-5):cl(Math.round(38+(pot-67)*.2+(age-18)*1.5+rn()*4),25,pot-15),
   yb=age<=19?2.4:age<=22?1.6:.7;
   let q=cur/5+yb,p=genPlayer(t,pos,{age,q});for(let k=0;k<20&&(Math.abs(ovr(p)-cur)>3||ovr(p)>pot-(col?3:5));k++){NID--;q+=(Math.min(cur,pot-(col?4:6))-ovr(p))/6;p=genPlayer(t,pos,{age,q})}
-  p.pot=Math.max(pot,ovr(p)+1);p.cy=0;p.yrs=3;p.sal=3000;p.school=pick(col?COL:HS);p.col=col?1:0;return p}
+  p.pot=Math.max(pot+POT_UP,ovr(p)+1);p.cy=0;p.yrs=3;p.sal=3000;p.school=pick(col?COL:HS);p.col=col?1:0;return p}
 function makeProspects(){
   for(const id of G.prospects||[])if(G.P[id]&&G.P[id].t===-1)delete G.P[id];
   G.prospects=[];const yl=G.fac.youth;
@@ -124,8 +124,8 @@ function milestones(){
 }
 
 // ================= 주간 처리 =================
-// 성장 속도 = 잠재 대비 진행률 f=OVR÷잠재: f<0.75 → ×0.85, 0.75~1 → 0.85에서 0.28까지 직선으로 감소, 잠재 이상 → ×0.08
-const GROW_K=.75,GROW_LO=.85,GROW_HI=.28;
+// 성장 속도 = 잠재 대비 진행률 f=OVR÷잠재: f<0.75 → ×0.85, 0.75~1 → 0.85에서 0.20까지 직선으로 감소, 잠재 이상 → ×0.08
+const GROW_K=.75,GROW_LO=.85,GROW_HI=.20;
 const growMul=(o,pot)=>{const f=o/Math.max(1,pot);return f>=1?.08:f<GROW_K?GROW_LO:GROW_LO-(f-GROW_K)/(1-GROW_K)*(GROW_LO-GROW_HI)};
 function weekly(){
   // 팬 피로: 50을 넘는 만큼의 4%씩 매주 감소 (팬 100 → 주당 −2). 30 밑이면 골수팬이 돌아와 모자란 만큼의 20%씩 회복
@@ -788,7 +788,8 @@ function buyGem(i){shopInit();if(!G.admin){toast('🔒 다이아 구매는 관�
 // 확률형 아이템 확률 표시(게임산업법 확률 공개 의무). 코드의 뽑기 규칙을 바꾸면 이 숫자도 같이 고칠 것
 // 드래프트: 유소년 아카데미 레벨별 후보 1명의 잠재력 구간 확률(%) [90+, 85~89, 80~84, 70~79, 69 이하] · 10명 중 90+ 1명 이상(%) — proPot 40만 회 측정
 // v0.93.1: 신인 선발 잠재력 +2·불펜 −2 반영해 다시 측정(40만 명씩)
-const DRAFT_PROB={1:[[0.3,1,2.9,24.8,71],3.1],2:[[0.7,2.5,7.8,41.6,47.4],6.6],3:[[1.4,4.3,11.7,54.7,27.9],12],4:[[3.2,7.9,18.5,60.9,9.5],26.2],5:[[6.9,13.5,26.6,52,1],49]};
+// v0.97.27: 잠재력 +1(POT_UP) 반영해 다시 측정(40만 명씩)
+const DRAFT_PROB={1:[[0.5,1.3,3.4,28.2,66.6],4.5],2:[[1,3.3,9.2,44.4,42.1],9.6],3:[[1.9,5.3,13.9,56.6,22.2],17.5],4:[[4.2,9.5,21,59.1,6.1],35.2],5:[[8.7,15.9,29.5,45.5,0.4],59.5]};
 const GROW_X=2,GROW_W=8,GROW_MAX=16;   // 84경기(14주) 시즌 기준
 function useGrow(p){shopInit();if(!p||p.t!==0||G.inv.grow<1)return;if((p.boost||0)>=GROW_MAX){toast(`이미 최대 ${GROW_MAX}주까지 쌓여 있어요`);return}
   G.inv.grow--;p.boost=Math.min(GROW_MAX,(p.boost||0)+GROW_W);plog(p,`성장 촉진제 사용 (남은 ${p.boost}주)`);toast(`🧪 ${p.nm} 성장 촉진! ${p.boost}주 동안 성장 ×${GROW_X}${p.age>=28?' · 28세 이상은 효과가 작아요':''}`);save()}
