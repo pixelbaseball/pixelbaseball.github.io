@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.44</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.45</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1229,9 +1229,9 @@ function adStart(k,p){if(V.ad||!radCan(k,p))return;if(noAds()){radGive(k,p);rend
     clearInterval(iv);const a=V.ad;V.ad=null;radGive(a.k,a.pid!=null?G.P[a.pid]:null);render()},200)}
 function adModal(){return V.ad?`<div class="modal"><div class="mbox" style="text-align:center"><h3 style="margin:0 0 8px">🎬 광고 (테스트)</h3><p class="muted" style="margin:0 0 12px">앱 출시 후에는 여기에 실제 광고가 나와요.</p><b id="adsec" style="font-size:32px">${Math.max(1,Math.ceil((V.ad.end-Date.now())/1000))}</b><p class="muted" style="margin:8px 0 0;font-size:13px">끝나면 보상이 바로 들어와요</p></div></div>`:''}
 // 특성 카드 팝업 (선수 화면 특성 누르면)
-const TR_CARD={lg:['LEGEND','★★★'],gd:['RARE','★★'],sv:['NORMAL','★'],bz:['BAD','']};
-function trModal(){const t=V.trCard;if(!t||V.tab!=='player'||!TRAITS[t]){V.trCard=null;return ''}const k=trTier(t),[lab,st]=TR_CARD[k];
-  return `<div class="modal tcm" data-a="trclose"><div class="tcd ${k}"><div class="tci"><div class="tct"><i>${lab}</i><b>${st}</b></div><div class="tr ${k} tcchip">${TR_ICON[k]} ${t}</div><div class="tcds">${TRAITS[t][1]}</div></div></div><div class="tcx">아무 곳이나 누르면 닫혀요</div></div>`}
+const TR_CARD={lg:'LEGEND',gd:'RARE',sv:'NORMAL',bz:'BAD'};
+function trModal(){const t=V.trCard;if(!t||V.tab!=='player'||!TRAITS[t]){V.trCard=null;return ''}const k=trTier(t),lab=TR_CARD[k];
+  return `<div class="modal tcm" data-a="trclose"><div class="tcd ${k}"><div class="tci"><div class="tct"><i>${lab}</i></div><div class="tr ${k} tcchip">${TR_ICON[k]} ${t}</div><div class="tcds">${TRAITS[t][1]}</div></div></div><div class="tcx">아무 곳이나 누르면 닫혀요</div></div>`}
 function offModal(){if(!V.offAsk||!G||G.phase!=='off'){V.offAsk=0;return ''}const s=G.off.step;
   const left=s===2?(G.off.exp||[]).filter(e=>e.res!=='재계약'&&G.P[e.id]&&G.P[e.id].t===0&&G.P[e.id].yrs<=0).length:0;
   const msg=s===2?(left?`재계약하지 않은 선수 <b>${left}명</b>은 FA로 팀을 떠나요.`:'계약 만료 선수 정리가 끝났어요.'):s===3?'FA 시장이 닫혀요. 남은 FA 선수는 다른 구단으로 가요.':'드래프트를 마치고 다음 단계로 가요.';
