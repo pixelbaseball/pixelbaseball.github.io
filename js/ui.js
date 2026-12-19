@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.24</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.25</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -615,9 +615,7 @@ function tClub(){
   staff:()=>`  <section class="pn"><h3>코치진<small>연봉은 경기마다 나눠서 지급 · 샐러리캡 제외</small></h3>${V.hireMsg?`<p class="chip" style="white-space:normal">${esc(V.hireMsg)}</p>`:''}${(staffInit(),Object.entries(STAFF).map(([r,[i,n,d]])=>{const c=G.staff[r];return `<div style="padding:8px 0;border-top:1px dashed #0002"><div style="display:flex;gap:8px;align-items:center"><span class="fi">${i}</span><div style="display:flex;flex-direction:column"><b>${n} ${esc(c.nm)} <span class="chip">Lv.${c.st}</span></b><small class="muted">${d} · 연봉 ${won(CO_SAL[c.st])}</small></div></div>
     <div class="seg" style="width:100%;margin-top:6px">${[1,2,3,4,5].map(l=>`<button data-colv="${r}:${l}" aria-pressed="${c.st===l}">Lv.${l}<small>${won(CO_SAL[l])}</small></button>`).join('')}</div></div>`}).join(''))}
   <p class="muted" style="font-size:12px;margin:6px 0 0">레벨이 높을수록 실력이 좋아요. 레벨은 연봉을 바꾸면 바로 바뀌어요.</p></section>
-  ${scoutPanel()}
-  <button class="btn${V.showPros?'':' w'}" data-a="prospects" style="width:100%">🌱 ${G.year} 드래프트 후보 ${V.showPros?'접기':'보기'} (${(G.prospects||[]).filter(i=>G.P[i]&&G.P[i].t===-1).length}명)</button>
-  ${V.showPros?`<section class="pn"><h3>${G.year} 드래프트 후보<small>잠재력 추정순</small></h3>${draftRerollBtn()}<div class="pl">${G.prospects.map(i=>G.P[i]).filter(Boolean).sort((a,b)=>potView(b)-potView(a)).map(p=>plRow(p,esc(p.school)+` · 잠재 ${potTxt(p)}`)).join('')}</div></section>`:''}`,
+`,
   goal:()=>`  <section class="pn"><h3>구단 목표<small>${done}/${GOALS.length} 달성</small></h3>${GOALS.map(g=>{const d=G.goals[g[0]];return `<div class="goal${d?' ok':''}"><span>${d?'✅':pxi('🎯')}</span><div><b>${g[1]}</b><small>${g[2]}${d?` · ${d.y} 달성`:` · 보상 ${g[4][0]?won(g[4][0])+' · ':''}팬 +${g[4][1]}`}</small></div></div>`}).join('')}</section>
   <section class="pn"><h3>영구결번<small>구단 레전드의 등번호 · ${G.rnum.length}/${RN_MAX}</small></h3><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${slots.map(jers).join('')}</div>
   <p class="muted" style="margin:8px 0 0;font-size:13px">${CK()}에서 ${RN_MIN}시즌 이상 뛴 선수가 은퇴를 알리면, 그 메일에서 영구결번 여부를 정해요. 최대 ${RN_MAX}명까지예요.</p></section>`,
@@ -822,7 +820,6 @@ app.addEventListener('click',e=>{
   if(a==='relok'){const id=V.relAsk;V.relAsk=null;V.xMsg=releaseP(id);toast(V.xMsg);render();return}
   if(a==='capup'){V.xMsg=buyCap();toast(V.xMsg);render();return}
   if(a==='torel'){V.tab='xfer';V.xsub='mine';render();scrollTo(0,0);return}
-  if(a==='toscout'){V.tab='xfer';V.xsub='scout';render();scrollTo(0,0);return}
   if(a==='scauto'){V.xMsg=scAutoStart();toast(V.xMsg);render();return}
   if(a==='hard'){V.hardAsk=1;render();return}
   if(a==='hardno'){V.hardAsk=0;render();return}
@@ -871,7 +868,6 @@ app.addEventListener('click',e=>{
   if(a==='showcode'){V.showCode=!V.showCode;render();return}
   if(a==='importsave'){const ta=document.getElementById('imp');V.saveMsg=importSave(ta?ta.value:'');render();return}
   if(a==='cmpclear'){V.cmpA=V.cmpB=null;V.tab='squad';render();return}
-  if(a==='prospects'){V.showPros=!V.showPros;render();return}
   if(a==='dauto'){draftAuto();save();render();return}
   if(a==='play'){guide('play');ac();startPlay(V.pmode||'hl');return}
   if(a==='watch'||a==='quick'){
@@ -1057,8 +1053,8 @@ function relSection(){const ps=G.teams[0].ids.map(i=>G.P[i]).sort((a,b)=>(b.fore
   return `<section class="pn"><h3>선수 방출<small>로스터 ${n}/${ROS_MAX} · 위약금: 남은 계약 × 연봉의 50%</small></h3><div class="pl">${ps.map(p=>`<div class="dp">${plRow(p,`${p.foreign?'외국인 · ':''}${p.yrs}년 남음`)}<button class="btn w" data-rel="${p.id}">방출</button></div>`).join('')}</div></section>`}
 // ---- 이적 센터
 function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
-  const subs=[['trade','트레이드'],['scout','스카우트'],['foreign','외국인 스카우팅'],['fa','FA 시장'],['offers','받은 제안'],['mine','방출']];
-  const head=`<section class="pn"><h3>이적 센터<small>자금 ${won(G.money)} · 로스터 ${G.teams[0].ids.length}/${ROS_MAX} · 외국인 ${fCount(0)}/${FLIM}</small></h3>${capBar()}<div class="seg scroll">${subs.map(([k,l])=>`<button data-xs="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>${V.xMsg?`<p class="chip" style="white-space:normal;margin:8px 0 0">${esc(V.xMsg)}</p>`:''}</section>`;
+  const subs=[['trade','트레이드'],['scout','스카우트'],['foreign','외국인'],['fa','FA 시장'],['offers','받은 제안'],['mine','방출'],['draft','드래프트']];
+  const head=`<section class="pn"><h3>이적 센터<small>자금 ${won(G.money)} · 로스터 ${G.teams[0].ids.length}/${ROS_MAX} · 외국인 ${fCount(0)}/${FLIM}</small></h3>${capBar()}<div class="seg wrap xsubs">${subs.map(([k,l])=>`<button data-xs="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>${V.xMsg?`<p class="chip" style="white-space:normal;margin:8px 0 0">${esc(V.xMsg)}</p>`:''}</section>`;
   let body='';
   if(sub==='trade'){const tt=V.xteam||1,pf=V.xpf||'all',tm=G.teams[tt];
     const ps=tm.ids.map(i=>G.P[i]).filter(p=>pf==='all'||(pf==='p')===isP(p)).sort((a,b)=>ovr(b)-ovr(a));
@@ -1068,6 +1064,7 @@ function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
     <p class="muted" style="font-size:13px;margin:8px 0">선수를 누르면 정보, 오른쪽 버튼으로 바로 트레이드 협상을 시작해요.</p>
     <div class="pl">${ps.map(p=>`<div class="dp">${plRow(p,'')}${p.foreign?'<span class="nott">외국인<br>트레이드 불가</span>':`<button class="btn g" data-trade="${p.id}" ${tradeOpen()?'':'disabled'}>협상</button>`}</div>`).join('')}</div></section>`}
   if(sub==='scout')body=scoutCenter();
+  if(sub==='draft')body=`<section class="pn"><h3>${G.year} 드래프트 후보<small>잠재력 추정순</small></h3>${draftRerollBtn()}<div class="pl">${G.prospects.map(i=>G.P[i]).filter(Boolean).sort((a,b)=>potView(b)-potView(a)).map(p=>plRow(p,esc(p.school)+` · 잠재 ${potTxt(p)}`)).join('')}</div></section>`;
   if(sub==='foreign'){const r=G.fs.req,cands=G.fs.cands.map(i=>G.P[i]).filter(p=>p&&p.t===-3),pos=V.fsPos||'SP',tier=V.fsTier||'mid';
     body=`<section class="pn"><h3>해외 스카우트 파견<small>${off?'즉시':FS_DAYS+'일 소요'}</small></h3>
     ${r?`<p class="chip" style="white-space:normal;margin:0">🔭 ${FS_POS[r.pos]} (${FS_TIER[r.tier][0]}, ${fsLv(r.lv)[2]}) 찾는 중… ${Math.max(0,r.ready-G.day)}일 뒤 도착</p>`:`
@@ -1203,20 +1200,15 @@ function scoutBtn(p){scInit();const S=G.sc2,job=S.jobs.find(j=>j.id===p.id);
   if(job)return `<p class="chip" style="margin:8px 0 0">🔭 스카우팅 중 · ${job.ready<0?'다음 단계에서':Math.max(0,job.ready-G.day)+'일 뒤'} 도착</p>`;
   const again=p.sc&&!(p.sc.lv>=S.lv&&p.sc.y===G.year);
   if(p.sc&&!again)return '';
-  return `<button class="btn g" data-scout="${p.id}" style="width:100%;margin-top:8px" ${S.jobs.length>=SC_MAN?'disabled':''}>🔭 ${again?'다시 ':''}스카우트 보내기 (Lv.${S.lv} · ${SC_DAYS[S.lv]}일 · 진행 ${S.jobs.length}/${SC_MAN})</button>`}
-function scoutPanel(){scInit();const S=G.sc2;
-  return `<section class="pn"><h3>🔭 스카우터 <span class="chip">Lv.${S.lv}</span></h3>
-  <p class="muted" style="font-size:13px;margin:0">잠재력 오차 ±${SC_ERR[S.lv]} 안팎 · 리포트 ${SC_DAYS[S.lv]}일 · 연봉 없음</p>
-  ${V.tab!=='xfer'?'<button class="btn w" data-a="toscout" style="width:100%;margin-top:8px">이적 → 스카우트 센터</button>':''}</section>`}
+  return `<button class="btn g" data-scout="${p.id}" style="width:100%;margin-top:8px" ${S.jobs.length>=SC_MAN?'disabled':''}>🔭 ${again?'다시 ':''}스카우트 보내기 (${SC_DAYS[S.lv]}일 · 진행 ${S.jobs.length}/${SC_MAN})</button>`}
 function scoutCenter(){scInit();const S=G.sc2,c=S.crit;
   const segs=(k,opts)=>`<div class="seg wrap">${opts.map(([v,l])=>`<button data-scc="${k}:${v}" aria-pressed="${String(c[k])===String(v)}">${l}</button>`).join('')}</div>`;
   const jobs=S.jobs.map(j=>{const p=G.P[j.id];return p?`<div class="pl">${plRow(p,`${j.ready<0?'다음 단계에서':Math.max(0,j.ready-G.day)+'일 뒤'} 도착`)}</div>`:''}).join('');
   const reps=S.reps.slice(0,12).map(r=>G.P[r.id]).filter(p=>p&&p.sc).map(p=>`<div class="pl">${plRow(p,`${r0(p)} · 잠재 ${potTxt(p)}`)}</div>`).join('');
-  return `${scoutPanel()}
-  <section class="pn"><h3>직접 스카우팅<small>진행 ${S.jobs.length}/${SC_MAN}</small></h3>${jobs||'<p class="muted" style="margin:0;font-size:14px">선수 화면에서 「스카우트 보내기」를 누르면 여기에 표시돼요.</p>'}</section>
+  return `<section class="pn"><h3>직접 스카우팅<small>진행 ${S.jobs.length}/${SC_MAN}</small></h3>${jobs||'<p class="muted" style="margin:0;font-size:14px">선수 화면에서 「스카우트 보내기」를 누르면 여기에 표시돼요.</p>'}</section>
   <section class="pn"><h3>🤖 자동 스카우팅<small>조건에 맞는 선수 최대 ${SC_AUTO}명</small></h3>
   ${S.auto?`<p class="chip" style="white-space:normal;margin:0">진행 중 · ${S.auto.ready<0?'다음 단계에서':Math.max(0,S.auto.ready-G.day)+'일 뒤'} 도착</p>`:`
-  <p class="muted" style="font-size:13px;margin:0 0 4px">대상</p>${segs('src',[['team','다른 구단'],['fa','FA'],['draft','드래프트 후보']])}
+  <p class="muted" style="font-size:13px;margin:0 0 4px">대상</p>${segs('src',[['team','다른 구단'],['fa','FA'],['draft','드래프트']])}
   <p class="muted" style="font-size:13px;margin:8px 0 4px">포지션</p>${segs('pos',[['any','전체'],['B','타자'],['P','투수'],['C','포수'],['SS','유격'],['CF','중견'],['SP','선발'],['RP','불펜']])}
   <p class="muted" style="font-size:13px;margin:8px 0 4px">최소 종합</p>${segs('minOvr',[[40,'40+'],[55,'55+'],[65,'65+'],[72,'72+'],[78,'78+']])}
   <p class="muted" style="font-size:13px;margin:8px 0 4px">나이</p>${segs('ageMax',[[22,'22세 이하'],[26,'26세 이하'],[30,'30세 이하'],[40,'상관없음']])}
