@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.35</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.36</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -773,7 +773,7 @@ app.addEventListener('click',e=>{
   if(d.simto!=null){const r=simTo(+d.simto);V.v='hub';
     if(r.why==='mail'){const rq=pendReq();toast(`📝 필독 메일이 와서 멈췄어요 (${r.n}경기 ${r.w}승 ${r.l}패)`);if(rq){V.mailSeq=[rq.id];V.tab='mail';V.mail=rq.id;rq.rd=true;save()}}
     else toast(r.n?`⏩ ${r.n}경기 진행 · ${r.w}승 ${r.l}패${r.n-r.w-r.l?' '+(r.n-r.w-r.l)+'무':''}`:'진행할 경기가 없어요');
-    render();scrollTo(0,0);return}
+    const y=scrollY;render();scrollTo(0,r.why==='mail'?0:y);return}   // 달력에서 넘겨도 화면 위치 그대로(메일로 갈 때만 맨 위)
   if(d.pc){syncPros();const [i,k]=d.pc.split(':'),x=V.pros[+i],M={sk:SKIN.length,hc:HAIR.length,hs:8,ey:7,mo:7,fc:5,ac:9};if(k==='gl')x.ap.gl=!x.ap.gl;else x.ap[k]=((x.ap[k]||0)+1)%M[k];render();return}
   if(d.ppos){syncPros();const [i,v]=d.ppos.split(':');V.pros[+i].pos=v;if(['C','SS','2B','3B'].includes(v))V.pros[+i].thr='R';render();return}
   if(d.pbat){syncPros();const [i,v]=d.pbat.split(':');V.pros[+i].bats=v;render();return}
