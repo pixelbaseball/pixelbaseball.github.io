@@ -1,10 +1,10 @@
 // ================= 새 게임 =================
 // AI 국내 스타: 시작 OVR 88~92, 잠재력 최대 97 (첫 시즌에 98 이상이 나오지 않게)
 const STAR_LO=88,STAR_HI=92,STAR_POT=97+POT_UP;
-// AI 구단 로스터: 외국인 FLIM명(A 1·B 나머지) + 국내 선수, 팀당 평균 0.8명꼴로 현재 85+ 스타 (자연 발생 포함 약 0.9명)
+// AI 구단 로스터: 외국인 FLIM명(A 1·B 나머지) + 국내 선수(스타 후보 22~30세, v0.97.62), 팀당 평균 0.8명꼴로 현재 85+ 스타 (자연 발생 포함 약 0.9명)
 function aiRoster(tm,t){const P=G.P,fs=new Set();while(fs.size<FLIM)fs.add(ri(0,25));const fA=[...fs].sort((a,b)=>a-b)[0];
   [...BAT_POS,...PIT_POS].forEach((pos,i)=>{const p=fs.has(i)?aiFgnInit(t,pos,i===fA?'A':'B'):genPlayer(t,pos,{foreign:false});P[p.id]=p;tm.ids.push(p.id)});
-  const n=(R()<.75?1:0)+(R()<.05?1:0);const cand=tm.ids.map(id=>P[id]).filter(p=>!p.foreign&&p.age>=24&&p.age<=32&&p.pos!=='RP'&&p.pos!=='CL').sort(()=>R()-.5).slice(0,n);
+  const n=(R()<.75?1:0)+(R()<.05?1:0);const cand=tm.ids.map(id=>P[id]).filter(p=>!p.foreign&&p.age>=22&&p.age<=30&&p.pos!=='RP'&&p.pos!=='CL').sort(()=>R()-.5).slice(0,n);
   cand.forEach(p=>{for(let k=0;k<60&&(ovr(p)<STAR_LO||ovr(p)>STAR_HI);k++){const q=genPlayer(t,p.pos,{age:p.age,q:15.4+R()*1.2,arch:p.arch});p.a=q.a;if(q.pt){p.pt=q.pt;p.arm=q.arm}}p.pot=Math.min(STAR_POT,Math.max(p.pot,ovr(p)+ri(0,4)));p.sal=askSal(p)})}
 // 리그 확장(v0.97.55): 8팀 세이브는 새 시즌 시작(makeSchedule 앞)에서 TEAMS 수까지 신생 구단을 만든다
 function expandLeague(){const n0=G.teams.length;if(n0>=TEAMS.length)return;const nm=[];
@@ -136,6 +136,15 @@ function milestones(){
 // ================= 주간 처리 =================
 // 성장 속도 = 잠재 대비 진행률 f=OVR÷잠재: f<0.75 → ×0.85, 0.75~1 → 0.85에서 0.20까지 직선으로 감소, 잠재 이상 → ×0.08
 const GROW_K=.75,GROW_LO=.85,GROW_HI=.20;
+// 스타 유지(v0.97.62): AI 구단 선수만 잠재력 80 초과분에 성장 보정 1+TAL_K×(잠재−80). 우리 팀은 그대로
+const TAL_K=.03,talK=p=>p.t>0&&p.pot>80?1+TAL_K*(p.pot-80):1;
+// 각성: 새 시즌 시작 때 국내 85+가 WAKE_N명 미만이면 AI 구단 23~29세·잠재 88+·OVR 74~84 선수를 +5~8(잠재 한도)
+const WAKE_N=9;
+function wakeStars(){const dom=()=>Object.values(G.P).filter(p=>p.t>=0&&!p.foreign&&ovr(p)>=85).length;
+  const c=Object.values(G.P).filter(p=>p.t>0&&!p.foreign&&p.age>=23&&p.age<=29&&p.pot>=88&&ovr(p)>=74&&ovr(p)<85).sort((a,b)=>b.pot-a.pot);
+  for(const p of c){if(dom()>=WAKE_N)break;const o0=ovr(p),tg=Math.min(p.pot,o0+ri(5,8));
+    for(let k=0;k<40&&ovr(p)<tg;k++){for(const x in p.a){if(x in MA)continue;p.a[x]=Math.min(AMAX,p.a[x]+1)}if(p.pt)p.pt.forEach(y=>{if(y.nm!=='너클볼')y.v=Math.min(PTMAX,y.v+1)})}
+    plog(p,`${G.year} 겨울 훈련으로 각성 (${o0} → ${ovr(p)})`);news(`[각성] ${TEAMS[p.t].nm} ${p.nm}, 겨울 동안 한 단계 성장 (${o0} → ${ovr(p)})`,'⚡')}}
 const growMul=(o,pot)=>{const f=o/Math.max(1,pot);return f>=1?.08:f<GROW_K?GROW_LO:GROW_LO-(f-GROW_K)/(1-GROW_K)*(GROW_LO-GROW_HI)};
 function weekly(){
   // 팬 피로: 50을 넘는 만큼의 4%씩 매주 감소 (팬 100 → 주당 −2). 30 밑이면 골수팬이 돌아와 모자란 만큼의 20%씩 회복
@@ -143,7 +152,7 @@ function weekly(){
   const ch=[],tl=G.fac.train,wk=G.phase==='season'?SK():1;   // 시즌 중 주간 성장은 시즌 길이만큼 나눔
   for(const id in G.P){const p=G.P[id];if(p.t===-9)continue;const o0=ovr(p);
     let rate=p.age<=21?.16:p.age<=24?.11:p.age<=27?.06:p.age<=31?.015:p.age<=33?-.03:p.age<=35?-.08:-.14;
-    if(rate>0){rate*=1+(A(p,'wrk')-10)*.05+(has(p,'노력파')?.5:0);if(has(p,'천재형')&&o0<p.pot-8)rate*=1.6;rate*=growMul(o0,p.pot);
+    if(rate>0){rate*=1+(A(p,'wrk')-10)*.05+(has(p,'노력파')?.5:0);if(has(p,'천재형')&&o0<p.pot-8)rate*=1.6;rate*=growMul(o0,p.pot)*talK(p);
       if(p.t===0)rate*=1+.12*(tl-1);if(p.mentor>0){rate*=1.5;p.mentor--}if(p.boost>0){rate*=GROW_X;p.boost--}}else if(p.boost>0)p.boost--;
     else if(has(p,'불로장생'))rate*=.25;
     else if(has(p,'철인'))rate*=.6;
@@ -600,7 +609,7 @@ function startSeason(){
     if(p.age>=33&&R()<.3)p.ap.bd=1;
   }
   for(const k in avc)delete avc[k];
-  G.year++;G.day=0;G.round=0;G.over=false;G.phase='season';G.off=null;G.att=G.att||0;G.mentorAsked=0;
+  G.year++;G.day=0;G.round=0;G.over=false;G.phase='season';G.off=null;G.att=G.att||0;G.mentorAsked=0;wakeStars();
   G.teams.forEach(tm=>{tm.ids=tm.ids.filter(i=>G.P[i]);ensureRoster(tm);tm.w=tm.l=tm.d=0;tm.rs=tm.ra=0;tm.form=[];tm.rot=0;tm.wpen=tm.t===0&&G.debtPen&&G.debtPen.y===G.year?G.debtPen.n:0;autoTeam(tm)});
   // 오프시즌 지출(시설 공사·FA 등)은 시즌 종료 기록 뒤에 생기므로, 지우기 전에 지난 시즌 기록에 합친다
   if(G.lastFin&&G.fin)G.lastFin={...G.fin,y:G.lastFin.y};
