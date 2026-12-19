@@ -653,7 +653,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
   if(['1B','2B'].includes(type))g.bases.forEach((x,i)=>{if(!x||plan.d[i]!==4||i>1||(type==='1B'&&i<1))return;const q=G.P[x.id];if(!q)return;const ta=.15+(4-(i+1))*27.43/(6+A(q,'spd')*.12);slides.push(i);safeT=Math.max(safeT??0,ta)});
   const slow=nice?[Math.max(0,tCatch-.3),tCatch+.25,.35]:null;   // [시작, 끝, 속도] 게임 시간 기준
   let dur2=Math.max(dur,safeT!=null?Math.min(5.5,safeT+.9):0);if(slow)dur2+=(slow[1]-slow[0])*(1/slow[2]-1);
-  PL.fv={outT,batOut,fc,leadT,step,spdR,deep:dist>=70,plan,bs0:g.bases.map(x=>x&&x.id),t0,pts,ballEnd,catcher,catchI,throwTo,runB,tRun,dur:dur2,text,info,shown:false,F,type,tThrow,transfer,moves,throws,nice,slow,safeT,slides,fair:Math.abs(o.spray)>=35&&Math.abs(o.spray)<=45&&type!=='HR'};
+  PL.fv={outT,batOut,fc,leadT,step,spdR,deep:dist>=70,plan,bs0:g.bases.map(x=>x&&x.id),t0,pts,ballEnd,catcher,catchI,throwTo,runB,tRun,dur:dur2,text,info,shown:false,F,type,tThrow,transfer,moves,throws,nice,slow,safeT,slides,fair:Math.abs(o.spray)>=35&&Math.abs(o.spray)<=45&&type!=='HR'&&!fly};
   PL.sub=info;
 }
 // 필드 화면의 게임 시간(초): 호수비 슬로 구간 [a,b]는 s배 속도
@@ -786,6 +786,7 @@ function drawPitchCam(now){
 // ================= 컴프야식 연출 오버레이 =================
 function abbr(nm){return {너클볼:'KN',포심:'4FB',슬라이더:'SL',커브:'CB',체인지업:'CH',포크:'FRK',싱커:'SNK',커터:'CUT'}[nm]||nm}
 let ovKey='';
+// NICE PLAY·FAIR 배너는 결과 글자(아웃·세이프)를 아래에 같이 보여 줌(.pmsg는 배너가 뜨면 숨겨지므로)
 function paintOverlays(force){
   if(!PL)return;const now=performance.now(),g=PL.g;
   const banOn=PL.banner&&now-PL.banner.t<(PL.banner.k==='hr'?2600:PL.banner.k==='nice'?1500:1300);
@@ -794,7 +795,7 @@ function paintOverlays(force){
   const statOn=PL.stat&&now>=PL.stat.t&&now-PL.stat.t<2000&&['gap','await','select'].includes(PL.st);
   const fbOn=!statOn&&PL.fb&&now-PL.fb.t<2600&&!['wind','flight'].includes(PL.st);
   const outOn=!banOn&&!ban2On&&PL.outB&&now>=PL.outB.t&&now-PL.outB.t<1300;
-  const key=[outOn,fbOn,banOn,ban2On,cutOn,statOn,g.bases.map(Boolean).join(),PL.st==='over',!!PL.fv].join('|');
+  const key=[outOn,fbOn,banOn,banOn?PL.msg:'',ban2On,cutOn,statOn,g.bases.map(Boolean).join(),PL.st==='over',!!PL.fv].join('|');
   {const bar=document.getElementById('pbar');if(bar)bar.style.visibility=PL.fv||PL.st==='contact'?'hidden':''}
   if(!force&&key===ovKey)return;ovKey=key;
   const $$=id=>document.getElementById(id);if(!$$('pfb'))return;
@@ -810,7 +811,7 @@ function paintOverlays(force){
       ${fb.bb?`<div class="s"><span>타구 속도</span><b>${fb.bb.ev}<i>km/h</i></b><span>타구 각도</span><b>${fb.bb.la}<i>°</i></b><span>타구 거리</span><b>${fb.bb.d}<i>m</i></b></div>`:''}`;
     $$('pfb').classList.toggle('top',!!PL.fv);$$('pfb').style.display='flex'}else $$('pfb').style.display='none';
   // 배너: HOMERUN / FAIR
-  if(banOn){const B=PL.banner;$$('pban').innerHTML=B.k==='hr'?`${B.mine?fireworks(9)+confetti(60):''}<div class="hr${B.mine?' mine':''}"><b class="px">HOMERUN</b><div class="who">${esc(B.nm||'')} · 시즌 ${B.n}호</div>${B.ev?`<div class="hs"><span>${B.ev}<i>km/h</i></span><span>${B.la}<i>°</i></span><span>${B.d}<i>m</i></span></div>`:''}</div>`:B.k==='nice'?`<div class="nice px">NICE PLAY!</div>`:`<div class="fair px">FAIR</div>`;$$('pban').style.display='flex'}
+  if(banOn){const B=PL.banner;$$('pban').innerHTML=B.k==='hr'?`${B.mine?fireworks(9)+confetti(60):''}<div class="hr${B.mine?' mine':''}"><b class="px">HOMERUN</b><div class="who">${esc(B.nm||'')} · 시즌 ${B.n}호</div>${B.ev?`<div class="hs"><span>${B.ev}<i>km/h</i></span><span>${B.la}<i>°</i></span><span>${B.d}<i>m</i></span></div>`:''}</div>`:`<div class="bwrap">${B.k==='nice'?`<div class="nice px">NICE PLAY!</div>`:`<div class="fair px">FAIR</div>`}${PL.msg?`<div class="bmsg px" style="color:${PL.col||'#fff'}">${esc(PL.msg)}</div>`:''}</div>`;$$('pban').style.display='flex'}
   else if(ban2On){const a=g.t[0],h=g.t[1];$$('pban').innerHTML=`<div class="scg"><div style="background:${TEAMS[a].c1}">${badge(a)}<span>${TEAMS[a].ab}</span></div><b class="px">${g.sc[0]} - ${g.sc[1]}</b><div style="background:${TEAMS[h].c1}"><span>${TEAMS[h].ab}</span>${badge(h)}</div><small>AWAY</small><small></small><small>HOME</small></div>`;$$('pban').style.display='flex'}
   else if(outOn){$$('pban').innerHTML=`<div class="outb px">${PL.outB.n} OUT</div>`;$$('pban').style.display='flex'}
   else $$('pban').style.display='none';
