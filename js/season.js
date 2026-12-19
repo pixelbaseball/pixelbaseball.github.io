@@ -173,7 +173,7 @@ function weekly(){
   if(mo!==G.grMo){const lm=G.grMo+1;G.grMo=mo;const ac=Object.entries(G.grAcc).map(([id,d])=>[G.P[id],d]).filter(([p,d])=>p&&p.t===0&&d);G.grAcc={};
    if(ac.length){ac.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
     mail('육성 코치 한지수','월간 성장 리포트',`${lm}월 훈련 결과입니다.\n\n${ac.slice(0,8).map(([p,d])=>`${d>0?'▲':'▼'} ${p.nm} (${PNAME[p.pos]}, ${p.age}세) 종합 ${d>0?'+':''}${d}`).join('\n')}\n\n젊은 선수는 꾸준히 크고, 서른을 넘긴 선수는 조금씩 기량이 떨어집니다.`,'📈')}}
-  if(R()<SK())storyEvent();aiOffer();G.tradeShock=Math.max(0,(G.tradeShock||0)-2);calcChem();
+  if(R()<SK())storyEvent();aiOffer();aiTrade();G.tradeShock=Math.max(0,(G.tradeShock||0)-2);calcChem();
   const tired=G.teams[0].lu.map(x=>G.P[x.id]).filter(p=>p&&(p.cond??90)<45);
   if(tired.length&&G.phase==='season')mail('트레이너실',pick(['지친 주전들이 있어요','휴식이 필요한 선수들','체력 경고']),`${pick(['체력이 많이 떨어진 선수','숨이 찬 선수들','오늘 몸이 무거워 보이는 선수'])}: ${tired.map(p=>`${p.nm}(${Math.round(p.cond)})`).join(', ')}\n\n체력이 낮으면 타격이 무뎌지고 부상 위험이 커져요. 하루 벤치에서 쉬게 하면 회복돼요. 선수단 → 라인업에서 바꿀 수 있어요.`,'🔋');
 }
@@ -696,9 +696,9 @@ function pval(p){const o=ovr(p),eff=o+Math.max(0,p.pot-o)*PV_POTW(p.age);let v=1
 const TR_PREM=1.03,TR_NEED=1.15;   // 트레이드: 상대가 요구하는 웃돈, 약한 포지션을 채워 줄 때 보너스
 const posGrp=p=>p.pos==='CL'?'RP':p.pos;
 // 상대 팀의 가장 약한 포지션 3곳 (데려갈 선수 ex는 빼고 계산, 난수 없음). 야수는 그 포지션 1등, SP는 4번째, RP는 3번째 투수 OVR 기준
-function aiWeak(t,ex){const ps=G.teams[t].ids.filter(i=>i!==ex).map(i=>G.P[i]).filter(Boolean),cand=['C','1B','2B','3B','SS','LF','CF','RF','SP','RP'];
+function aiWeak(t,ex,k=3){const ps=G.teams[t].ids.filter(i=>i!==ex).map(i=>G.P[i]).filter(Boolean),cand=['C','1B','2B','3B','SS','LF','CF','RF','SP','RP'];
   const sc=pos=>{const m=ps.filter(p=>posGrp(p)===pos).map(ovr).sort((a,b)=>b-a);return pos==='SP'?(m[3]??40):pos==='RP'?(m[2]??40):(m[0]??40)};
-  return cand.map(x=>[x,sc(x)]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0])}
+  return cand.map(x=>[x,sc(x)]).sort((a,b)=>a[1]-b[1]).slice(0,k).map(x=>x[0])}
 const tradeOpen=()=>G.phase==='off'?(G.off.step>=1&&G.off.step<=4):G.round<SFR(30/42);
 function tradeEval(tid,give){
   const tgt=G.P[tid];if(!tgt)return {ok:false,r:0,weak:[]};
@@ -733,6 +733,28 @@ function aiOffer(){
   const pk=cands.sort(()=>R()-.5)[0];if(!pk)return;
   mail(`${TEAMS[t].nm} 단장`,`트레이드 제안: ${ours.nm} ↔ ${pk.nm}`,`안녕하세요, ${TEAMS[t].nm}입니다.\n\n귀 구단의 ${ours.nm}(${PNAME[ours.pos]}, ${ours.age}세)${jo(ours.nm,'을','를')} 원합니다. 대신 저희 ${pk.nm}(${PNAME[pk.pos]}, ${pk.age}세, 종합 약 ${Math.round(ovrView(pk))})을 드리고 싶어요.\n\n${pk.nm}의 정보는 스카우팅 지식 ${pk.kn}%만큼만 알 수 있어요. 선수 이름을 순위 → 팀에서 찾아볼 수 있습니다.`,'📨',
     [{lb:'제안 수락',k:'tradeAcc',pid:pk.id,pid2:ours.id},{lb:'거절',k:'tradeNo',pid:pk.id,pid2:ours.id}]);
+}
+// AI끼리 트레이드: 시즌 중 트레이드 기간에 주마다 AIT_N번, 한 번에 AIT_P 확률로 시도.
+// A팀 약한 포지션(aiWeak 하위 AIT_K곳)의 선수를 B팀(그 포지션 2명 이상)에서 데려오고, A팀이 그 포지션에서 약해지지 않는 선수를 보냄. 가치 비율 pval(준 선수)÷pval(받은 선수) = 0.9~1.15.
+// 연봉: 늘어나는 쪽은 트레이드 뒤 국내 연봉 ≤ max(캡, 지금 연봉) + AIT_SAL(1억) — 이미 캡을 넘긴 팀이 많아서
+const AIT_N=2,AIT_P=.7,AIT_R=[.9,1.15],AIT_SAL=10000,AIT_K=5;
+function aiTrade(){if(G.phase!=='season'||G.round<SFR(5/42)||G.round>=SFR(30/42))return;for(let k=0;k<AIT_N;k++)if(R()<AIT_P)aiTrade1()}
+const payOk=(t,d)=>d<=0||aiPay(t)+d<=Math.max(aiCap(t),aiPay(t))+AIT_SAL;
+function aiTrade1(){
+  const n=G.teams.length;if(n<3)return;const a=ri(1,n-1);let b=ri(1,n-2);if(b>=a)b++;
+  const ok=p=>p&&!p.foreign&&!p.tmp&&!injured(p)&&ovr(p)>=58,P=t=>G.teams[t].ids.map(i=>G.P[i]).filter(ok);
+  const wA=aiWeak(a,null,AIT_K);
+  for(const c of P(b).filter(c=>wA.includes(posGrp(c))&&G.teams[b].ids.filter(i=>G.P[i]&&posGrp(G.P[i])===posGrp(c)).length>=2).sort(()=>R()-.5)){
+    const vc=pval(c),wB=aiWeak(b,c.id);
+    const gs=P(a).filter(g=>{const r=pval(g)/vc;return r>=AIT_R[0]&&r<=AIT_R[1]&&!aiWeak(a,g.id).includes(posGrp(g))&&payOk(a,c.sal-g.sal)&&payOk(b,g.sal-c.sal)});
+    if(!gs.length)continue;
+    const g=gs.sort((x,y)=>(wB.includes(posGrp(y))-wB.includes(posGrp(x)))||R()-.5)[0],ta=G.teams[a],tb=G.teams[b];
+    ta.ids=ta.ids.filter(i=>i!==g.id);tb.ids=tb.ids.filter(i=>i!==c.id);
+    g.t=b;g.num=freeNum(tb);tb.ids.push(g.id);g.cy=0;plog(g,`${TEAMS[b].nm}로 트레이드`);
+    c.t=a;c.num=freeNum(ta);ta.ids.push(c.id);c.cy=0;plog(c,`${TEAMS[a].nm}로 트레이드`);
+    autoTeam(ta);autoTeam(tb);
+    {const art=tradeArt(a,b,[g.id],[c.id]);news(`[트레이드] ${TEAMS[a].ab} ${c.nm} ↔ ${TEAMS[b].ab} ${g.nm}`,art?'📸':'🔁',art)}
+    return true}
 }
 // ================= 연장계약 =================
 function extendAsk(p,yrs){return Math.round(askSal(p)*(1+.04*yrs)/100)*100}   // 나이 할인은 askSal에 들어 있음
