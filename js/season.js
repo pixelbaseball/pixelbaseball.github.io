@@ -872,8 +872,11 @@ function rosterCheck(){
 function aiNeedPos(t){const ps=G.teams[t].ids.map(i=>G.P[i]).filter(Boolean),cand=[...BAT_POS.slice(0,9),'SP','SP','RP'];
   const sc=pos=>{const m=ps.filter(p=>p.pos===pos||(pos==='SP'&&p.pos==='SP')).map(ovr).sort((a,b)=>b-a);return pos==='SP'?(m[3]??40):(m[0]??40)};
   return [...cand].sort((a,b)=>sc(a)-sc(b)+(R()-.5)*6)[0]}
-function aiForeignFill(){for(let t=1;t<G.teams.length;t++){
-  for(let k=0;k<4&&fCount(t)<FLIM;k++){const fa=G.teams[t].ids.map(i=>G.P[i]).filter(p=>p&&p.foreign),nA=fa.filter(p=>p.fgT!=='B').length,kind=nA<AIF_NA?'A':'B';
+// v0.97.63: A등급은 꼬리표(fgT)가 아니라 지금 OVR로 판단(`AIF_AQ` 이상). 에이스급이 없고 외국인이 꽉 찼으면 가장 약한 외국인을 내보내고 A등급을 새로 뽑음
+const AIF_AQ=82;
+function aiForeignFill(){for(let t=1;t<G.teams.length;t++){const tm=G.teams[t],fa0=tm.ids.map(i=>G.P[i]).filter(p=>p&&p.foreign);
+  if(fa0.length>=FLIM&&fa0.filter(p=>ovr(p)>=AIF_AQ).length<AIF_NA){const w=fa0.sort((a,b)=>ovr(a)-ovr(b))[0];tm.ids=tm.ids.filter(i=>i!==w.id);w.t=-9;plog(w,`${TEAMS[t].nm}에서 방출`);news(`[외국인] ${TEAMS[t].ab}, ${w.nm}(${PNAME[w.pos]}) 방출 — 새 에이스를 찾는다`,'🌏')}
+  for(let k=0;k<4&&fCount(t)<FLIM;k++){const fa=tm.ids.map(i=>G.P[i]).filter(p=>p&&p.foreign),nA=fa.filter(p=>ovr(p)>=AIF_AQ).length,kind=nA<AIF_NA?'A':'B';
     const room=AIF_CAP-aiPayF(t),pos=aiNeedPos(t);let p=null;for(let j=0;j<10;j++){const q=genFgn(-3,pos,kind);if(q.sal<=room){p=q;break}if(!p||q.sal<p.sal)p=q}
     p.sal=Math.max(3000,Math.min(p.sal,room));p.kn=ri(8,30);G.P[p.id]=p;sign(p,t,p.sal,ri(1,2));if(!p.artDone)news(`[외국인] ${TEAMS[t].ab}, 새 외국인 ${PNAME[p.pos]} ${p.nm} 영입`,'🌏')}}}
 const fCount=t=>G.teams[t].ids.filter(i=>G.P[i]&&G.P[i].foreign).length;
