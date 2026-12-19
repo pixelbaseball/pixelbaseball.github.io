@@ -94,7 +94,7 @@ function relPoint(p){const R=pRelPx(p),sx0=PCX+(R[0]-32)*PSC,sy=MOUND_Y+(R[1]-PF
 // 예전 카메라(1.1m·지평선 156)에서 잡은 발 위치 → 지금 카메라로: 땅 위 점은 y = PHZ + 높이×s
 const FANCH=Object.fromEntries(Object.entries({LF:[34,163,11],CF:[118,161,10],RF:[150,163,11],SS:[58,170,17],'2B':[124,170,17],'3B':[24,180,20],'1B':[158,180,20]}).map(([k,[x,y,h]])=>[k,[x,Math.round(PHZ+PCAMY*(y-156)/1.1),h]]));
 function drawFielders(now){
-  const F=fielders(PL.g);
+  const F=fielders(PL.g,PL.ft);   // 이번 타석의 수비 팀(3아웃 뒤 공수가 바뀌어도 결과 화면이 끝날 때까지 그대로)
   for(const k of['LF','CF','RF','SS','2B','3B','1B']){const p=F[k],[x,y,h]=FANCH[k],w=Math.round(h*20/24),bob=Math.round(Math.sin(now/500+x)*.5);
     pg.globalAlpha=.3;fr(x-w/2,y-1,w,2,'#000');pg.globalAlpha=1;pg.drawImage(avC(p),Math.round(x-w/2),Math.round(y-h+bob),w,h)}
 }
@@ -442,8 +442,8 @@ function paintPlay(){
   {const hd=document.querySelector('.phud');if(hd)hd.classList.toggle('mini',!(G.opt&&G.opt.hudFull))}
   {const pl=document.getElementById('pline');if(pl){const us=a===0?0:1,th=1-us,mine=g.sc[us],opp=g.sc[th],res=mine>opp?'lead':mine<opp?'trail':'tie',atk=g.half===us;
     pl.innerHTML=`<span class="plt"><i style="background:${TEAMS[0].c1}"></i>${esc(TEAMS[0].ab)}</span><b class="pls ${res}">${mine}</b><span class="plc">:</span><b class="pls">${opp}</b><span class="plt"><i style="background:${TEAMS[us?a:h].c1}"></i>${esc(TEAMS[us?a:h].ab)}</span><span class="pli">${g.inn}회${g.half?'말':'초'} · ${g.outs}아웃 · ${atk?'⚾ 공격':'🧤 수비'}</span>`}}
-  const ft=1-g.half;
-  if(PL.b&&PL.p){document.getElementById('pcl').innerHTML=cardB(PL.b,g,g.half);document.getElementById('pcr').innerHTML=cardP(PL.p,g,ft)}
+  const ft=PL.ft??1-g.half;
+  if(PL.b&&PL.p){document.getElementById('pcl').innerHTML=cardB(PL.b,g,1-ft);document.getElementById('pcr').innerHTML=cardP(PL.p,g,ft)}
   const big=document.getElementById('pbig');big.textContent=PL.msg||'';big.style.color=PL.col||'#fff';document.getElementById('psub').textContent=PL.sub||'';
   const tk=document.getElementById('ptick');tk.innerHTML=PL.ticker.map(t=>`<p>${esc(t)}</p>`).join('');tk.style.display=PL.fv||PL.st==='select'||PL.st==='gauge'?'none':'';
   const tm=document.getElementById('ptime');
@@ -641,7 +641,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
 function drawFieldView(now){
   const v=PL.fv,e=(now-v.t0)/1000;pg.drawImage(fieldBg(),0,0);
   // 수비수
-  const T=TEAMS[PL.g.t[1-PL.g.half]];
+  const T=TEAMS[PL.g.t[PL.ft??1-PL.g.half]];
   for(const k of['LF','CF','RF','SS','2B','3B','1B','P','C']){
     let [x,z]=FPOS[k];const p=v.F[k];
     if(k===v.catcher){const tgt=v.pts[Math.min(v.catchI,v.pts.length-1)],tz=v.type==='HR'?Math.min(Math.hypot(tgt[0],tgt[2]),v.pts[v.catchI]?110:110):0;
@@ -723,7 +723,7 @@ function drawPitchCam(now){
   pg.drawImage(pitchBg(),0,0);
   const g=PL.g,b=PL.b,p=PL.p,st=PL.st;
   // 포수
-  const ft=1-g.half,tm=G.teams[g.t[ft]],cx=(tm.lu.find(x=>x.pos==='C')||{}).id,cat=G.P[cx]||p;
+  const ft=PL.ft??1-g.half,tm=G.teams[g.t[ft]],cx=(tm.lu.find(x=>x.pos==='C')||{}).id,cat=G.P[cx]||p;
   const cs=catcherSprite(cat);pg.drawImage(cs,PCX-38,qzy(0)-62,77,64);
   // 타자 (우타=화면 오른쪽)
   const swing=PL.sw&&now-PL.sw.t<400,bs=batterFront(b,swing),bw=34*2.8,bh=26*2.8,right=b.bats!=='L';

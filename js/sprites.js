@@ -373,8 +373,8 @@ function clearSprites(){for(const k in SPC)delete SPC[k]}
 // ---- 수비 위치 (미터, x+는 1루/우익수 쪽, z는 홈에서 투수 방향 거리)
 const FPOS={C:[0,-1.2],P:[0,18.4],'1B':[14.5,26],'2B':[8,36],SS:[-8.5,35],'3B':[-14.5,26],LF:[-29,74],CF:[0,88],RF:[29,74]};
 const FNAME={C:'포수',P:'투수','1B':'1루수','2B':'2루수',SS:'유격수','3B':'3루수',LF:'좌익수',CF:'중견수',RF:'우익수'};
-function fielders(g){
-  const ft=1-g.half,t=g.t[ft],tm=G.teams[t],m={};
+function fielders(g,ft0){
+  const ft=ft0??1-g.half,t=g.t[ft],tm=G.teams[t],m={};
   tm.lu.forEach(x=>{if(x.pos!=='DH'&&G.P[x.id])m[x.pos]=G.P[x.id]});
   m.P=G.P[g.cur[ft].id];
   for(const k in FPOS)if(!m[k])m[k]=m.P;
