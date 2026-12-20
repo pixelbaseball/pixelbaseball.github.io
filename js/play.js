@@ -652,6 +652,9 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
       if(plan.dp){thr(B,B1,e1+.35,ca);code.push(P1?1:3)}
       else if(g.outs<2){const fl2=Math.hypot(B1[0]-B[0],B1[1]-B[1])/(18+(ca??50)*.22);thr(B,B1,Math.max(e1+.35,tRun+.15-fl2),ca)}}   // 병살 실패: 1루로 던지지만 타자가 먼저 닿는다
     if(plan.dp&&plan.dir&&!forced)plan.dir.code=code.join('-');throwTo=null}
+  else if(type==='E'){const L=Math.hypot(cp[0],cp[1])||1,rp=fieldClamp(cp[0]+cp[0]/L*7,cp[1]+cp[1]/L*7);   // 실책: 공이 글러브 밑으로 빠져 뒤로 7m 굴러감, 잡은 선수가 쫓아감, 1루는 베이스 커버만
+    throws.push({from:cp,to:rp,s:tCatch,e:tCatch+.9,roll:1});step={to:rp,t0:tCatch+.15,t1:tCatch+1.3};throwTo=null;
+    if(catcher!=='1B')moves['1B']={to:[B1[0]-.6,B1[1]-.4],t0:0,t1:.7};else moves.P={to:[B1[0]-.3,B1[1]-.8],t0:.1,t1:tCatch+.45}}
   else if(type==='FO'&&[4,-1].includes(plan.d[2])&&g.bases[2]){leadT=thr(cp,BASES[4],tCatch+.7,armV,.75)}   // 희생플라이 태그업: 외야수 홈 송구
   else if(throwTo){const hb=type==='2B'?[4,-1].includes(plan.d[0])&&g.bases[0]:type==='1B'&&[4,-1].includes(plan.d[1])&&g.bases[1],
       tb=type==='1B'&&!hb&&[3,-1].includes(plan.d[0])&&g.bases[0];   // 홈 승부 우선, 아니면 1루 주자 3루 승부
@@ -668,7 +671,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
   const fp=F[catcher];
   const pos={1:'1루',2:'2루',3:'3루'};
   info=`비거리 ${dist}m · 타구속도 ${o.ev}km/h · 발사각 ${o.la}°`;
-  text={FO:`${FNAME[catcher]} ${fp.nm} 포구! 뜬공 아웃`,LO:`${FNAME[catcher]} ${fp.nm} 직선타 처리`,PO:`${FNAME[catcher]} ${fp.nm} 내야 뜬공 처리`,GO:`${FNAME[catcher]} ${fp.nm} 땅볼 처리 → 1루 아웃`,E:`${FNAME[catcher]} ${fp.nm} 포구 실책! 타자 출루`,HR:`담장을 넘어갑니다! ${FNAME[catcher]} ${fp.nm}가 바라만 봅니다`,'1B':`${FNAME[catcher]} 앞 안타`,'2B':`${COURSE[courseOf(o.spray)].nm} 2루타!`,'3B':`${COURSE[courseOf(o.spray)].nm} 3루타!`}[type]||'';
+  text={FO:`${FNAME[catcher]} ${fp.nm} 포구! 뜬공 아웃`,LO:`${FNAME[catcher]} ${fp.nm} 직선타 처리`,PO:`${FNAME[catcher]} ${fp.nm} 내야 뜬공 처리`,GO:`${FNAME[catcher]} ${fp.nm} 땅볼 처리 → 1루 아웃`,E:`${FNAME[catcher]} ${fp.nm} 포구 실책! 공이 뒤로 빠졌다, 타자 출루`,HR:`담장을 넘어갑니다! ${FNAME[catcher]} ${fp.nm}가 바라만 봅니다`,'1B':`${FNAME[catcher]} 앞 안타`,'2B':`${COURSE[courseOf(o.spray)].nm} 2루타!`,'3B':`${COURSE[courseOf(o.spray)].nm} 3루타!`}[type]||'';
   if(PL.infHit)text=`${FNAME[catcher]} ${fp.nm}의 송구보다 빨랐다! 내야 안타`;
   if(['1B','2B','FO'].includes(type)&&leadT!=null){const oi=plan.d.findIndex((x,i)=>x===-1&&g.bases[i]),hm=!(type==='1B'&&!([4,-1].includes(plan.d[1])&&g.bases[1]))?'홈':'3루';   // 송구·주루 경주 결과
     text+=oi>=0?` — ${hm} 송구, 태그 아웃!`:` — ${type==='FO'?'태그업, ':''}${hm} 승부… 세이프!`}
@@ -730,7 +733,7 @@ function drawFieldView(now){
   if(i<=v.ballEnd){const q=v.pts[Math.min(i,v.pts.length-1)];bx=q[0];bh=q[1];by=q[2]}
   else{const q=v.pts[v.ballEnd];bx=q[0];by=q[2];bh=0;
     if(v.throws&&v.throws.length){let seg=null;for(const t of v.throws){if(e>=t.s)seg=t}
-      if(seg){const tt=Math.max(0,Math.min(1,(e-seg.s)/Math.max(.15,seg.e-seg.s)));bx=seg.from[0]+(seg.to[0]-seg.from[0])*tt;by=seg.from[1]+(seg.to[1]-seg.from[1])*tt;bh=tt<1?Math.sin(tt*Math.PI)*2:.8}else bh=1.2}
+      if(seg){const tt=Math.max(0,Math.min(1,(e-seg.s)/Math.max(.15,seg.e-seg.s)));bx=seg.from[0]+(seg.to[0]-seg.from[0])*tt;by=seg.from[1]+(seg.to[1]-seg.from[1])*tt;bh=seg.roll?(tt<1?0:.8):tt<1?Math.sin(tt*Math.PI)*2:.8}else bh=1.2}
     else if(v.throwTo){const tt=Math.max(0,Math.min(1,(e-v.ballEnd/60-v.transfer)/Math.max(.2,v.tThrow-v.transfer)));bx=bx+(v.throwTo[0]-bx)*tt;by=by+(v.throwTo[1]-by)*tt;bh=Math.sin(tt*Math.PI)*2}
     else if(v.type!=='HR'&&v.catcher){const [cx,cz]=[v.pts[v.catchI][0],v.pts[v.catchI][2]];bx=cx;by=cz;bh=1.2}}
   const [gx,gy]=fm(bx,by);pg.globalAlpha=.4;fr(gx-1,gy,3,1,'#000');pg.globalAlpha=1;
