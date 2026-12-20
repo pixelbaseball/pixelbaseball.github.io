@@ -164,7 +164,7 @@ function classify(ev,la,spray,fl,b){
 
 // ---------- 흐름 ----------
 function startPlay(mode){V.toast=[];{const t=document.getElementById("toasts");if(t)t.remove()}
-  const r=roundOn(G.day),m=ourM(r);
+  const m=curM();
   const g=newGameSim(m.h,m.a,true);say(g,`— 1회초 ${TEAMS[m.a].ab} 공격 —`,'h');
   PL={g,mode,me:m.h===0?1:0,st:'idle',cur:{x:PCX,y:(ZTy+ZBy)/2},tgt:{x:PCX,y:(ZTy+ZBy)/2},pt:null,cnt:{b:0,s:0,n:0},msg:'',sub:'',ticker:[],sw:null,hit:null,fx:null,shake:0,ft:0,res:null};
   LG=g;V.v='play';render();scrollTo(0,0);
@@ -519,7 +519,7 @@ function playAct(a,d){
   if(a==='pmute'){G.mute=!G.mute;save();paintPlay();return}
   if(a==='pvib'){G.opt=G.opt||{};G.opt.noVib=!G.opt.noVib;save();paintPlay();return}
   if(a==='phome'){if(!(PL.askHome&&performance.now()-PL.askHome<3000)){PL.askHome=performance.now();paintPlay();setTimeout(()=>{if(PL&&PL.askHome){PL.askHome=0;paintPlay()}},3000);return}
-    const g=PL.g;clearTimeout(PL.halfT);g.fullAuto=true;g.sugg=null;g.halfFlag=0;runSim(g);stopPlay();playRound(roundOn(G.day),g);LG=g;PL=null;V.v='hub';V.tab='home';render();scrollTo(0,0);return}
+    const g=PL.g;clearTimeout(PL.halfT);g.fullAuto=true;g.sugg=null;g.halfFlag=0;runSim(g);stopPlay();ourDone(g);LG=g;PL=null;V.v='hub';V.tab='home';render();scrollTo(0,0);return}
   if(a==='halfgo'){halfGo();return}
   if(a==='tutok'){G.tutPlay=1;save();PL.st='idle';paintPlay();setTimeout(()=>nextPA(true),200);return}
   if(a==='throw'){if(PL.st==='select'){PL.st='gauge';PL.gt=performance.now();PL.gr=26;paintPlay()}else if(PL.st==='gauge')gaugeStop();return}
@@ -553,7 +553,7 @@ function playAct(a,d){
   if(a==='pickx'){PL.st=PL.prevSt||'select';paintPlay();return}
   if(a==='pick'){const g=PL.g,nid=+d.v,op=PL.p.id;subPitcher(g,PL.ft,nid);PL.p=G.P[nid];PL.st=PL.prevSt||'select';PL.cut={pid:nid,op,team:0,t:performance.now()};PL.until=performance.now()+2600;paintPlay();return}
   if(a==='autoall'){if(!(PL.askAll&&performance.now()-PL.askAll<3000)){PL.askAll=performance.now();PL.sub='한 번 더 누르면 남은 경기를 끝까지 자동으로 진행해요 · 직접 플레이로 돌아올 수 없어요';paintPlay();setTimeout(()=>{if(PL&&PL.askAll){PL.askAll=0;paintPlay()}},3000);return}PL.askAll=0;PL.g.fullAuto=true;PL.g.sugg=null;PL.g.halfFlag=0;{const el=document.getElementById('phalf');if(el)el.hidden=true}runSim(PL.g);PL.st='over';PL.pt=null;paintPlay();return}
-  if(a==='playpost'){stopPlay();playRound(roundOn(G.day),PL.g);LG=PL.g;PL=null;V.v='post';render();scrollTo(0,0);return}
+  if(a==='playpost'){stopPlay();ourDone(PL.g);LG=PL.g;PL=null;V.v='post';render();scrollTo(0,0);return}
 }
 
 // ================= 타구 추적 화면 (경기장 전체) =================

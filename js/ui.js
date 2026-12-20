@@ -14,7 +14,7 @@ function render(){
   if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
   const f={fired:vFired,title:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
   const ks={};app.querySelectorAll('[data-keep]').forEach(e=>ks[e.dataset.keep]=e.scrollTop);   // 안쪽 스크롤 목록은 다시 그려도 위치 유지
-  app.innerHTML=f()+adModal()+modalHtml()+offModal()+trModal()+trAskModal()+revModal()+retModal()+toastHtml();
+  app.innerHTML=f()+adModal()+modalHtml()+offModal()+postModal()+trModal()+trAskModal()+revModal()+retModal()+toastHtml();
   app.querySelectorAll('[data-keep]').forEach(e=>{if(ks[e.dataset.keep])e.scrollTop=ks[e.dataset.keep]});
   if(V.v==='title')startTitle();
   if(V.v==='new1')drawPick();
@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.77</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.78</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -675,12 +675,12 @@ function tOff(){
 
 // ---- 경기 전
 function vPre(){
-  const r=roundOn(G.day),m=ourM(r),home=m.h===0,op=home?m.a:m.h;
+  const m=curM(),home=m.h===0,op=home?m.a:m.h,PS=G.phase==='post'&&G.post.ser;
   const sp=t=>{const tm=G.teams[t];return G.P[tm.rotn[tm.rot%tm.rotn.length]]};
   const card=t=>{const p=sp(t);return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center" data-p="${p.id}"><img class="av${tierC(p)}" src="${av(p)}" style="width:60px;height:72px" alt=""><span>${esc(p.nm)}</span><small class="muted">${p.s.w||0}승 ${p.s.l||0}패 · ERA ${era(p.s)}</small></div>`};
   const lu=G.teams[0].lu,md=V.pmode||'hl';
   const wx=['맑음 ☀️ 18°C','구름 조금 ⛅ 16°C','쌀쌀함 🌙 12°C'][G.day%3];
-  return `<div class="mt"><button class="btn w" data-a="back" style="align-self:flex-start">← 홈으로</button><section class="pn" style="text-align:center"><h3 style="justify-content:center">${fD(G.day)} · ${home?`${CP()}`:TEAMS[op].home+' 구장'}</h3>
+  return `<div class="mt"><button class="btn w" data-a="back" style="align-self:flex-start">← 홈으로</button><section class="pn" style="text-align:center"><h3 style="justify-content:center">${PS?`${PS.nm} ${m.gi+1}차전 (${PS.w[0]}:${PS.w[1]})`:fD(G.day)} · ${home?`${CP()}`:TEAMS[op].home+' 구장'}</h3>
   <div class="nm"><div class="tm">${badge(home?op:0,1)}<span>${TEAMS[home?op:0].ab}</span><small class="muted">${rec(home?op:0)} · ${rank(home?op:0)}위</small></div><div class="vs px">VS</div><div class="tm">${badge(home?0:op,1)}<span>${TEAMS[home?0:op].ab}</span><small class="muted">${rec(home?0:op)} · ${rank(home?0:op)}위</small></div></div>
   <p class="muted" style="margin:10px 0 0;font-size:14px">${wx} · 18:30 플레이볼</p></section>
   <section class="pn"><h3>예고 선발</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${card(home?op:0)}${card(home?0:op)}</div></section>
@@ -729,7 +729,7 @@ function drawField(g){
   for(let i=0;i<3;i++){f(6+i*9,6,7,7,'#2a1d14');f(7+i*9,7,5,5,i<g.outs?'#ff5a4f':'#1a3a24')}
 }
 function vPost(){
-  const g=LG,r=G.round-1,m=ourM(r),home=m.h===0,me=home?1:0,us=g.sc[me],th=g.sc[1-me],res=us>th?'W':us<th?'L':'T';
+  const g=LG,home=g.t[1]===0,me=home?1:0,us=g.sc[me],th=g.sc[1-me],res=us>th?'W':us<th?'L':'T';
   const ids=g.lu[me],pit=g.used[me];
   const mvp=Object.entries(g.bx).filter(([id])=>G.P[id]&&G.P[id].t===0).map(([id,b])=>[G.P[id],b.h*2+b.hr*4+b.rbi*2+b.r+(b.outs/3)*1.2+b.kp*.6-b.er*1.5+b.w*3+b.sv*3]).sort((a,b)=>b[1]-a[1])[0];
   const wl=k=>{const e=Object.entries(g.bx).find(([,b])=>b[k]);return e&&G.P[e[0]]?G.P[e[0]].nm:'-'};
@@ -846,6 +846,8 @@ app.addEventListener('click',e=>{
   if(a==='noad'){buyNoAd();render();return}
   if(a==='adm'){const el=document.getElementById('admc');toast(admUnlock(el?el.value:''));render();return}
   if(a==='postall'){postAll();save();render();return}
+  if(a==='postpopx'){if(G.post)G.post.pop=0;save();V.v='hub';V.tab='home';render();scrollTo(0,0);return}
+  if(a==='postresx'){V.postRes=0;render();return}
   if(a==='fsgo'){V.xMsg=fsRequest(V.fsPos||'SP',V.fsTier||'mid',V.fsLv||3);render();return}
   if(a==='new'){let n=0;for(let i=1;i<=SLOTS&&!n;i++)if(!slotInfo(i))n=i;if(n){SLOT=n;V.v='new1'}else{V.slotNew=1;V.v='slots'}render();return}
   if(a==='slots'){V.slotNew=0;V.v='slots';render();return}
@@ -889,11 +891,11 @@ app.addEventListener('click',e=>{
   if(a==='dauto'){draftAuto();save();render();return}
   if(a==='play'){guide('play');ac();startPlay(V.pmode||'hl');return}
   if(a==='watch'||a==='quick'){
-    const r=roundOn(G.day),m=ourM(r);LG=newGameSim(m.h,m.a,true);say(LG,`— 1회초 ${TEAMS[m.a].ab} 공격 —`,'h');
-    if(a==='quick'){runSim(LG);playRound(r,LG);V.v='post'}else{speed=1;V.v='live'}
+    const m=curM();LG=newGameSim(m.h,m.a,true);say(LG,`— 1회초 ${TEAMS[m.a].ab} 공격 —`,'h');
+    if(a==='quick'){runSim(LG);ourDone(LG);V.v='post'}else{speed=1;V.v='live'}
     render();scrollTo(0,0);return}
   if(a==='skip'){runSim(LG);paintLive();return}
-  if(a==='post'){playRound(roundOn(G.day),LG);V.v='post';render();scrollTo(0,0);return}
+  if(a==='post'){ourDone(LG);V.v='post';render();scrollTo(0,0);return}
   if(a==='back'){V.v='hub';V.tab='home';render();scrollTo(0,0);return}
 });
 window.__dbg={get G(){return G},cont,V,get PL(){return PL}};
@@ -1095,16 +1097,35 @@ function vFired(){const h=G.hist,w=h.reduce((a,x)=>a+x.w,0),l=h.reduce((a,x)=>a+
 
 // ---- 포스트시즌 화면
 function tPost(){const P=G.post,S=P.ser,sd=P.seed;
-  const seeds=`<div class="pseed">${sd.map((t,i)=>`<div class="${t===0?'me':''}"><span class="px">${i+1}</span>${badge(t)}<span>${TEAMS[t].ab}</span></div>`).join('')}</div>`;
   const done=P.log.map(x=>`<div class="pser"><b>${x.nm}</b><span>${badge(x.W)} ${TEAMS[x.W].ab} <b>${x.w[0]>x.w[1]?x.w[0]:x.w[1]}</b> - ${Math.min(...x.w)} ${TEAMS[x.L].ab}</span></div>`).join('');
   const cur=S?`<section class="pn"><h3>${S.nm}<small>${S.need===2?'4위 1승 어드밴티지 · 2선승':S.need+'선승'}</small></h3>
     <div class="psc">${badge(S.hi,1)}<b class="px">${S.w[0]} : ${S.w[1]}</b>${badge(S.lo,1)}</div><div class="psn"><span>${TEAMS[S.hi].nm}</span><span>${TEAMS[S.lo].nm}</span></div>
     ${S.games.map((g,i)=>`<div class="pg"><span>${i+1}차전</span><span>${TEAMS[g.a].ab} ${g.as} : ${g.hs} ${TEAMS[g.h].ab}</span><span>${badge(g.win)}</span></div>`).join('')}
-    ${S.hi===0||S.lo===0?`<p class="chip" style="margin:8px 0 0">⚾ ${CK()} 경기! 상단 「다음 경기」로 진행해요</p>`:''}</section>`:'';
-  return `<section class="pn"><h3>${G.year} 포스트시즌<small>우승 상금 ${won(POST_PRIZE.champ)}</small></h3>${seeds}${P.ours?`<p class="chip" style="margin:8px 0 0">${esc(P.ours)}</p>`:''}</section>${cur}
+    ${S.hi===0||S.lo===0?`<p class="chip" style="margin:8px 0 0">⚾ ${CK()} 경기! 상단 「다음 경기」를 누르면 직접 플레이할 수 있어요</p>`:''}</section>`:'';
+  return `<section class="pn"><h3>${G.year} 포스트시즌</h3>${bracketHtml()}${P.ours?`<p class="chip" style="margin:8px 0 0">${esc(P.ours)}</p>`:''}</section>${cur}
   ${done?`<section class="pn"><h3>지난 시리즈</h3>${done}</section>`:''}
   <section class="pn"><button class="btn w" style="width:100%" data-a="postall">포스트시즌 끝까지 진행</button>
   <p class="muted" style="font-size:13px;margin:8px 0 0">상금: 우승 ${won(POST_PRIZE.champ)} · 준우승 ${won(POST_PRIZE.runner)} · PO ${won(POST_PRIZE.po)} · 준PO ${won(POST_PRIZE.spo)} · WC ${won(POST_PRIZE.wc)}</p></section>${mailList()}`}
+// 포스트시즌 대진표 (계단식: 와일드카드 승자가 한 칸씩 위로). 위에서부터 한국시리즈 → 와일드카드
+function bracketHtml(){const P=G.post,sd=P.seed,rows=[];
+  for(let k=3;k>=0;k--){const hi=k===0?sd[3]:sd[3-k],lo=k===0?sd[4]:(P.log[k-1]?P.log[k-1].W:null),L=P.log[k],cur=P.stage===k&&P.ser?P.ser:null;
+    const slot=(t,lab)=>t==null?`<span class="bsl q"><i>?</i><small>${lab}</small></span>`:`<span class="bsl${t===0?' me':''}${L?(L.W===t?' win':' lose'):''}">${badge(t)}<small>${TEAMS[t].ab}</small></span>`;
+    const w=L?L.w:cur?cur.w:null,sc=w?`<b class="px">${w[0]}:${w[1]}</b>`:'<b class="px">VS</b>';
+    rows.push(`<div class="brow${cur?' now':''}"><span class="bnm">${POST_ST[k][0]}<small>${POST_ST[k][1]}선승${k===0?' · 4위 1승':''}</small></span><div class="bm">${slot(hi,(sd.indexOf(hi)+1)+'위')}${sc}${slot(lo,POST_ST[k-1]?POST_ST[k-1][0].replace('플레이오프','PO').replace('와일드카드','WC')+' 승자':'')}</div></div>`)}
+  const ch=P.champ!=null?`<div class="bch">${pxi('🏆')} 우승 ${badge(P.champ)} ${TEAMS[P.champ].nm}</div>`:`<div class="bch">${pxi('🏆')} 우승 상금 ${won(POST_PRIZE.champ)}</div>`;
+  return `<div class="brk">${ch}${rows.join('<div class="bup">▲</div>')}</div>`}
+function postModal(){if(!G||!G.post||V.v!=='hub')return '';const P=G.post;
+  if(V.postRes&&P.last){const x=P.last,nx=G.phase==='post'&&postMatch(),ours=nx&&(nx.h===0||nx.a===0);
+    const nxt=G.phase!=='post'?'포스트시즌이 끝났어요.':nx?`다음 경기: ${P.ser.nm} ${nx.gi+1}차전 ${TEAMS[nx.a].ab} @ ${TEAMS[nx.h].ab}${ours?` — ${CK()} 경기! 직접 플레이할 수 있어요`:''}`:'';
+    return `<div class="modal" data-a="postresx"><div class="mbox" data-a="noop"><h3 style="margin:0 0 8px">${x.nm} ${x.gi+1}차전 결과</h3>
+    <div class="psc" style="gap:12px">${badge(x.a,1)}<b class="px" style="font-size:20px">${x.as} : ${x.hs}</b>${badge(x.h,1)}</div>
+    <div class="psn" style="display:flex;justify-content:space-between;font-size:13px"><span>${TEAMS[x.a].nm} (원정)</span><span>${TEAMS[x.h].nm} (홈)</span></div>
+    <p style="margin:10px 0 4px;font-size:15px"><b>${TEAMS[x.win].nm}</b> 승리 · 시리즈 ${TEAMS[x.hi].ab} ${x.w[0]} : ${x.w[1]} ${TEAMS[x.lo].ab}${x.end?` — <b>${TEAMS[x.win].ab} ${x.nm==='한국시리즈'?'우승!':'다음 라운드 진출'}</b>`:''}</p>
+    <p class="muted" style="margin:0 0 12px;font-size:13px">${nxt}</p><button class="btn g" style="width:100%" data-a="postresx">확인</button></div></div>`}
+  if(P.pop&&G.phase==='post')return `<div class="modal" data-a="postpopx"><div class="mbox" data-a="noop"><h3 style="margin:0 0 8px">${G.year} 포스트시즌 대진표</h3>
+    ${bracketHtml()}<p class="muted" style="margin:8px 0 12px;font-size:13px">${P.seed.includes(0)?`${CK()}는 ${P.seed.indexOf(0)+1}위로 진출! 우리 경기는 직접 플레이할 수 있어요.`:'홈에서 「다음 경기」를 눌러 한 경기씩 진행해요.'}</p>
+    <button class="btn g" style="width:100%" data-a="postpopx">확인</button></div></div>`;
+  return ''}
 // ---- 시즌 결산 페이지
 // ================= 시상식 연출 =================
 // 수상자 한 줄 기록: 타자는 타율·홈런·타점, 투수는 승·ERA·탈삼진
@@ -1197,7 +1218,7 @@ function retModal(){if(V.retPop==null)return '';if(!G||V.v!=='hub'||G.phase!=='o
   <p class="rtq">“${RT_WORDS[(G.year+i)%RT_WORDS.length]}”<small>— ${esc(p.nm)}</small></p>
   ${rnBox}</section></div>
   <button class="btn g rvnx" data-rtp="${last?'x':i+1}">${last?'은퇴식 닫기':'다음 은퇴식 ▶'}</button></div></div>`}
-function revModal(){const R=G&&G.review;if(!R||!R.pop||V.v!=='hub'||G.phase!=='off')return '';const P=revParts(R),pg=R.pop;
+function revModal(){const R=G&&G.review;if(!R||!R.pop||V.v!=='hub'||G.phase!=='off'||V.postRes)return '';const P=revParts(R),pg=R.pop;
   const body=pg===1?P.summ+P.lead+P.ops:pg===2?ggStage(R):awardStage(R,AWN)||`<section class="pn"><h3>${R.y} 시상식</h3><p class="muted" style="margin:0">수상자가 없어요.</p></section>`;
   const nx=pg===1?'골든글러브 시상식 ▶':pg===2?'MVP·개인상 시상식 ▶':'결산 닫기';
   return `<div class="rvm" role="dialog" aria-modal="true" aria-label="${R.y} 시즌 결산"><div class="rvbox"><div class="rvdots">${[1,2,3].map(i=>`<i class="${i===pg?'on':i<pg?'done':''}"></i>`).join('')}</div><div class="rvin">${body}</div><button class="btn g rvnx" data-rvp="1">${nx}</button></div></div>`}

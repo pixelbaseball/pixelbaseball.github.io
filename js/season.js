@@ -325,7 +325,7 @@ function simTo(ti){let w=0,l=0,n=0,why='';if(G.sched[ti]&&ti-nextOur()>=SKIP_N)r
   save();return {n,w,l,why}}
 function cont(){
   if(G.phase==='off'){offNext();return}
-  if(G.phase==='post'){postNext();save();V.v='hub';render();return}
+  if(G.phase==='post'){if(postOurs()){V.v='pre';render();scrollTo(0,0);return}postNext();V.postRes=1;save();V.v='hub';V.tab='home';render();return}
   if(G.over)return;
   const r=roundOn(G.day);
   if(r>=0&&!G.sched[r].done){V.v='pre';render();scrollTo(0,0);return}
@@ -953,16 +953,23 @@ const SUP_BASE=50000,SUP_RANK=[100000,70000,50000,30000,20000,0,0,0,0,0],SUP_WP=
 const POST_PRIZE={champ:300000,runner:100000,po:50000,spo:30000,wc:10000};
 function startPost(){const t=table().slice(0,5).map(x=>x.t);G.phase='post';G.fans0=G.fans;
   G.post={seed:t,stage:0,ser:null,log:[],ours:t.includes(0)?null:'포스트시즌 진출 실패',champ:null,runner:null,prize:0};
-  newSeries();mail('픽셀리그 사무국',`${G.year} 포스트시즌 개막`,`정규시즌 상위 5팀이 포스트시즌에 진출했습니다.\n\n${t.map((x,i)=>`${i+1}위 ${TEAMS[x].nm}`).join('\n')}${t.includes(0)?`\n\n🎉 ${CK()} 포스트시즌 진출!`:''}`,'🏆')}
+  newSeries();G.post.pop=1;mail('픽셀리그 사무국',`${G.year} 포스트시즌 개막`,`정규시즌 상위 5팀이 포스트시즌에 진출했습니다.\n\n${t.map((x,i)=>`${i+1}위 ${TEAMS[x].nm}`).join('\n')}${t.includes(0)?`\n\n🎉 ${CK()} 포스트시즌 진출!`:''}`,'🏆')}
 const POST_ST=[['와일드카드',2,1],['준플레이오프',3,0],['플레이오프',3,0],['한국시리즈',4,0]];
 function newSeries(){const P=G.post,sd=P.seed;let hi,lo;
   if(P.stage===0){hi=sd[3];lo=sd[4]}else{hi=sd[3-P.stage];lo=P.lastWin}
   const [nm,need,adv]=POST_ST[P.stage];P.ser={nm,hi,lo,need,w:[adv,0],games:[]}}
-function postNext(){const P=G.post;if(!P||!P.ser)return;const S=P.ser,gi=S.games.length;
-  const home=gi%2===0||S.need===2?S.hi:S.lo,away=home===S.hi?S.lo:S.hi;
-  const g=newGameSim(home,away,false);runSim(g);let hs=g.sc[1],as=g.sc[0];if(hs===as){if(R()<.5)hs++;else as++}
+// 다음 포스트시즌 경기 대진 {h,a,gi}. 홈: 1·3·5·7차전(와일드카드는 둘 다) 상위 시드
+function postMatch(){const S=G.post&&G.post.ser;if(!S)return null;const gi=S.games.length,h=gi%2===0||S.need===2?S.hi:S.lo;return {h,a:h===S.hi?S.lo:S.hi,gi}}
+const postOurs=()=>{const m=G.phase==='post'&&postMatch();return !!m&&(m.h===0||m.a===0)};
+// 우리 경기의 대진·끝난 경기 처리: 정규시즌은 일정, 포스트시즌은 시리즈
+const curM=()=>G.phase==='post'?postMatch():ourM(roundOn(G.day));
+function ourDone(g){if(G.phase==='post')postGame(g);else playRound(roundOn(G.day),g)}
+function postNext(){const m=postMatch();if(!m)return;const g=newGameSim(m.h,m.a,false);runSim(g);postGame(g)}
+function postGame(g){const P=G.post,S=P.ser;if(!S)return;const home=g.t[1],away=g.t[0],gi=S.games.length;
+  let hs=g.sc[1],as=g.sc[0];if(hs===as){if(R()<.5)hs++;else as++}
   const win=hs>as?home:away;S.w[win===S.hi?0:1]++;S.games.push({h:home,a:away,hs,as,win});
-  if(S.w[0]>=S.need||S.w[1]>=S.need){const W=S.w[0]>=S.need?S.hi:S.lo,L=W===S.hi?S.lo:S.hi;P.log.push({nm:S.nm,W,L,w:[...S.w]});
+  P.last={nm:S.nm,gi,h:home,a:away,hs,as,win,hi:S.hi,lo:S.lo,w:[...S.w],need:S.need,end:false};
+  if(S.w[0]>=S.need||S.w[1]>=S.need){const W=S.w[0]>=S.need?S.hi:S.lo,L=W===S.hi?S.lo:S.hi;P.log.push({nm:S.nm,W,L,w:[...S.w]});P.last.end=true;
     news(`[${S.nm}] ${TEAMS[W].ab}, ${TEAMS[L].ab} 꺾고 ${P.stage===3?'우승!':'다음 라운드 진출'} (${Math.max(...S.w)}-${Math.min(...S.w)})`,'🏆');
     if(L===0){const k=['wc','spo','po','runner'][P.stage];P.prize=POST_PRIZE[k];P.ours=`${S.nm} 탈락`+(P.stage===3?' (준우승)':'')}
     if(P.stage===3){P.champ=W;P.runner=L;if(W===0){P.prize=POST_PRIZE.champ;P.ours='🏆 한국시리즈 우승!';G.fans=cl(G.fans+15,0,100);G.ksWins=(G.ksWins||0)+1;
