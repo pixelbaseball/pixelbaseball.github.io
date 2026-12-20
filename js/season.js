@@ -325,7 +325,7 @@ function simTo(ti){let w=0,l=0,n=0,why='';if(G.sched[ti]&&ti-nextOur()>=SKIP_N)r
   save();return {n,w,l,why}}
 function cont(){
   if(G.phase==='off'){offNext();return}
-  if(G.phase==='post'){if(postOurs()){V.v='pre';render();scrollTo(0,0);return}postNext();V.postRes=1;save();V.v='hub';V.tab='home';render();return}
+  if(G.phase==='post'){if(postOurs()){V.v='pre';render();scrollTo(0,0);return}const L=[];for(let k=0;k<40&&G.phase==='post'&&!postOurs()&&postMatch();k++){postNext();L.push(G.post.last)}G.post.lst=L;V.postRes=1;save();V.v='hub';V.tab='home';render();return}
   if(G.over)return;
   const r=roundOn(G.day);
   if(r>=0&&!G.sched[r].done){V.v='pre';render();scrollTo(0,0);return}

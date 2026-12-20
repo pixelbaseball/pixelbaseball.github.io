@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.80</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.82</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1115,16 +1115,15 @@ function bracketHtml(){const P=G.post,sd=P.seed,rows=[];
   const ch=P.champ!=null?`<div class="bch">${pxi('🏆')} 우승 ${badge(P.champ)} ${TEAMS[P.champ].nm}</div>`:`<div class="bch">${pxi('🏆')} 우승 상금 ${won(POST_PRIZE.champ)}</div>`;
   return `<div class="brk">${ch}${rows.join('<div class="bup">▲</div>')}</div>`}
 function postModal(){if(!G||!G.post||V.v!=='hub')return '';const P=G.post;
-  if(V.postRes&&P.last){const x=P.last,nx=G.phase==='post'&&postMatch(),ours=nx&&(nx.h===0||nx.a===0);
-    const nxt=G.phase!=='post'?'포스트시즌이 끝났어요.':nx?`다음 경기: ${P.ser.nm} ${nx.gi+1}차전 ${TEAMS[nx.a].ab} @ ${TEAMS[nx.h].ab}${ours?` — ${CK()} 경기! 직접 플레이할 수 있어요`:''}`:'';
-    return `<div class="modal" data-a="postresx"><div class="mbox" data-a="noop"><h3 style="margin:0 0 8px">${x.nm} ${x.gi+1}차전 결과</h3>
-    <div class="psc" style="gap:12px">${badge(x.a,1)}<b class="px" style="font-size:20px">${x.as} : ${x.hs}</b>${badge(x.h,1)}</div>
-    <div class="psn" style="display:flex;justify-content:space-between;font-size:13px"><span>${TEAMS[x.a].nm} (원정)</span><span>${TEAMS[x.h].nm} (홈)</span></div>
-    <p style="margin:10px 0 4px;font-size:15px"><b>${TEAMS[x.win].nm}</b> 승리 · 시리즈 ${TEAMS[x.hi].ab} ${x.w[0]} : ${x.w[1]} ${TEAMS[x.lo].ab}${x.end?` — <b>${TEAMS[x.win].ab} ${x.nm==='한국시리즈'?'우승!':'다음 라운드 진출'}</b>`:''}</p>
-    <p class="muted" style="margin:0 0 12px;font-size:13px">${nxt}</p><button class="btn g" style="width:100%" data-a="postresx">확인</button></div></div>`}
+  if(V.postRes&&P.last){const L=P.lst&&P.lst.length?P.lst:[P.last],nx=G.phase==='post'&&postMatch(),ours=nx&&(nx.h===0||nx.a===0);
+    const nxt=G.phase!=='post'?'포스트시즌이 끝났어요.':nx?`다음 경기: ${P.ser.nm} ${nx.gi+1}차전 ${TEAMS[nx.a].ab} @ ${TEAMS[nx.h].ab}${ours?` — ${CK()} 경기`:''}`:'';
+    const row=x=>`<div style="padding:8px 0;border-top:1px solid #0001"><div style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="flex:1">${x.nm} ${x.gi+1}차전</span>${badge(x.a)}<b class="px">${x.as} : ${x.hs}</b>${badge(x.h)}</div>
+      <div class="muted" style="font-size:13px;margin-top:2px">${TEAMS[x.win].ab} 승리 · 시리즈 ${TEAMS[x.hi].ab} ${x.w[0]} : ${x.w[1]} ${TEAMS[x.lo].ab}${x.end?` — <b>${TEAMS[x.win].ab} ${x.nm==='한국시리즈'?'우승!':'다음 라운드 진출'}</b>`:''}</div></div>`;
+    return `<div class="modal" data-a="postresx"><div class="mbox" data-a="noop"><h3 style="margin:0 0 8px">포스트시즌 결과 ${L.length}경기</h3>
+    <div style="max-height:55vh;overflow:auto">${L.map(row).join('')}</div>
+    <p class="muted" style="margin:10px 0 12px;font-size:13px">${nxt}</p><button class="btn g" style="width:100%" data-a="postresx">확인</button></div></div>`}
   if(P.pop&&G.phase==='post')return `<div class="modal" data-a="postpopx"><div class="mbox" data-a="noop"><h3 style="margin:0 0 8px">${G.year} 포스트시즌 대진표</h3>
-    ${bracketHtml()}<p class="muted" style="margin:8px 0 12px;font-size:13px">${P.seed.includes(0)?`${CK()}는 ${P.seed.indexOf(0)+1}위로 진출! 우리 경기는 직접 플레이할 수 있어요.`:'홈에서 「다음 경기」를 눌러 한 경기씩 진행해요.'}</p>
-    <button class="btn g" style="width:100%" data-a="postpopx">확인</button></div></div>`;
+    ${bracketHtml()}<button class="btn g" style="width:100%;margin-top:12px" data-a="postpopx">확인</button></div></div>`;
   return ''}
 // ---- 시즌 결산 페이지
 // ================= 시상식 연출 =================
