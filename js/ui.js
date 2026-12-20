@@ -14,7 +14,7 @@ function render(){
   if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
   const f={fired:vFired,title:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
   const ks={};app.querySelectorAll('[data-keep]').forEach(e=>ks[e.dataset.keep]=e.scrollTop);   // 안쪽 스크롤 목록은 다시 그려도 위치 유지
-  app.innerHTML=f()+adModal()+modalHtml()+offModal()+postModal()+trModal()+trAskModal()+revModal()+retModal()+toastHtml();
+  app.innerHTML=f()+adModal()+modalHtml()+offModal()+postModal()+faSignModal()+trModal()+trAskModal()+revModal()+retModal()+toastHtml();
   app.querySelectorAll('[data-keep]').forEach(e=>{if(ks[e.dataset.keep])e.scrollTop=ks[e.dataset.keep]});
   if(V.v==='title')startTitle();
   if(V.v==='new1')drawPick();
@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.84</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.85</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -798,7 +798,7 @@ app.addEventListener('click',e=>{
   if(d.rn){retireNum(G.P[+d.rn]);save();render();return}
   if(d.rs){resign(+d.rs,true);save();render();return}
   if(d.rl){resign(+d.rl,false);save();render();return}
-  if(d.fa){V.faMsg=faOffer(+d.fa,+d.m,2);save();render();return}
+  if(d.fa){const r=faOffer(+d.fa,+d.m,2);if(r.startsWith('✅')){V.faSign={id:+d.fa,msg:r.slice(2)};V.faMsg=''}else V.faMsg=r;save();render();return}
   if(d.dp){draftPick(+d.dp);render();return}
   if(d.sel){if(!V.sel)V.sel=d.sel;else if(V.sel===d.sel)V.sel=null;else{swapSel(V.sel,d.sel);V.sel=null;save()}render();return}
   if(d.buy){buyItem(d.buy);render();return}
@@ -874,6 +874,7 @@ app.addEventListener('click',e=>{
   if(a==='cont'){const rq=pendReq();if(rq){toast(rq.rd&&rq.need?'📝 메일에서 먼저 결정해 주세요':'📝 필독 메일을 먼저 읽어 주세요');V.mailSeq=[rq.id];V.tab='mail';V.mail=rq.id;rq.rd=true;save();render();scrollTo(0,0);return}if(G.phase==='off'&&[2,3,4].includes(G.off.step)){V.offAsk=1;render();return}   // 재계약·FA·드래프트는 넘기기 전에 한 번 더 묻는다
     V.faMsg='';cont();if(V.v==='hub')render();return}
   if(a==='offno'){V.offAsk=0;render();return}
+  if(a==='fasx'){V.faSign=null;render();return}
   if(a==='offok'){V.offAsk=0;V.faMsg='';cont();if(V.v==='hub')render();return}
   if(a==='auto'){autoTeam(G.teams[0]);save();render();return}
   if(a==='posw'){toast('⚠ '+d.v);const y=scrollY;render();scrollTo(0,y);return}
@@ -1046,7 +1047,7 @@ function cheapSection(){const c=(G.cheap||[]).map(i=>G.P[i]).filter(p=>p&&p.t===
   return `<section class="pn"><h3>최저 연봉 선수<small>로스터 ${G.teams[0].ids.length}/${ROS_MAX} · 1년 ${won(3000)}</small></h3>${V.chMsg?`<p class="chip" style="white-space:normal;margin:0 0 8px">${esc(V.chMsg)}</p>`:''}
   <div class="pl">${c.map(p=>`<div class="dp">${plRow(p,'최저 연봉 후보')}<button class="btn g" data-a="cheap" data-v="${p.id}">영입</button></div>`).join('')}</div></section>`}
 function faSection(){const fa=G.fa.map(i=>G.P[i]).filter(p=>p&&p.t===-2).sort((a,b)=>ovrView(b)-ovrView(a));
-  return `<section class="pn"><h3>FA 시장<small>자금 ${won(G.money)} · 로스터 ${G.teams[0].ids.length}/${ROS_MAX} · 외국인 ${fCount(0)}/${FLIM}</small></h3><p class="chip famsg">${V.faMsg?esc(V.faMsg):'금액 버튼(90·100·120%)을 누르면 협상 결과가 여기 나와요'}</p>
+  return `<section class="pn"><h3>FA 시장<small>자금 ${won(G.money)} · 로스터 ${G.teams[0].ids.length}/${ROS_MAX} · 외국인 ${fCount(0)}/${FLIM}</small></h3>${V.faMsg?`<p class="chip famsg">${esc(V.faMsg)}</p>`:''}
     <p class="muted" style="font-size:13px;margin:0 0 8px">계약금은 계약 총액의 40%에서 시작해 OVR 70을 넘는 1마다 3%씩 올라가요(최대 100%). 사인할 때 바로 나가고, 연봉은 시즌 끝에 지급돼요. 팬 열기와 순위가 높을수록 영입 확률이 올라가요.</p>
     <div class="fa fascl" data-keep="fa">${fa.map(p=>`<div class="fa1">${plRow(p,(p.prevT>0?TEAMS[p.prevT].ab+' 출신':p.prevT===0?`${CK()} 출신`:'해외'))}${p.gone?'<p class="muted" style="font-size:13px;margin:0 0 8px">다른 구단과 협상 중</p>':`<div class="ctl fao"><span class="muted" style="font-size:13px">요구 ${won(p.ask)} · 2년<br>계약금 ${won(faBonus(p.ask,2,p))} (${Math.round(faRate(p)*100)}%)</span>${[[.9,'90%'],[1,'100%'],[1.2,'120%']].map(([m,l])=>`<button class="btn w" data-fa="${p.id}" data-m="${m}">${l}</button>`).join('')}</div>`}</div>`).join('')||'<p class="muted">남은 FA가 없어요.</p>'}</div></section>`}
 
@@ -1098,7 +1099,7 @@ function tPost(){const P=G.post,S=P.ser,sd=P.seed;
   const cur=S?`<section class="pn"><h3>${S.nm}<small>${S.need===2?'4위 1승 어드밴티지 · 2선승':S.need+'선승'}</small></h3>
     <div class="psc">${badge(S.hi,1)}<b class="px">${S.w[0]} : ${S.w[1]}</b>${badge(S.lo,1)}</div><div class="psn"><span>${TEAMS[S.hi].nm}</span><span>${TEAMS[S.lo].nm}</span></div>
     ${S.games.map((g,i)=>`<div class="pg"><span>${i+1}차전</span><span>${TEAMS[g.a].ab} ${g.as} : ${g.hs} ${TEAMS[g.h].ab}</span><span>${badge(g.win)}</span></div>`).join('')}
-    ${S.hi===0||S.lo===0?`<p class="chip" style="margin:8px 0 0">⚾ ${CK()} 경기! 상단 「다음 경기」를 누르면 직접 플레이할 수 있어요</p>`:''}</section>`:'';
+</section>`:'';
   return `<section class="pn"><h3>${G.year} 포스트시즌</h3>${bracketHtml()}${P.ours?`<p class="chip" style="margin:8px 0 0">${esc(P.ours)}</p>`:''}</section>${cur}
   ${done?`<section class="pn"><h3>지난 시리즈</h3>${done}</section>`:''}
   <section class="pn"><button class="btn w" style="width:100%" data-a="postall">포스트시즌 끝까지 진행</button>
@@ -1111,6 +1112,12 @@ function bracketHtml(){const P=G.post,sd=P.seed,rows=[];
     rows.push(`<div class="brow${cur?' now':''}"><span class="bnm">${POST_ST[k][0]}<small>${POST_ST[k][1]}선승${k===0?' · 4위 1승':''}</small></span><div class="bm">${slot(hi,(sd.indexOf(hi)+1)+'위')}${sc}${slot(lo,POST_ST[k-1]?POST_ST[k-1][0].replace('플레이오프','PO').replace('와일드카드','WC')+' 승자':'')}</div></div>`)}
   const ch=P.champ!=null?`<div class="bch">${pxi('🏆')} 우승 ${badge(P.champ)} ${TEAMS[P.champ].nm}</div>`:`<div class="bch">${pxi('🏆')} 우승 상금 ${won(POST_PRIZE.champ)}</div>`;
   return `<div class="brk">${ch}${rows.join('<div class="bup">▲</div>')}</div>`}
+// FA 영입 성공 팝업: 회색 FA 유니폼 → 우리 구단 유니폼으로 바뀌는 연출(CSS .fasg)
+function faSignModal(){const f=V.faSign,p=f&&G.P[f.id];if(!p||p.t!==0){V.faSign=null;return ''}
+  const gray=avatarCanvas(p.ap,'#9a9aa8','#ffffff',isP(p),p.pos==='C').toDataURL();
+  return `<div class="modal" data-a="fasx"><div class="mbox fasg" data-a="noop"><div class="fasv"><img class="g" src="${gray}" alt=""><img class="t" src="${av(p)}" alt=""><i></i></div>
+  <h3 style="margin:8px 0 4px">${esc(p.nm)} 입단</h3><p class="muted" style="margin:0 0 12px;font-size:14px">${esc(f.msg.replace(/^.*?영입 성공! /,''))}</p>
+  <button class="btn g" style="width:100%" data-a="fasx">확인</button></div></div>`}
 function postModal(){if(!G||!G.post||V.v!=='hub')return '';const P=G.post;
   if(V.postRes&&P.last){const L=P.lst&&P.lst.length?P.lst:[P.last],nx=G.phase==='post'&&postMatch(),ours=nx&&(nx.h===0||nx.a===0);
     const nxt=G.phase!=='post'?'포스트시즌이 끝났어요.':nx?`다음 경기: ${P.ser.nm} ${nx.gi+1}차전 ${TEAMS[nx.a].ab} @ ${TEAMS[nx.h].ab}${ours?` — ${CK()} 경기`:''}`:'';
