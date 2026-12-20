@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.86</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.87</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -765,7 +765,7 @@ app.addEventListener('click',e=>{
   if(d.tf){const p=G.P[V.pid];if(p){p.tf=d.tf;plog(p,`훈련 방침: ${(isP(p)?TF_P:TF_B)[d.tf][0]}`);save()}render();return}
   if(d.hire!==undefined){V.hireMsg=hire(+d.hire)||'';render();return}
   if(d.a&&PL&&V.v==='play'){playAct(d.a,d);return}
-  if(d.tab){if(d.ldk!=null){V.stP=d.ldk==='1';V.stK=null;V.stD=null}V.tab=d.tab;V.v='hub';V.sel=null;V.from=null;render();scrollTo(0,0);return}
+  if(d.tab){if(d.ldk!=null){V.stP=d.ldk==='1';V.stK=null;V.stD=null}if(d.tab==='sched'&&V.tab!=='sched'){V.calMo=null;V.calSel=null}V.tab=d.tab;V.v='hub';V.sel=null;V.from=null;render();scrollTo(0,0);return}
   if(d.team!==undefined&&d.team!==''){V.tab='team';V.team=+d.team;V.v='hub';render();scrollTo(0,0);return}
   if(d.calm!=null){const mos=[...new Set(G.sched.map(r=>dOf(r.day).getMonth()+1))],k=mos.indexOf(V.calMo)+ +d.calm;if(mos[k])V.calMo=mos[k];V.calSel=null;render();return}
   if(d.cald!=null){V.calSel=V.calSel===+d.cald?null:+d.cald;render();return}
