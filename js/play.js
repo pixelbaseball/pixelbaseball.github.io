@@ -467,7 +467,7 @@ function paintPlay(){
    <p>⚾ <b>투구</b> — 구종을 고르고 존을 탭해 코스를 정한 뒤 '투구'. 줄어드는 링이 <b>초록색</b>일 때 탭하면 제구가 정확해요.</p>
    <button class="btn g" data-a="tutok">플레이볼!</button></div>`}else tu.hidden=true;
   paintOverlays(true);
-  const b=PL.b,p=PL.p,ctl=document.getElementById('pctl'),bar=document.getElementById('pbar');bar.style.visibility=PL.fv||PL.st==='contact'?'hidden':'';
+  const b=PL.b,p=PL.p,ctl=document.getElementById('pctl'),bar=document.getElementById('pbar');bar.style.visibility=PL.fv||PL.st==='contact'||(PL.cut&&performance.now()-PL.cut.t<2500)?'hidden':'';
   {const st=document.getElementById('psteal');if(st)st.innerHTML=''}
   {const mn=document.getElementById('pmenu'),on=PL.st!=='over'&&PL.st!=='tut';if(!on)PL.menu=0;
    if(mn){const g=PL.g,ob=PL.bat&&g.t[g.half]===0,as=!(G.opt&&G.opt.autoSub===false),nv=G.opt&&G.opt.noVib;
@@ -813,7 +813,7 @@ function paintOverlays(force){
   const fbOn=!statOn&&PL.fb&&now-PL.fb.t<2600&&!['wind','flight'].includes(PL.st);
   const outOn=!banOn&&!ban2On&&PL.outB&&now>=PL.outB.t&&now-PL.outB.t<1300;
   const key=[outOn,fbOn,banOn,banOn?PL.msg:'',ban2On,cutOn,statOn,g.bases.map(Boolean).join(),PL.st==='over',!!PL.fv].join('|');
-  {const bar=document.getElementById('pbar');if(bar)bar.style.visibility=PL.fv||PL.st==='contact'?'hidden':''}
+  {const bar=document.getElementById('pbar'),ctl=document.getElementById('pctl');if(bar)bar.style.visibility=PL.fv||PL.st==='contact'||cutOn?'hidden':'';if(ctl)ctl.style.visibility=cutOn?'hidden':''}   // 투수 교체 연출 중엔 투구 버튼·구종 줄 숨김
   if(!force&&key===ovKey)return;ovKey=key;
   const $$=id=>document.getElementById(id);if(!$$('pfb'))return;
   $$('pfb').parentNode.classList.toggle('fvon',!!PL.fv);   // 필드 화면: 결과 글자·배너를 위 정보판 아래로 내림(겹침 방지)
