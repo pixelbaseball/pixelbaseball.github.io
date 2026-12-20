@@ -629,7 +629,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
       mg[1]=PL.noInf?9:.9+27.43/spdR-toB(1,0)+jit();
       for(let k=2;k<=m+1;k++){const q=G.P[bs[k-2].id];mg[k]=.2+24.4/(6+A(q,'spd')*.12)-toB(k,.15)+jit()}
       const ok=Object.keys(mg).map(Number).filter(k=>mg[k]>0);
-      lead=g.outs===2?(ok.sort((a,b)=>mg[b]-mg[a])[0]??null):(ok.filter(k=>k>1).sort((a,b)=>b-a)[0]??(ok.includes(1)?1:null));   // 2아웃이면 가장 확실한 곳
+      lead=g.outs===2?(ok.includes(4)?4:ok.sort((a,b)=>mg[b]-mg[a])[0]??null):(ok.filter(k=>k>1).sort((a,b)=>b-a)[0]??(ok.includes(1)?1:null));   // 홈 승부 우선, 2아웃이면 그다음은 가장 확실한 곳
       if(lead==null){type='1B';PL.hit.type='1B';PL.infHit=1}}}
   const plan=forced||planAdv(g,type,null,{f:catcher,ev:o.ev,lead});PL.plan=forced?null:plan;
   const runB={'1B':1,'2B':2,'3B':3,HR:4,GO:1,FO:1,LO:1,PO:1}[type]||0;   // 타자는 잡힐지 모르니 일단 1루까지 달린다

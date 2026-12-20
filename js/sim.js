@@ -238,10 +238,10 @@ function planAdv(g,type,rr,hint){
     if(hint&&hint.lead!=null){const L=hint.lead;let m=0;while(m<3&&bs[m])m++;   // 직접 플레이: 화면에서 정한 송구(선행 주자 L루 포스, 1=타자만)
       dp=L>1&&g.outs<2&&r()<dpP*(L>2?.8:1);bat=L>1&&!dp?1:-1;
       for(let j=0;j<3;j++){if(!bs[j])continue;if(j===L-2)d[j]=-1;else if(j<m)d[j]=j+2}
-      if(bs[2]&&m<3&&r()<.45)d[2]=4;if(bs[1]&&m===0&&d[2]!==3&&go2())d[1]=3}
-    else if(bs[0]&&g.outs<2&&r()<dpP){dp=true;d[0]=-1;if(g.outs===0){if(bs[2])d[2]=4;if(bs[1])d[1]=3}}
-    else if(g.outs<2){if(bs[0]){d[0]=2;if(bs[1]){d[1]=3;if(bs[2])d[2]=4}else if(bs[2]&&r()<.45)d[2]=4}
-      else{if(bs[2]&&r()<.45)d[2]=4;if(bs[1]&&d[2]!==3&&go2())d[1]=3}}}
+      if(bs[1]&&m===0&&d[2]!==3&&go2())d[1]=3}   // 포스가 아닌 3루 주자는 땅볼에 홈으로 안 뜀(안타·희생플라이 때만)
+    else if(bs[0]&&g.outs<2&&r()<dpP){dp=true;if(bs[1]&&bs[2]){d[2]=-1;d[1]=3;d[0]=2}else{d[0]=-1;if(g.outs===0&&bs[1])d[1]=3}}   // 만루 병살은 홈 → 1루
+    else if(g.outs<2){if(bs[0]){d[0]=2;if(bs[1]){d[1]=3;if(bs[2]){d[2]=-1;bat=1}}}   // 만루: 홈 포스 아웃 우선, 타자는 1루
+      else if(bs[1]&&d[2]!==3&&go2())d[1]=3}}
   else if(type==='FO'){bat=-1;if(bs[2]&&g.outs<2&&r()<runP(bs[2].id,.6))d[2]=4}
   else bat=-1;
   return {type,d,bat,dp,dir:typeof gdir!=='undefined'?gdir:null};
