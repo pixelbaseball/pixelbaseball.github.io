@@ -184,7 +184,15 @@ function storyEvent(){
   if(bench&&R()<.7){mail(bench.nm,...pick([['출전 기회를 원합니다',`감독님, ${bench.nm}입니다.\n\n벤치에만 앉아 있으니 답답합니다. 저도 주전으로 뛸 실력이 있다고 생각해요. 기회를 주실 수 있나요?`],['한 번만 믿어 주세요',`감독님, ${bench.nm}입니다.\n\n훈련에서는 자신 있습니다. 실전에서 보여 드릴 기회를 한 번만 주세요.`],['면담을 요청합니다',`${bench.nm}입니다. 요즘 제 역할이 뭔지 잘 모르겠습니다.\n\n주전 경쟁을 할 수 있게 기회를 주실 수 있을까요?`]]),moodE(bench.mor),
     [{lb:'2주 안에 기회를 주겠다',k:'promise',pid:bench.id},{lb:'지금은 기다려라',k:'deny',pid:bench.id}]);return}
   const vet=ps.find(p=>has(p,'리더')&&p.age>=30),yng=ps.filter(p=>p.age<=22&&!p.mentor&&vet&&isP(p)===isP(vet)).sort((a,b)=>b.pot-a.pot)[0];
-  if(vet&&yng&&R()<.35&&!G.mentorAsked){G.mentorAsked=1;mail(vet.nm,`${yng.nm}를 맡아도 될까요?`,`감독님, ${yng.nm} 말인데요. 재능은 확실한데 아직 프로 생활에 서툴러요.\n\n제가 한 달 정도 옆에 끼고 가르쳐 보고 싶습니다.`,'🤝',
+  if(vet&&yng&&R()<.35&&!G.mentorAsked){G.mentorAsked=1;const y=yng.nm,yr=y+jo(y,'을','를'),yi=y+jo(y,'이','가'),yu=y+jo(y,'은','는'),pt=isP(vet),wk=pt?'불펜에서 공 던지는 것':'타격 훈련';
+    mail(vet.nm,...pick([   // 멘토링 제안 문구 여러 가지(v0.98.1)
+      [`${yr} 맡아도 될까요?`,`감독님, ${y} 말인데요. 재능은 확실한데 아직 프로 생활에 서툴러요.\n\n제가 한 달 정도 옆에 끼고 가르쳐 보고 싶습니다.`],
+      [`${y}, 제가 좀 봐줘도 될까요`,`${yi} 요즘 혼자 남아서 연습하는 걸 자주 봐요. 열심인데 방향을 못 잡는 것 같더라고요.\n\n제가 겪어 본 시행착오, 이 친구는 안 겪었으면 합니다. 한 달만 맡겨 주세요.`],
+      [`어린 ${y} 얘기입니다`,`감독님, ${yu} 제 신인 때랑 많이 닮았어요. 공 하나에 일희일비하는 것까지요.\n\n${wk}부터 마음가짐까지 옆에서 잡아 주고 싶습니다. 허락해 주시겠어요?`],
+      [`${y} 멘토 자청합니다`,`${y} 같은 재능은 몇 년에 한 번 나와요. 그냥 두기 아깝습니다.\n\n제 루틴을 한 달 동안 같이 하면서 프로에서 버티는 법을 알려 주고 싶어요.`],
+      [`${y}${jo(y,'과','와')} 한 달만 붙어 있겠습니다`,`감독님, 요즘 ${yi} 경기 끝나고 표정이 어둡더라고요. 실력보다 마음이 먼저 지친 것 같아요.\n\n밥도 같이 먹고 ${wk}도 같이 하면서 챙겨 보겠습니다.`],
+      [`후배 하나 키워 보고 싶습니다`,`제 야구 인생도 이제 후반전이잖아요. 남은 시간 동안 뭔가 남기고 싶습니다.\n\n${yr} 제대로 키워 보고 싶어요. 한 달이면 달라진 모습 보여 드릴게요.`]
+    ]),'🤝',
     [{lb:'좋다, 맡겨보겠다',k:'mentorY',pid:yng.id,pid2:vet.id},{lb:'괜찮다, 혼자 크게 둬라',k:'mentorN',pid:yng.id,pid2:vet.id}]);return}
   const hot=ps.filter(p=>!isP(p)&&(p.s.ab||0)>=30).sort((a,b)=>(b.s.h/b.s.ab)-(a.s.h/a.s.ab))[0];
   if(hot&&hot.s.h/hot.s.ab>=.33&&R()<.4&&!hot.nick&&!Object.keys(hot.ms).some(k=>k.endsWith('hotmail'))){hot.ms[G.year+'hotmail']=1;mail('미디어',`${CK()} ${hot.nm}, 타율 ${(hot.s.h/hot.s.ab).toFixed(3).replace(/^0/,'')}의 맹타`,`${hot.nm}의 방망이가 뜨겁다. 팬들은 벌써 ${hotNick(hot)} 별명을 붙였다.`,'📰');hot.mor=cl(hot.mor+5,0,100);plog(hot,'언론이 맹타를 주목하다')}
