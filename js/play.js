@@ -273,7 +273,7 @@ function userSwing(x,y,now){
   if(Math.abs(dt)>win||dist>rc+3){PL.res={k:'whiff'};return}
   const big=bigG(PL.g);let q=cl(.55*(1-Math.abs(dt)/win)+.45*(1-dist/(rc+3))+heat*.04+rn()*.04+(big&&has(b,'빅게임 플레이어')?.04:0)-(big&&has(PL.p,'빅게임 플레이어')?.03:0),0,1);
   if(q<.12){PL.res={k:'foul',q};doContact(now,q,{ev:70,la:40,spray:60});return}
-  const P0=PL.p,ev=Math.round(88+q*75+A(b,'pow')*1.6-(pc.rating-50)*.1-(A(P0,'stf')-10)*.9+(has(b,'황금 배트')?8:0)-(pc.kn?8:0)),la=Math.round(14+(PL.cur.y-by)*2.3+rn()*7-(pc.kn?6:0));
+  const P0=PL.p,ev=Math.round(94+q*50+A(b,'pow')*2.4-(pc.rating-50)*.1-(A(P0,'stf')-10)*.9+(has(b,'황금 배트')?8:0)-(pc.kn?8:0)),la=Math.round(14+(PL.cur.y-by)*2.3+rn()*7-(pc.kn?6:0));
   const spray=Math.round((dt/win*42+rn()*8)*(b.bats==='L'?-1:1));
   const pulled=has(b,'당겨치기')&&(b.bats==='L'?spray>8:spray<-8);   // 당겨친 타구는 더 강하게
   doContact(now,q,{ev:ev+(pulled?5:0)+(la>=20&&la<=40?5:0),la,spray});   // 잘 띄운 타구는 더 멀리(직접 타격 홈런 보정)
