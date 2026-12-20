@@ -620,7 +620,7 @@ function startSeason(){
 
 function fixLineups(){
   G.teams.forEach(tm=>{const ok=id=>id!=null&&G.P[id]&&G.P[id].t===tm.t;
-    if(tm.lu.length<9||tm.lu.some(x=>!ok(x.id))||tm.rotn.some(id=>!ok(id))||!ok(tm.cl)||tm.pen.some(id=>!ok(id))){autoTeam(tm)}});
+    if(tm.lu.length<9||tm.lu.some(x=>!ok(x.id))||tm.rotn.some(id=>!ok(id))||!ok(tm.cl)||tm.pen.some(id=>!ok(id))||tm.rotn.includes(tm.cl)){autoTeam(tm)}});
 }
 
 function genStaffPool(){G.staffPool=[];for(const r of Object.keys(STAFF))for(let i=0;i<3;i++)G.staffPool.push(genCoach(r))}

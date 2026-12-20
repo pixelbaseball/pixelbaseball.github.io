@@ -378,8 +378,8 @@ function autoTeam(tm){
   if(sps.length<5)sps=[...sps,...pit.filter(p=>p.pos!=='SP'&&p.pos!=='CL').sort((a,b)=>A(b,'stm')-A(a,'stm')).slice(0,5-sps.length)];
   tm.rotn=sps.slice(0,5).map(p=>p.id);
   const extra=sps.slice(5);
-  const clp=pit.find(p=>p.pos==='CL')||rps[0]||sps[sps.length-1]||pit[0];tm.cl=clp?clp.id:null;
-  const inRot=new Set(tm.rotn);let rp2=rps.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));const tail=extra.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));
+  const inRot=new Set(tm.rotn);   // 마무리는 로테이션에 안 든 투수에서(선발이 모자라 구원으로 채웠을 때 겹치던 문제), 없을 때만 로테이션에서
+  const clp=pit.find(p=>p.pos==='CL'&&!inRot.has(p.id))||rps.find(p=>!inRot.has(p.id))||pit.find(p=>!inRot.has(p.id))||sps[sps.length-1]||pit[0];tm.cl=clp?clp.id:null;let rp2=rps.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));const tail=extra.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));
   // 롱릴리프 2명: 남는 선발을 우선, 모자라면 필승조(상위 3명)를 뺀 불펜 중 스태미나 높은 투수로 채움
   if(tail.length<LONG_N){const pick2=rp2.slice(3).sort((a,b)=>A(b,'stm')-A(a,'stm')).slice(0,LONG_N-tail.length);rp2=rp2.filter(p=>!pick2.includes(p));tail.unshift(...pick2)}
   tm.pen=[...rp2.slice(0,3),...rp2.slice(3,3+CHASE_MAX),...tail.slice(0,LONG_N)].map(p=>p.id);   // 그룹별 최대 인원(PEN_MAX), 남는 불펜은 엔트리 제외
