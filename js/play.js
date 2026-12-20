@@ -320,8 +320,8 @@ function pitchDone(kind,extra){
   const sc0=[...PL.g.sc];
   if(end){
     if(end.type==='HR'&&PL.bat)G.dp.hr++;if(end.type==='K'&&!PL.bat)G.dp.k++;
-    const big={BB:'WALK',K:'STRIKE OUT',HR:'HOME RUN!','1B':'SINGLE','2B':'DOUBLE','3B':'TRIPLE',GO:'GROUND OUT',FO:'FLY OUT',LO:'LINE OUT',PO:'POP OUT'}[end.type]||end.type;
-    PL.msg=big;PL.col=end.type==='HR'?'#ffd23f':['1B','2B','3B','BB'].includes(end.type)?C_SAFE:C_OUT;
+    const big={BB:'WALK',K:'STRIKE OUT',HR:'HOME RUN!','1B':'SINGLE','2B':'DOUBLE','3B':'TRIPLE',GO:'GROUND OUT',E:'ERROR',FO:'FLY OUT',LO:'LINE OUT',PO:'POP OUT'}[end.type]||end.type;
+    PL.msg=big;PL.col=end.type==='HR'?'#ffd23f':['1B','2B','3B','BB','E'].includes(end.type)?C_SAFE:C_OUT;
     if(end.type==='HR')sfx.cheer();
     const f0=PL.g.feed.length;
     const o0=PL.g.outs,h0=PL.g.half,i0=PL.g.inn;
@@ -614,7 +614,8 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
   else if(type==='HR'){catcher=near(pts[fenceI][0],pts[fenceI][2],OFK);catchI=fenceI}
   else{const [x,,z]=pts[pts.length-1];catcher=Math.hypot(x,z)<45?near(x,z,IFK):near(x,z,OFK);catchI=pts.length-1;throwTo=[0,38.8]}
   // 송구: 수비수의 송구(arm)·포구(fld) 능력치로 송구 속도와 준비 시간이 정해진다
-  const fp0=F[catcher],armV=fp0&&fp0.a.arm!=null?fp0.a.arm:(fp0?fp0.a.velo:50),fldV=fp0&&fp0.a.fld!=null?fp0.a.fld:50;
+  const fp0=F[catcher];let armV=fp0&&fp0.a.arm!=null?fp0.a.arm:(fp0?fp0.a.velo:50);let fldV=fp0&&fp0.a.fld!=null?fp0.a.fld:50;
+  const pen=fp0&&!isP(fp0)?posPen(fp0,catcher)*1.5:0;armV-=pen;fldV-=pen;   // 낯선 자리: 자동 경기와 같게 OVR 저하×1.5만큼 송구·포구 감점
   const thrSpd=18+armV*.22,transfer=.55-fldV*.003;
   let tThrow=0;
   if(throwTo){const c0=pts[catchI];tThrow=transfer+Math.hypot(throwTo[0]-c0[0],throwTo[1]-c0[2])/thrSpd}
@@ -630,9 +631,10 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
       for(let k=2;k<=m+1;k++){const q=G.P[bs[k-2].id];mg[k]=.2+24.4/(6+A(q,'spd')*.12)-toB(k,.15)+jit()}
       const ok=Object.keys(mg).map(Number).filter(k=>mg[k]>0);
       lead=g.outs===2?(ok.includes(4)?4:ok.sort((a,b)=>mg[b]-mg[a])[0]??null):(ok.filter(k=>k>1).sort((a,b)=>b-a)[0]??(ok.includes(1)?1:null));   // 홈 승부 우선, 2아웃이면 그다음은 가장 확실한 곳
-      if(lead==null){type='1B';PL.hit.type='1B';PL.infHit=1}}}
+      if(lead==null){type='1B';PL.hit.type='1B';PL.infHit=1}
+      else if(R()<cl(.026-(fldV/5-10)*.0018,.004,.05)){type='E';PL.hit.type='E';lead=null}}}   // 실책 확률 = 2.6% − (포구 − 10)×0.18%p
   const plan=forced||planAdv(g,type,null,{f:catcher,ev:o.ev,lead,d:pts[catchI]?Math.hypot(pts[catchI][0],pts[catchI][2]):null,arm:armV,tp:catchI/60});PL.plan=forced?null:plan;
-  const runB={'1B':1,'2B':2,'3B':3,HR:4,GO:1,FO:1,LO:1,PO:1}[type]||0;   // 타자는 잡힐지 모르니 일단 1루까지 달린다
+  const runB={E:1,'1B':1,'2B':2,'3B':3,HR:4,GO:1,FO:1,LO:1,PO:1}[type]||0;   // 타자는 잡힐지 모르니 일단 1루까지 달린다
   const tCatch=catchI/60,tRun=runB*27.43/spdR;
   // 내야 수비 움직임: 1루수 베이스 커버·투수 1루 커버·병살 때 2루 커버·안타 때 2루 커버, 나머지 내야수는 타구 쪽으로 반응
   const B1=BASES[1],B2=BASES[2],moves={},c0=pts[Math.min(catchI,pts.length-1)],cp=[c0[0],c0[2]];let throws=[];
@@ -666,7 +668,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
   const fp=F[catcher];
   const pos={1:'1루',2:'2루',3:'3루'};
   info=`비거리 ${dist}m · 타구속도 ${o.ev}km/h · 발사각 ${o.la}°`;
-  text={FO:`${FNAME[catcher]} ${fp.nm} 포구! 뜬공 아웃`,LO:`${FNAME[catcher]} ${fp.nm} 직선타 처리`,PO:`${FNAME[catcher]} ${fp.nm} 내야 뜬공 처리`,GO:`${FNAME[catcher]} ${fp.nm} 땅볼 처리 → 1루 아웃`,HR:`담장을 넘어갑니다! ${FNAME[catcher]} ${fp.nm}가 바라만 봅니다`,'1B':`${FNAME[catcher]} 앞 안타`,'2B':`${COURSE[courseOf(o.spray)].nm} 2루타!`,'3B':`${COURSE[courseOf(o.spray)].nm} 3루타!`}[type]||'';
+  text={FO:`${FNAME[catcher]} ${fp.nm} 포구! 뜬공 아웃`,LO:`${FNAME[catcher]} ${fp.nm} 직선타 처리`,PO:`${FNAME[catcher]} ${fp.nm} 내야 뜬공 처리`,GO:`${FNAME[catcher]} ${fp.nm} 땅볼 처리 → 1루 아웃`,E:`${FNAME[catcher]} ${fp.nm} 포구 실책! 타자 출루`,HR:`담장을 넘어갑니다! ${FNAME[catcher]} ${fp.nm}가 바라만 봅니다`,'1B':`${FNAME[catcher]} 앞 안타`,'2B':`${COURSE[courseOf(o.spray)].nm} 2루타!`,'3B':`${COURSE[courseOf(o.spray)].nm} 3루타!`}[type]||'';
   if(PL.infHit)text=`${FNAME[catcher]} ${fp.nm}의 송구보다 빨랐다! 내야 안타`;
   if(['1B','2B','FO'].includes(type)&&leadT!=null){const oi=plan.d.findIndex((x,i)=>x===-1&&g.bases[i]),hm=!(type==='1B'&&!([4,-1].includes(plan.d[1])&&g.bases[1]))?'홈':'3루';   // 송구·주루 경주 결과
     text+=oi>=0?` — ${hm} 송구, 태그 아웃!`:` — ${type==='FO'?'태그업, ':''}${hm} 승부… 세이프!`}

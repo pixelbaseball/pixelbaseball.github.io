@@ -230,7 +230,7 @@ const SEND_M=.05;
 function planAdv(g,type,rr,hint){
   rr=rr||[];const r=()=>rr.length?rr.shift():R();const bs=g.bases,bt=g.half,OA=defense(g,1-bt).ofArm,arm=hint&&hint.arm!=null?hint.arm:OA*5,hd=hint&&hint.d!=null?hint.d:null;
   const res2d=(x,ok,hold)=>x===1?ok:x===-1?-1:hold;
-  const runP=(id,base)=>{const q=G.P[id];return base+(A(q,'spd')-10)*.02+(A(q,'br')-10)*.012-(OA-10)*.018+(has(q,'황금 부츠')?.15:0)};
+  const IA=defense(g,1-bt).ifArm,runP=(id,base)=>{const q=G.P[id];return base+(A(q,'spd')-10)*.02+(A(q,'br')-10)*.012-(IA-10)*.018+(has(q,'황금 부츠')?.15:0)};
   const d=[bs[0]?1:null,bs[1]?2:null,bs[2]?3:null];let bat=0,dp=false;
   if(type==='HR'){d.forEach((x,i)=>{if(x)d[i]=4});bat=4}
   else if(type==='3B'){d.forEach((x,i)=>{if(x)d[i]=4});bat=3}
