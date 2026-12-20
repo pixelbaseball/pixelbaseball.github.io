@@ -97,7 +97,7 @@ function defense(g,ft){
   const pp={};for(const k in m)pp[m[k].id]=posPen(m[k],k)*1.5/5;
   const inf=['1B','2B','SS','3B'].map(k=>m[k]).filter(Boolean),of=['LF','CF','RF'].map(k=>m[k]).filter(Boolean);
   const av=(arr,k)=>arr.length?arr.reduce((a,p)=>a+A(p,k)-pp[p.id],0)/arr.length:10;
-  return {rng:av([...inf,...of],'rng'),fld:av([...inf,...of],'fld'),ifArm:av(inf,'arm'),ofArm:av(of,'arm'),cArm:m.C?A(m.C,'arm')-pp[m.C.id]:10};
+  return {rng:av([...inf,...of],'rng'),fld:av([...inf,...of],'fld'),ifArm:av(inf,'arm'),ofArm:av(of,'arm'),cArm:m.C?A(m.C,'arm')-pp[m.C.id]:10,cFld:m.C?A(m.C,'fld')-pp[m.C.id]:10,C:m.C};
 }
 var SBP={b:.71,s:.04,v:.02,c:.04,h:.02};   // 기본·도루·스피드·포수 송구·투수 견제
 // 도루 한 번 실행: from=0이면 1루→2루, 1이면 2루→3루. 투수 견제 능력·포수 송구가 막고, 3루 도루는 조금 더 어렵다
@@ -131,6 +131,13 @@ function pickoffTry(g){const bt=g.half,ft=1-bt,bs=g.bases,p=G.P[g.cur[ft].id];if
   if(R()>=.003+Math.max(0,A(p,'hld')-10)*.0015)return false;
   const r=G.P[bs[0].id];bs[0]=null;g.outs++;bx(g,p.id).outs++;say(g,`🎯 ${p.nm}의 견제! ${r.nm} 1루에서 견제사`,'');
   g.flash={type:'pick',fieldTeam:g.t[ft],p:p.nm,r:r.nm,end:g.outs>=3};if(g.outs>=3)halfEnd(g);return true}
+// 패스트볼: 주자가 있을 때 타석마다 확률 = 0.6% − (포수 포구 − 10)×0.05%p (0.1~1.2%), 모든 주자 한 베이스 진루(득점은 비자책)
+// shortcut: 타석 단위 확률이라 직접 플레이에서도 특정 투구와 연결되지 않음, 투구별 연출이 필요하면 pitchDone으로 옮길 것
+function passedBall(g){const bt=g.half,ft=1-bt,bs=g.bases;if(g.outs>=3||!bs.some(x=>x))return false;const d=defense(g,ft);
+  if(R()>=cl(.006-(d.cFld-10)*.0005,.001,.012))return false;
+  const c=d.C;if(bs[2]){score(g,bt,bs[2],null,false);bs[2]=null}if(bs[1]){bs[2]=bs[1];bs[1]=null}if(bs[0]){bs[1]=bs[0];bs[0]=null}
+  say(g,`🧤 포수 ${c?c.nm:''} 패스트볼! 주자 한 베이스씩 진루`,'');if(g.live)g.flash={type:'pb',fieldTeam:g.t[ft],c:c?c.nm:''};
+  if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0])end(g,true);return true}
 function trySteal(g){
   const bt=g.half,ft=1-bt,bs=g.bases;if(g.outs>=2)return;
   const p=G.P[g.cur[ft].id];
@@ -155,7 +162,7 @@ const BLOW={d:9,con:5,pow:3};
 function ptPick(pt){const w=pt.map(x=>Math.pow(x.v/50,2)*(x.nm==='포심'?1.3:1));let r=R()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pt.length;i++){r-=w[i];if(r<=0)return pt[i]}return pt[pt.length-1]}
 function autoPA(g){
   if(g.over)return;
-  {const h0=g.half;trySteal(g);if(g.over||g.half!==h0)return}
+  {const h0=g.half;if(!passedBall(g))trySteal(g);if(g.over||g.half!==h0)return}
   const {bt,ft}=ctxPA(g);relieveOrSuggest(g,ft);jokerSub(g,bt);
   const {b,p,cur}=ctxPA(g);
   const zone=pickZone(p),zl=b.z?b.z[zone]:0;

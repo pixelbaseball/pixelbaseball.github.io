@@ -204,12 +204,13 @@ function nextPA(first){
   if(g.flash&&g.flash.type!=='dp'){g.flash=null}
   if(g.flash){const f=g.flash;g.flash=null;const mine=f.fieldTeam===0;
     if(f.type==='dp'){PL.msg='병살!';PL.col=C_OUT;PL.sub=mine?`🧤 ${f.nm||''} ${f.code||''} — ${f.b} 병살 처리!`:`😣 ${f.b}, ${f.code||''} 병살타`}
+    else if(f.type==='pb'){PL.msg='PASSED BALL';PL.col=C_SAFE;PL.sub=`🧤 포수 ${f.c} 패스트볼, 주자 한 베이스씩 진루`}
     else if(f.type==='pick'){PL.msg=mine?'견제 성공!':'견제사';PL.col=C_OUT;PL.sub=mine?`🎯 ${f.p}의 견제로 ${f.r} 아웃`:`😱 ${f.r}, 1루에서 견제에 걸렸어요`}
     else{PL.msg=mine?(f.ok?'도루 허용':'도루 저지!'):(f.ok?'도루 성공!':'도루 실패');PL.col=f.ok?C_SAFE:C_OUT;PL.sub=`🏃 ${f.r} ${f.to}루 ${f.ok?'도루 성공':'도루 실패'}`}
     PL.st='steal';paintPlay();setTimeout(()=>{if(!PL||PL.st!=='steal')return;PL.msg='';nextPA()},1600);return}
   if(g.halfFlag){showHalf();return}
   // 직접 하는 타석 시작 전: 견제(양 팀)·상대 도루(내가 수비할 때) — 타석마다 한 번만
-  {const key=g.inn+'-'+g.half+'-'+g.bi[g.half];if(g.pkKey!==key){g.pkKey=key;const h0=g.half;if(g.t[g.half]!==0)trySteal(g);else pickoffTry(g);if(g.over){PL.st='over';paintPlay();return}}}
+  {const key=g.inn+'-'+g.half+'-'+g.bi[g.half];if(g.pkKey!==key){g.pkKey=key;const h0=g.half;if(!passedBall(g)){if(g.t[g.half]!==0)trySteal(g);else pickoffTry(g)}if(g.over){PL.st='over';paintPlay();return}}}
   if(g.flash||g.halfFlag){nextPA(first);return}
   const bt=g.half,ft=1-bt;PL.ft=ft;
   const prevP=g.cur[ft].id,f0=g.feed.length;relieveOrSuggest(g,ft);PL.ticker.push(...g.feed.slice(f0).map(x=>x.t));PL.ticker=PL.ticker.slice(-3);
