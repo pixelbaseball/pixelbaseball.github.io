@@ -499,6 +499,7 @@ function paintPlay(){
     if(ourBat&&canSt)document.getElementById('psteal').innerHTML='<button class="btn g" data-a="steal">도루</button>';
     ctl.innerHTML=''}
   else{bar.innerHTML=`<div class="sg pt">${p.pt.map(x=>`<button data-pt="${esc(x.nm)}" aria-pressed="${PL.sel===x.nm}" ${PL.st!=='select'?'disabled':''}>${ptName(p,x.nm)}<small>${Math.round(x.v)}</small></button>`).join('')}</div>`;
+    if(PL.st==='half'){bar.innerHTML='';ctl.innerHTML='';return}
     ctl.innerHTML=`<button class="btn g pthrow" data-a="throw" ${PL.st==='select'||PL.st==='gauge'?'':'disabled'}>${PL.st==='gauge'?'지금! (아무 데나 탭)':'투구'}</button>`}
 }
 // 공수 교대 화면(A안): 지난 이닝 종료 · 새 이닝 · 점수표 · 다음 타자 3명. 2.8초 뒤 자동 진행, 누르면 바로
@@ -512,7 +513,8 @@ function showHalf(){const g=PL.g,el=document.getElementById('phalf');if(!el){g.h
   el.innerHTML=`<div class="end">${prev}</div><div class="inn px">${g.inn}회${bt?'말':'초'}</div><div class="who">${badge(t,1)}<b>${esc(TEAMS[t].nm)} 공격</b></div>
   <div class="sc"><span class="t"></span>${[1,2,3,4,5,6,7,8,9].map(k=>`<span>${k}</span>`).join('')}<span class="r">R</span><span>H</span><span>E</span>${row(0)}${row(1)}</div>${hl.length?`<div class="hl">${hl.map(x=>`<p>${esc(x.t)}</p>`).join('')}</div>`:''}
   <div class="nx">${nx.map((p,k)=>`<div><img src="${av(p)}" class="av${tierC(p)}" alt=""><span>${(g.bi[bt]+k)%9+1}. ${esc(p.nm)}</span></div>`).join('')}</div><div class="tap">화면을 누르면 바로 시작</div>`;
-  el.hidden=false;PL.st='half';PL.halfT=setTimeout(halfGo,2800)}
+  el.hidden=false;PL.st='half';PL.halfT=setTimeout(halfGo,2800);
+  for(const id of ['pctl','pbar']){const c=document.getElementById(id);if(c)c.innerHTML=''}}   // 공수 교대 중엔 아래 투구 버튼·구종 줄 숨김
 function halfGo(){if(!PL||PL.st!=='half')return;clearTimeout(PL.halfT);const el=document.getElementById('phalf');if(el)el.hidden=true;PL.g.halfFlag=0;PL.st='gap';nextPA()}
 function playAct(a,d){
   if(!['pmenu','pmute','pvib','autoall','phome','asub'].includes(a))PL.menu=0;
