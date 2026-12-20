@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.88</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.89</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -426,7 +426,7 @@ function tLineupField(){const tm=G.teams[0],pv=V.luv==='pit';
     return top+`<section class="pn" style="padding:8px"><h3 style="margin:2px 6px 8px">선발 라인업<small>야수 평균 ${avgO}</small></h3>
     <div class="lufield">${FIELD_SVG}${tm.lu.map((x,i)=>fcard(G.P[x.id],x.pos,i+1,fpos(x.pos),'l'+i)).join('')}${sp?fcard(sp,'SP',0,fpos('SP')):''}</div>
     <div class="fsec">벤치</div><div class="frow">${bench.map(p=>fcard(p,p.pos,0,'','b'+p.id)).join('')||'<span class="muted">없음</span>'}</div></section>`}
-  const inRot=new Set([...tm.rotn,...tm.pen,tm.cl]),spare=tm.ids.map(i=>G.P[i]).filter(p=>isP(p)&&!inRot.has(p.id)).sort((a,b)=>ovr(b)-ovr(a));
+  penFill(tm);const inRot=new Set([...tm.rotn,...tm.pen,tm.cl]),spare=tm.ids.map(i=>G.P[i]).filter(p=>isP(p)&&!inRot.has(p.id)).sort((a,b)=>ovr(b)-ovr(a));
   const nx=tm.rotn.length?tm.rot%tm.rotn.length:-1;
   return top+`<section class="pn bpen" style="padding:8px"><h3 style="margin:2px 6px 8px">투수진<small>다음 등판: ${nx>=0?esc(G.P[tm.rotn[nx]].nm):'-'}</small></h3>
   <div class="fsec">선발 로테이션</div><div class="rotrow">${tm.rotn.map((id,i)=>`<div class="slot"><span class="slab${i===nx?' nx':''}">${i+1}선발</span>${fcard(G.P[id],'SP',0,'','r'+i)}</div>`).join('')}</div>
@@ -461,7 +461,7 @@ function tLineupField(){const tm=G.teams[0],pv=V.luv==='pit';
 function tLineup(){
   const tm=G.teams[0],inLu=new Set(tm.lu.map(x=>x.id)),bench=tm.ids.map(i=>G.P[i]).filter(p=>!isP(p)&&!inLu.has(p.id));
   const row=(key,p,lab,ex)=>`<button data-sel="${key}" class="${V.sel===key?'sel':''}${injured(p)?' inj':''}"><span class="n">${lab}</span><img class="av${tierC(p)}" src="${av(p)}" alt=""><span>${esc(p.nm)} ${moodI(p.mor)}${injured(p)?' 🩹':''} <small class="muted">${injured(p)?p.inj.nm+' '+p.inj.d+'일':ex||''}</small><i class="cbar"><b style="width:${Math.round(p.cond??90)}%;background:${(p.cond??90)<45?'#e5483e':(p.cond??90)<70?'#e0a12a':'#2ea55a'}"></b></i></span><b class="ovn" style="color:${acol(ovr(p))}">${ovr(p)}</b></button>`;
-  const inRot=new Set([...tm.rotn,...tm.pen,tm.cl]),spare=tm.ids.map(i=>G.P[i]).filter(p=>isP(p)&&!inRot.has(p.id));
+  penFill(tm);const inRot=new Set([...tm.rotn,...tm.pen,tm.cl]),spare=tm.ids.map(i=>G.P[i]).filter(p=>isP(p)&&!inRot.has(p.id));
   // 타자 보기에서 들어오면 타순·벤치만, 투수 보기면 로테이션·불펜만
   if(V.luv!=='pit')return `<section class="pn"><h3>타순<small>두 명을 차례로 누르면 자리를 바꿔요</small></h3><div class="lu">${tm.lu.map((x,i)=>row('l'+i,G.P[x.id],i+1,PNAME[x.pos])).join('')}</div></section>
   <section class="pn"><h3>후보</h3><div class="lu">${bench.map(p=>row('b'+p.id,p,'-',PNAME[p.pos])).join('')||'<span class="muted">없음</span>'}</div></section>

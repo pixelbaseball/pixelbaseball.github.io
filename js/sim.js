@@ -1,6 +1,6 @@
 // ================= 경기 엔진 =================
 // 한 타석 = (결과 결정) + (결과 적용). 자동 시뮬과 직접 플레이가 같은 '적용' 함수를 쓴다.
-function newGameSim(h,a,live){
+function newGameSim(h,a,live){penFill(G.teams[h]);penFill(G.teams[a]);
   const g={t:[a,h],sc:[0,0],hits:[0,0],line:[[0],[]],inn:1,half:0,outs:0,bases:[null,null,null],bi:[0,0],over:false,cur:[null,null],used:[[],[]],bx:{},lead:-1,wP:null,lP:null,live,feed:[],lu:[],lastSc:[0,0]};
   [a,h].forEach((t,i)=>{const tm=G.teams[t];g.lu[i]=gameLineup(tm,live);
     let sp=tm.rotn[tm.rot%tm.rotn.length];
@@ -40,6 +40,11 @@ function penSplit(tm){const n=tm.pen.length;let w,c;
   if(tm.pg){w=Math.min(tm.pg[0],n);c=Math.min(tm.pg[1],n-w)}
   else{const l=n>=5?LONG_N:n>=4?1:0;w=Math.min(3,n-l);c=n-w-l}
   return [w,c,n-w-c]}
+// 불펜 빈자리 자동 채우기(v0.97.89): 엔트리 제외 투수(부상 아님) 중 OVR 높은 순으로 필승조 → 추격조 → 롱릴리프 빈칸(PEN_MAX까지)
+function penFill(tm){if(!tm||!tm.pen)return 0;const [w,c]=penSplit(tm),g=[tm.pen.slice(0,w),tm.pen.slice(w,w+c),tm.pen.slice(w+c)],used=new Set([...(tm.rotn||[]),...tm.pen,tm.cl]);
+  const sp=tm.ids.map(i=>G.P[i]).filter(p=>p&&isP(p)&&!used.has(p.id)&&!injured(p)).sort((a,b)=>ovr(b)-ovr(a));let ch=0;
+  for(let k=0;k<3;k++)while(g[k].length<PEN_MAX[k]&&sp.length){g[k].push(sp.shift().id);ch=1}
+  if(ch){tm.pen=g.flat();tm.pg=[g[0].length,g[1].length]}return ch}
 function penGroups(tm){const [w,c]=penSplit(tm);return {W:tm.pen.slice(0,w),C:tm.pen.slice(w,w+c),L:tm.pen.slice(w+c)}}
 function say(g,t,c){if(g.live)g.feed.push({t,c})}
 // 긴급 등판 후보: 오늘 안 던진 로테이션 선발, 체력 높은 순
