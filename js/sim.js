@@ -103,7 +103,12 @@ var SBP={b:.71,s:.04,v:.02,c:.04,h:.02};   // 기본·도루·스피드·포수 
 // 도루 한 번 실행: from=0이면 1루→2루, 1이면 2루→3루. 투수 견제 능력·포수 송구가 막고, 3루 도루는 조금 더 어렵다
 function stealProb(g,from){const bt=g.half,ft=1-bt,r=G.P[g.bases[from].id],d=defense(g,ft),p=G.P[g.cur[ft].id],ace=has(r,'도루 장인'),gb=has(r,'황금 부츠');
   const v=SBP.b+(A(r,'stl')-10)*SBP.s+(A(r,'spd')-10)*SBP.v-(d.cArm-10)*SBP.c-(A(p,'hld')-10)*SBP.h-(from===1?.03:from===2?.42:0)+(ace?.12:0)+(gb?.25:0);
-  return gb?(from===2?cl(v,.3,.7):.95):from===2?cl(v,.05,.45):cl(v,.3,ace?.98:.95)}   // from=2: 홈스틸(매우 어려움)
+  if(from===2)return gb?cl(v,.3,.7):cl(v,.05,.45);   // 홈스틸은 예전 확률 그대로(매우 드묾)
+  // 2·3루 도루: 송구·주루 경주. 공 = 투구 동작 1.30초(견제 능력치 좋을수록 빠름) + 공 0.45초 + 포수 준비 0.95초(어깨 좋을수록 빠름) + 송구
+  //  주자 = 출발 0.30초(도루 능력치·도루 장인) + 남은 거리(2루 24.4m·3루 21.4m) ÷ 주자 속도. 성공 확률 = 1 ÷ (1 + e^(−여유÷0.3))
+  const cA=d.cArm,tBall=1.30-(A(p,'hld')-10)*.02+.45+.95-(cA-10)*.02+(from?27.43:38.8)/thrV(cA*5),
+    tRun=.30-(A(r,'stl')-10)*.03-(ace?.1:0)+(from?21.4:24.4)/runV(r);
+  return cl(1/(1+Math.exp(-(tBall-tRun)/.3)),.05,.98)}   // from=2: 홈스틸(매우 어려움)
 // 여러 주자 동시 도루. 포수는 보통 맨 앞 주자에게 던지고 나머지는 안전 진루.
 // 1·3루 더블 스틸은 포수가 반반 확률로 2루(1루 주자) 또는 홈(3루 주자, 홈스틸 +15%p)에 던진다. 송구로 3아웃이 되면 그 플레이의 득점은 인정 안 됨
 function multiSteal(g,sel){const bt=g.half,ft=1-bt,bs=g.bases;sel=[...new Set(sel)].filter(b=>bs[b]).sort((a,b)=>b-a);if(!sel.length)return null;
@@ -214,15 +219,27 @@ const pullSide=b=>b.bats==='L'?['RL','RC']:['LL','LC'];
 function pickCourse(b){const pull=has(b,'당겨치기'),ps=pullSide(b);const ks=Object.keys(COURSE),w=ks.map(k=>COURSE[k].w*(pull&&ps.includes(k)?1.5:1));let x=R()*w.reduce((a,c)=>a+c,0);for(let i=0;i<ks.length;i++){x-=w[i];if(x<0)return ks[i]}return 'C'}
 const DIR3=['좌측','좌중간','가운데','우중간','우측'];
 // 주자 진루 계획: 타구 종류별로 각 주자의 목표 루(1~3, 4=득점, -1=아웃)를 정한다. 직접 플레이 연출과 결과가 같은 계획을 쓴다
-const SF_D=75;
+const SF_D=75;   // 희생플라이 리플레이에 쓰는 깊은 뜬공 기준(m)
+// 송구·주루 경주: 여유(초) = 공이 베이스에 닿는 시간 − 주자가 닿는 시간. 0보다 크면 세이프
+//  주자 속도 = 6 + 스피드×0.12 m/s(+황금 부츠 1.5), 송구 속도 = 18 + 송구 능력치×0.22 m/s, 외야 긴 송구는 ×0.75(바운드·중계)
+const runV=q=>6+A(q,'spd')*.12+(has(q,'황금 부츠')?1.5:0),thrV=a=>18+a*.22,ofT=(m,a)=>m/(thrV(a)*.75);
+//  3루 코치는 눈대중(±0.2초, 주루 센스가 좋을수록 정확)으로 여유가 SEND_M(0.05초)보다 크면 보낸다. 결과는 여유 ± 송구 흔들림 0.1초
+//  반환: 1 세이프 · −1 아웃 · 0 안 뜀
+function sendRun(q,runM,tBall,r){const m=tBall-runM/runV(q);if(m+(r()-.5)*.4*cl(1.2-(A(q,'br')-10)*.04,.5,1.6)<=SEND_M)return 0;return m+(r()-.5)*.2>0?1:-1}
+const SEND_M=.05;
 function planAdv(g,type,rr,hint){
-  rr=rr||[];const r=()=>rr.length?rr.shift():R();const bs=g.bases,bt=g.half,OA=defense(g,1-bt).ofArm;
+  rr=rr||[];const r=()=>rr.length?rr.shift():R();const bs=g.bases,bt=g.half,OA=defense(g,1-bt).ofArm,arm=hint&&hint.arm!=null?hint.arm:OA*5,hd=hint&&hint.d!=null?hint.d:null;
+  const res2d=(x,ok,hold)=>x===1?ok:x===-1?-1:hold;
   const runP=(id,base)=>{const q=G.P[id];return base+(A(q,'spd')-10)*.02+(A(q,'br')-10)*.012-(OA-10)*.018+(has(q,'황금 부츠')?.15:0)};
   const d=[bs[0]?1:null,bs[1]?2:null,bs[2]?3:null];let bat=0,dp=false;
   if(type==='HR'){d.forEach((x,i)=>{if(x)d[i]=4});bat=4}
   else if(type==='3B'){d.forEach((x,i)=>{if(x)d[i]=4});bat=3}
-  else if(type==='2B'){if(bs[2])d[2]=4;if(bs[1])d[1]=4;if(bs[0])d[0]=r()<runP(bs[0].id,.42)?4:3;bat=2}
-  else if(type==='1B'){if(bs[2])d[2]=4;if(bs[1])d[1]=r()<runP(bs[1].id,.62)?4:3;if(bs[0])d[0]=d[1]!==3&&r()<runP(bs[0].id,.28)?3:2;bat=1}
+  // 2루타: 1루 주자 홈 승부(자동 경기: 외야 펜스 쪽 공 줍기 3.9초 + 거리÷40, 직접 플레이: 실제 공 줍는 시각) + 중계·준비 1.1초 + 송구, 주자 출발 0.15초
+  else if(type==='2B'){if(bs[2])d[2]=4;if(bs[1])d[1]=4;if(bs[0]){const D=hd??75+r()*30,tP=hint&&hint.tp!=null?hint.tp+.5:3.9+D/40+1.1;d[0]=res2d(sendRun(G.P[bs[0].id],82.3,tP+ofT(D,arm)-.15,r),4,3)}bat=2}
+  // 단타: 2루 주자 홈 승부·1루 주자 3루 승부(자동 경기: 외야수 공 줍기 3.3초 + 거리÷40, 직접 플레이: 실제 공 줍는 시각) + 준비 0.5초 + 송구
+  else if(type==='1B'){const D=hd??45+r()*30,tP=(hint&&hint.tp!=null?hint.tp:3.3+D/40)+.5-.15;   // −0.15: 주자 출발 반응if(bs[2])d[2]=4;
+    if(bs[1])d[1]=res2d(sendRun(G.P[bs[1].id],54.86,tP+ofT(D,arm),r),4,3);
+    if(bs[0])d[0]=d[1]===3?2:res2d(sendRun(G.P[bs[0].id],54.86,tP+ofT(Math.max(20,D-15),arm),r),3,2);bat=1}
   else if(type==='E'){if(bs[2])d[2]=4;if(bs[1])d[1]=3;if(bs[0])d[0]=2;bat=1}
   else if(type==='GO'){bat=-1;
     // 병살 코스: 땅볼 방향(누가 잡나)과 타구 세기에 따라 병살 가능성이 다르다
@@ -243,8 +260,8 @@ function planAdv(g,type,rr,hint){
     else if(bs[0]&&g.outs<2&&r()<dpP){dp=true;if(bs[1]&&bs[2]){d[2]=-1;d[1]=3;d[0]=2}else{d[0]=-1;if(g.outs===0&&bs[1])d[1]=3}}   // 만루 병살은 홈 → 1루
     else if(g.outs<2){if(bs[0]){d[0]=2;if(bs[1]){d[1]=3;if(bs[2]){d[2]=-1;bat=1}}}   // 만루: 홈 포스 아웃 우선, 타자는 1루
       else if(bs[1]&&d[2]!==3&&go2())d[1]=3}}
-  // 희생플라이: 외야 깊은 뜬공(포구 거리 SF_D m 이상)일 때만 3루 주자가 태그업. 자동 경기는 거리를 모르니 뜬공 절반을 깊은 공으로
-  else if(type==='FO'){bat=-1;const fd=hint&&hint.d!=null?hint.d:(r()<.5?SF_D+10:SF_D-15);if(bs[2]&&g.outs<2&&fd>=SF_D&&r()<runP(bs[2].id,.85))d[2]=4}
+  // 희생플라이: 포구 뒤 태그업(반응 0.15초) vs 외야수 홈 송구(준비 0.7초). 자동 경기는 포구 거리를 55~100m에서 뽑음
+  else if(type==='FO'){bat=-1;if(bs[2]&&g.outs<2){const fd=hd??55+r()*45;d[2]=res2d(sendRun(G.P[bs[2].id],27.43,.55+ofT(fd,arm),r),4,3)}}
   else bat=-1;
   return {type,d,bat,dp,dir:typeof gdir!=='undefined'?gdir:null};
 }
@@ -264,6 +281,7 @@ function resolvePA(g,o){
   let ev='',cls='';const ab0=B.ab,h0=B.h;
   const PP=o.plan&&o.plan.type===o.type?o.plan:planAdv(g,o.type);
   if(g.live)g.lastPA={type:o.type,crs:o.crs||null,bs0:bs.map(x=>x&&{...x}),outs0:g.outs,bid,half:bt,PP};
+  const xOut=['1B','2B','FO'].includes(o.type)?PP.d.filter((x,i)=>x===-1&&bs[i]).length:0;const xBs=bs.slice();   // 홈·3루 승부에서 잡힌 주자
   const walk=()=>{if(bs[0]){if(bs[1]){if(bs[2])score(g,bt,bs[2],bid,true);bs[2]=bs[1]}bs[1]=bs[0]}bs[0]=me};
   switch(o.type){
    case 'HBP':walk();ev=`${b.nm}, 몸에 맞는 공으로 출루`;break;
@@ -285,6 +303,7 @@ function resolvePA(g,o){
      else{B.ab++;ev=o.type==='PO'?`${b.nm}, 내야 뜬공 아웃`:`${b.nm}, ${pick(['좌익수','중견수','우익수'])} 뜬공 아웃`}break;
    default:B.ab++;g.outs++;Pp.outs++;ev=`${b.nm}, 잘 맞은 타구가 ${pick(['유격수','2루수','3루수','중견수'])} 정면으로… 직선타 아웃`;
   }
+  if(xOut&&g.outs<3){g.outs+=xOut;Pp.outs+=xOut;const oi=PP.d.findIndex((x,i)=>x===-1&&xBs[i]);ev+=` — ${G.P[xBs[oi].id].nm}, ${o.type==='1B'&&oi===0?'3루':'홈'}에서 태그 아웃!`}
   {const k=bid+':'+p.id,v=(g.vs=g.vs||{})[k]||(g.vs[k]={pa:0,ab:0,h:0});v.pa++;v.ab+=B.ab-ab0;v.h+=B.h-h0}   // 오늘 이 투수 상대 전적
   g.bi[bt]++;
   const add=g.sc[bt]-g.lastSc[bt];

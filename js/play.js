@@ -631,12 +631,12 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
       const ok=Object.keys(mg).map(Number).filter(k=>mg[k]>0);
       lead=g.outs===2?(ok.includes(4)?4:ok.sort((a,b)=>mg[b]-mg[a])[0]??null):(ok.filter(k=>k>1).sort((a,b)=>b-a)[0]??(ok.includes(1)?1:null));   // 홈 승부 우선, 2아웃이면 그다음은 가장 확실한 곳
       if(lead==null){type='1B';PL.hit.type='1B';PL.infHit=1}}}
-  const plan=forced||planAdv(g,type,null,{f:catcher,ev:o.ev,lead,d:pts[catchI]?Math.hypot(pts[catchI][0],pts[catchI][2]):null});PL.plan=forced?null:plan;
+  const plan=forced||planAdv(g,type,null,{f:catcher,ev:o.ev,lead,d:pts[catchI]?Math.hypot(pts[catchI][0],pts[catchI][2]):null,arm:armV,tp:catchI/60});PL.plan=forced?null:plan;
   const runB={'1B':1,'2B':2,'3B':3,HR:4,GO:1,FO:1,LO:1,PO:1}[type]||0;   // 타자는 잡힐지 모르니 일단 1루까지 달린다
   const tCatch=catchI/60,tRun=runB*27.43/spdR;
   // 내야 수비 움직임: 1루수 베이스 커버·투수 1루 커버·병살 때 2루 커버·안타 때 2루 커버, 나머지 내야수는 타구 쪽으로 반응
   const B1=BASES[1],B2=BASES[2],moves={},c0=pts[Math.min(catchI,pts.length-1)],cp=[c0[0],c0[2]];let throws=[];
-  const thr=(from,to,s,arm)=>{const sp=18+(arm??50)*.22,e2=s+Math.hypot(to[0]-from[0],to[1]-from[1])/sp;throws.push({from,to,s,e:e2});return e2};
+  const thr=(from,to,s,arm,k)=>{const sp=(18+(arm??50)*.22)*(k||1),e2=s+Math.hypot(to[0]-from[0],to[1]-from[1])/sp;throws.push({from,to,s,e:e2});return e2};
   let step=null,leadT=null;
   if(type==='GO'){const lk=lead??1,P1=catcher==='1B'&&(lk>1||Math.hypot(cp[0]-B1[0],cp[1]-B1[1])>=4);   // 1루수가 베이스를 떠나 있으면 투수가 1루 커버
     if(catcher!=='1B')moves['1B']={to:[B1[0]-.6,B1[1]-.4],t0:0,t1:.7};else if(P1)moves.P={to:[B1[0]-.3,B1[1]-.8],t0:.1,t1:tCatch+.45};
@@ -650,7 +650,10 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
       if(plan.dp){thr(B,B1,e1+.35,ca);code.push(P1?1:3)}
       else if(g.outs<2){const fl2=Math.hypot(B1[0]-B[0],B1[1]-B[1])/(18+(ca??50)*.22);thr(B,B1,Math.max(e1+.35,tRun+.15-fl2),ca)}}   // 병살 실패: 1루로 던지지만 타자가 먼저 닿는다
     if(plan.dp&&plan.dir&&!forced)plan.dir.code=code.join('-');throwTo=null}
-  else if(throwTo){thr(cp,throwTo,tCatch+transfer,armV);
+  else if(type==='FO'&&[4,-1].includes(plan.d[2])&&g.bases[2]){leadT=thr(cp,BASES[4],tCatch+.7,armV,.75)}   // 희생플라이 태그업: 외야수 홈 송구
+  else if(throwTo){const hb=type==='2B'?[4,-1].includes(plan.d[0])&&g.bases[0]:type==='1B'&&[4,-1].includes(plan.d[1])&&g.bases[1],
+      tb=type==='1B'&&!hb&&[3,-1].includes(plan.d[0])&&g.bases[0];   // 홈 승부 우선, 아니면 1루 주자 3루 승부
+    if(hb||tb)leadT=thr(cp,BASES[hb?4:3],tCatch+(type==='2B'?1.1:.5),armV,.75);else thr(cp,throwTo,tCatch+transfer,armV);
     if(['1B','2B','3B'].includes(type)){const cov=cp[0]<0?'2B':'SS';moves[cov]={to:[B2[0]+(cov==='SS'?-.7:.7),B2[1]-.4],t0:.2,t1:Math.max(.8,tCatch)}}}
   for(const k of ['1B','2B','SS','3B']){if(k===catcher||moves[k])continue;const [fx,fz]=FPOS[k];moves[k]={to:[fx+(cp[0]-fx)*.12,fz+(cp[1]-fz)*.12],t0:0,t1:.6}}
   const lastE=throws.length?throws[throws.length-1].e:step?step.t1:tCatch+tThrow;
@@ -664,6 +667,8 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
   info=`비거리 ${dist}m · 타구속도 ${o.ev}km/h · 발사각 ${o.la}°`;
   text={FO:`${FNAME[catcher]} ${fp.nm} 포구! 뜬공 아웃`,LO:`${FNAME[catcher]} ${fp.nm} 직선타 처리`,PO:`${FNAME[catcher]} ${fp.nm} 내야 뜬공 처리`,GO:`${FNAME[catcher]} ${fp.nm} 땅볼 처리 → 1루 아웃`,HR:`담장을 넘어갑니다! ${FNAME[catcher]} ${fp.nm}가 바라만 봅니다`,'1B':`${FNAME[catcher]} 앞 안타`,'2B':`${COURSE[courseOf(o.spray)].nm} 2루타!`,'3B':`${COURSE[courseOf(o.spray)].nm} 3루타!`}[type]||'';
   if(PL.infHit)text=`${FNAME[catcher]} ${fp.nm}의 송구보다 빨랐다! 내야 안타`;
+  if(['1B','2B','FO'].includes(type)&&leadT!=null){const oi=plan.d.findIndex((x,i)=>x===-1&&g.bases[i]),hm=!(type==='1B'&&!([4,-1].includes(plan.d[1])&&g.bases[1]))?'홈':'3루';   // 송구·주루 경주 결과
+    text+=oi>=0?` — ${hm} 송구, 태그 아웃!`:` — ${type==='FO'?'태그업, ':''}${hm} 승부… 세이프!`}
   if(type==='GO'&&!PL.infHit){if(plan.dp)text=`${FNAME[catcher]} ${fp.nm} 땅볼 → ${plan.dir?plan.dir.code+' ':''}병살!`;else if(fc)text=`${FNAME[catcher]} ${fp.nm} 땅볼 → ${['','','2루','3루','홈'][lead]} 포스 아웃`;else if(step)text=`${FNAME[catcher]} ${fp.nm} 땅볼 → 직접 베이스 터치, 아웃`;else if(moves.P)text=`${FNAME[catcher]} ${fp.nm} 땅볼 → 투수 1루 커버, 아웃`}
   // 호수비: 뜬공·직선타를 8m+ 달려가 잡거나(필요 속도 8.5m/s 이상), 강한 땅볼(175km/h+)을 아웃으로 → NICE PLAY + 슬로
   let nice=false;{const c=pts[Math.min(catchI,pts.length-1)],[fx,fz]=FPOS[catcher]||[0,0],run=Math.hypot(c[0]-fx,c[2]-fz),arr=Math.max(.35,catchI/60);
@@ -698,8 +703,9 @@ function drawFieldView(now){
   // 루상 주자: 뜬공·직선타는 귀루(3루 주자는 포구 후 태그업), 땅볼·안타는 진루 계획대로 달린다
   {const fly=['FO','LO','PO'].includes(v.type),tC=v.catchI/60,path=(s0,dist)=>{let sg=s0;while(dist>27.43&&sg<4){dist-=27.43;sg++}if(sg>=4)return BASES[4];const A0=BASES[sg],B0=BASES[sg+1],f=Math.min(1,dist/27.43);return [A0[0]+(B0[0]-A0[0])*f,A0[1]+(B0[1]-A0[1])*f]};
    v.bs0.forEach((id,i)=>{if(!id)return;const r=G.P[id],s0=i+1,dst=v.plan.d[i],sp=6+A(r,'spd')*.12;let dist=0,alpha=1;
-    if(fly){if(dst===4&&s0===3){dist=e<tC?0:Math.min(27.43,(e-tC-.15)*sp)}else{const lead=Math.min(v.deep&&v.type==='FO'?11:4,e*sp*.6),l0=Math.min(v.deep&&v.type==='FO'?11:4,tC*sp*.6);dist=e<tC?lead:Math.max(0,l0-(e-tC)*sp)}}
-    else if(dst===-1){dist=Math.min(27.43,Math.max(0,e-.15)*sp);const tO=(v.leadT??tC+.3)+.1;if(e>tO)alpha=Math.max(0,1-(e-tO)*2)}
+    if(fly){if((dst===4||dst===-1)&&s0===3){dist=e<tC?0:Math.min(27.43,(e-tC-.15)*sp);if(dst===-1){const tO=(v.leadT??tC+.3)+.1;if(e>tO)alpha=Math.max(0,1-(e-tO)*2)}}else{const lead=Math.min(v.deep&&v.type==='FO'?11:4,e*sp*.6),l0=Math.min(v.deep&&v.type==='FO'?11:4,tC*sp*.6);dist=e<tC?lead:Math.max(0,l0-(e-tC)*sp)}}
+    else if(dst===-1){dist=Math.min((['1B','2B'].includes(v.type)?(v.type==='1B'&&s0===1?3:4)-s0:1)*27.43,Math.max(0,e-.15)*sp);   // 안타 때 홈·3루 승부에서 잡힌 주자는 그 루까지 달림
+     const tO=(v.leadT??tC+.3)+.1;if(e>tO)alpha=Math.max(0,1-(e-tO)*2)}
     else{const tgt=((dst||s0)-s0)*27.43;dist=Math.min(tgt,Math.max(0,e-.15)*sp)}
     dist=Math.max(0,dist);const [x0,z0]=path(s0,dist),[sx,sy]=fm(x0,z0),mv=dist>0&&dist<((dst>0?dst:s0+1)-s0)*27.43-.1;
     if(alpha<=0)return;
