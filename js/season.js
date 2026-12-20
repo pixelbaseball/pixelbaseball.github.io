@@ -225,7 +225,7 @@ function mailAct(m,a){
     if(retiring(ours)){m.done='무효(은퇴 예정 선수)';toast(`👋 ${ours.nm}은(는) 은퇴 예정이라 트레이드할 수 없어요`);save();return}
     const ot=p.t,ot2=G.teams[ot],us=G.teams[0];us.ids=us.ids.filter(i=>i!==ours.id);ot2.ids=ot2.ids.filter(i=>i!==p.id);
     ours.t=ot;ours.num=freeNum(ot2);ot2.ids.push(ours.id);plog(ours,`${TEAMS[ot].nm}로 트레이드`);
-    p.t=0;p.num=freeNum(us);us.ids.push(p.id);p.kn=100;p.cy=0;plog(p,`트레이드로 ${CK()} 합류`);autoTeam(ot2);fixLineups();{const art=tradeArt(0,ot,[ours.id],[p.id]);news(`[트레이드] ${CK()} ${p.nm} ↔ ${TEAMS[ot].ab} ${ours.nm}`,art?'📸':'🔁',art)}}
+    p.t=0;p.num=freeNum(us);us.ids.push(p.id);p.kn=100;p.cy=0;plog(p,`트레이드로 ${CK()} 합류`);autoTeam(ot2);fixLineups();{const art=tradeArt(0,ot,[ours.id],[p.id]);news(`[트레이드] ${CK()} ${p.nm} ↔ ${TEAMS[ot].ab} ${ours.nm}`,art?'📸':'🔁',art,art?null:tradeTxt(0,ot,[ours.id],[p.id]))}}
   m.done=a.lb;save();
 }
 
@@ -671,6 +671,9 @@ const ART_OVR=75;
 const snapP=(p,t)=>({id:p.id,nm:p.nm,pos:p.pos,age:p.age,ovr:ovr(p),ap:{...p.ap},pit:isP(p),cat:p.pos==='C',t,num:p.num,flag:p.flag||'',fg:!!p.foreign});
 function signArt(p,t,sal,yrs,bonus){if(ovr(p)<ART_OVR||t<0)return false;const fg=!!p.foreign,from=p.prevT>=0&&p.prevT!==t?TEAMS[p.prevT].ab:fg?'해외':'';
   news(`[${fg?'외국인':'FA'}] ${TEAMS[t].ab}, ${p.nm} 영입 — ${yrs}년 연봉 ${won(sal)}`,'📸',{k:fg?'fgn':'sign',pl:snapP(p,t),t,yrs,sal,bonus:bonus??(fg?Math.round(sal*.3/100)*100:faBonus(sal,yrs,p)),from});return true}
+// 사진 없는 트레이드 기사 본문 (사진 기사 artBody와 같은 내용, 글자만)
+function tradeTxt(ta,tb,aIds,bIds){const L=ids=>ids.map(i=>G.P[i]).filter(Boolean).map(p=>`${p.nm}(${PNAME[p.pos]}, ${p.age}세, 오버롤 ${Math.round(ovr(p))})`).join(', '),A=TEAMS[ta].nm,B=TEAMS[tb].nm;
+  return `${A}${jo(A,'과','와')} ${B}${jo(B,'이','가')} 트레이드에 합의했습니다.\n\n➡️ ${TEAMS[tb].ab} 유니폼: ${L(aIds)}\n➡️ ${TEAMS[ta].ab} 유니폼: ${L(bIds)}`}
 function tradeArt(ta,tb,aIds,bIds){const A=aIds.map(i=>G.P[i]).filter(Boolean),B=bIds.map(i=>G.P[i]).filter(Boolean);if(![...A,...B].some(p=>ovr(p)>=ART_OVR))return null;
   return {k:'trade',ta,tb,a:A.map(p=>snapP(p,tb)),b:B.map(p=>snapP(p,ta))}}
 function roundNews(r){
@@ -723,8 +726,8 @@ function doTrade(tid,give){
   autoTeam(oteam);fixLineups();G.tradeShock=(G.tradeShock||0)+3*give.length;calcChem();
   const names=give.map(i=>G.P[i].nm).join(', ');
   mail('단장실',`트레이드 성사: ${tgt.nm} 영입`,`${TEAMS[ot].nm}에 ${names}을(를) 보내고 ${tgt.nm}(${PNAME[tgt.pos]}, ${tgt.age}세)${jo(tgt.nm,'을','를')} 데려왔습니다.\n\n새 등번호는 ${tgt.num}번이에요. 라인업을 확인해 주세요.${starOut?`\n\n팀의 간판선수를 보내서 팬들이 서운해해요. (팬 열기 ${FAN.star*starOut})`:''}`,'🔁');
-  {const art=tradeArt(0,ot,give,[tid]);news(`[트레이드] ${CK()} ${tgt.nm} ↔ ${TEAMS[ot].ab} ${names}`,art?'📸':'🔁',art)}
-  save();return `✅ 트레이드 성사! ${tgt.nm}이(가) ${CK()}에 합류했어요.`;
+  {const art=tradeArt(0,ot,give,[tid]);news(`[트레이드] ${CK()} ${tgt.nm} ↔ ${TEAMS[ot].ab} ${names}`,art?'📸':'🔁',art,art?null:tradeTxt(0,ot,give,[tid]))}
+  save();return `✅ 트레이드 성사! ${tgt.nm}${jo(tgt.nm,'이','가')} ${CK()}에 합류했어요.`;
 }
 function aiOffer(){
   if(G.phase!=='season'||G.round<SFR(5/42)||G.round>=SFR(30/42)||R()>.22*SK())return;
@@ -753,7 +756,7 @@ function aiTrade1(){
     g.t=b;g.num=freeNum(tb);tb.ids.push(g.id);g.cy=0;plog(g,`${TEAMS[b].nm}로 트레이드`);
     c.t=a;c.num=freeNum(ta);ta.ids.push(c.id);c.cy=0;plog(c,`${TEAMS[a].nm}로 트레이드`);
     autoTeam(ta);autoTeam(tb);
-    {const art=tradeArt(a,b,[g.id],[c.id]);news(`[트레이드] ${TEAMS[a].ab} ${c.nm} ↔ ${TEAMS[b].ab} ${g.nm}`,art?'📸':'🔁',art)}
+    {const art=tradeArt(a,b,[g.id],[c.id]);news(`[트레이드] ${TEAMS[a].ab} ${c.nm} ↔ ${TEAMS[b].ab} ${g.nm}`,art?'📸':'🔁',art,art?null:tradeTxt(a,b,[g.id],[c.id]))}
     return true}
 }
 // ================= 연장계약 =================

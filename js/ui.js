@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.75</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.76</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -933,8 +933,8 @@ function pressPhoto(art,key){if(photoC[key])return photoC[key];const W=96,H=64,c
   return photoC[key]=c.toDataURL()}
 function artBody(n){const a=n.art;if(!a)return n.b?`<p style="margin:0;white-space:pre-line">${esc(n.b)}</p>`:`<p style="margin:0">${esc(n.t)}</p>`;
   if(a.k==='trade'){const L=(arr,to)=>arr.map(p=>`<b>${esc(p.nm)}</b>(${PNAME[p.pos]}, ${p.age}세, 오버롤 ${p.ovr})`).join(', ');
-    return `<p style="margin:0 0 8px">${TEAMS[a.ta].nm}와(과) ${TEAMS[a.tb].nm}이(가) 트레이드에 합의했습니다.</p><p style="margin:0 0 4px">➡️ ${TEAMS[a.tb].ab} 유니폼: ${L(a.a)}</p><p style="margin:0">➡️ ${TEAMS[a.ta].ab} 유니폼: ${L(a.b)}</p>`}
-  const p=a.pl;return `<p style="margin:0 0 8px">${TEAMS[a.t].nm}이(가) ${a.from?a.from+' 출신 ':''}${a.k==='fgn'?'외국인 ':''}${PNAME[p.pos]} <b>${esc(p.nm)}</b>${p.flag?' '+p.flag:''}(${p.age}세, 오버롤 ${p.ovr})와 계약했습니다. 등번호는 ${p.num}번입니다.</p>
+    return `<p style="margin:0 0 8px">${TEAMS[a.ta].nm}${jo(TEAMS[a.ta].nm,'과','와')} ${TEAMS[a.tb].nm}${jo(TEAMS[a.tb].nm,'이','가')} 트레이드에 합의했습니다.</p><p style="margin:0 0 4px">➡️ ${TEAMS[a.tb].ab} 유니폼: ${L(a.a)}</p><p style="margin:0">➡️ ${TEAMS[a.ta].ab} 유니폼: ${L(a.b)}</p>`}
+  const p=a.pl;return `<p style="margin:0 0 8px">${TEAMS[a.t].nm}${jo(TEAMS[a.t].nm,'이','가')} ${a.from?a.from+' 출신 ':''}${a.k==='fgn'?'외국인 ':''}${PNAME[p.pos]} <b>${esc(p.nm)}</b>${p.flag?' '+p.flag:''}(${p.age}세, 오버롤 ${p.ovr})와 계약했습니다. 등번호는 ${p.num}번입니다.</p>
     <div class="artk"><div><small>계약 기간</small><b>${a.yrs}년</b></div><div><small>계약금</small><b>${won(a.bonus)}</b></div><div><small>연봉</small><b>${won(a.sal)}</b></div><div><small>총액</small><b>${won(a.bonus+a.sal*a.yrs)}</b></div></div>`}
 function tNews(){const ns=G.news||[];ns.forEach(x=>x.rd=1);
   if(V.nid!=null){const n=ns.find(x=>x.id===V.nid)||ns[V.nid];if(n){const ph=n.art?`<img class="press" src="${pressPhoto(n.art,'n'+(n.id||n.t))}" alt="입단 사진">`:'';
