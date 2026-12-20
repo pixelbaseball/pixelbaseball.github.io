@@ -184,7 +184,7 @@ function startReplay(lp){const g=PL.g,b=G.P[lp.bid];if(!b)return false;const wan
   const sb=g.bases,so=g.outs,sbb=PL.b,sh=g.half;g.bases=lp.bs0;g.outs=lp.outs0;g.half=lp.half;PL.b=b;PL.ft=1-lp.half;if(!PL.p||PL.p.t===g.t[lp.half])PL.p=G.P[g.cur[PL.ft].id];let o=null,fl=null;
   const laR={GO:[-14,9],LO:[11,25],FO:[27,48],PO:[52,70],HR:[24,34]}[want]||[2,30],cs=lp.crs&&COURSE[lp.crs]?COURSE[lp.crs].s:null;
   for(let k=0;k<500&&!o;k++){const ev=want==='HR'?ri(158,182):ri(90,178),la=ri(laR[0],laR[1]),spray=cs?ri(cs[0],cs[1]):cl(Math.round(rn()*22),-44,44);
-    const f=flight(ev,la,spray);if(classify(ev,la,spray,f,b)===want){o={ev,la,spray};fl=f}}
+    const f=flight(ev,la,spray);if(classify(ev,la,spray,f,b)===want&&!(want==='FO'&&lp.PP&&lp.PP.d&&lp.PP.d[2]===4&&!(f.land&&f.land.d>=SF_D))){o={ev,la,spray};fl=f}}
   if(!o){g.bases=sb;g.outs=so;g.half=sh;PL.b=sbb;return false}
   const now=performance.now();PL.noInf=lp.PP&&lp.PP.d?lp.PP:1;PL.hit={fl,start:now+60,o,q:.6,type:want};setupFieldView(now+120,fl,want,o);PL.noInf=0;
   PL.plan=null;g.bases=sb;g.outs=so;g.half=sh;
@@ -631,7 +631,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
       const ok=Object.keys(mg).map(Number).filter(k=>mg[k]>0);
       lead=g.outs===2?(ok.includes(4)?4:ok.sort((a,b)=>mg[b]-mg[a])[0]??null):(ok.filter(k=>k>1).sort((a,b)=>b-a)[0]??(ok.includes(1)?1:null));   // 홈 승부 우선, 2아웃이면 그다음은 가장 확실한 곳
       if(lead==null){type='1B';PL.hit.type='1B';PL.infHit=1}}}
-  const plan=forced||planAdv(g,type,null,{f:catcher,ev:o.ev,lead});PL.plan=forced?null:plan;
+  const plan=forced||planAdv(g,type,null,{f:catcher,ev:o.ev,lead,d:pts[catchI]?Math.hypot(pts[catchI][0],pts[catchI][2]):null});PL.plan=forced?null:plan;
   const runB={'1B':1,'2B':2,'3B':3,HR:4,GO:1,FO:1,LO:1,PO:1}[type]||0;   // 타자는 잡힐지 모르니 일단 1루까지 달린다
   const tCatch=catchI/60,tRun=runB*27.43/spdR;
   // 내야 수비 움직임: 1루수 베이스 커버·투수 1루 커버·병살 때 2루 커버·안타 때 2루 커버, 나머지 내야수는 타구 쪽으로 반응

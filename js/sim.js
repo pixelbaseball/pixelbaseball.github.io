@@ -214,6 +214,7 @@ const pullSide=b=>b.bats==='L'?['RL','RC']:['LL','LC'];
 function pickCourse(b){const pull=has(b,'당겨치기'),ps=pullSide(b);const ks=Object.keys(COURSE),w=ks.map(k=>COURSE[k].w*(pull&&ps.includes(k)?1.5:1));let x=R()*w.reduce((a,c)=>a+c,0);for(let i=0;i<ks.length;i++){x-=w[i];if(x<0)return ks[i]}return 'C'}
 const DIR3=['좌측','좌중간','가운데','우중간','우측'];
 // 주자 진루 계획: 타구 종류별로 각 주자의 목표 루(1~3, 4=득점, -1=아웃)를 정한다. 직접 플레이 연출과 결과가 같은 계획을 쓴다
+const SF_D=75;
 function planAdv(g,type,rr,hint){
   rr=rr||[];const r=()=>rr.length?rr.shift():R();const bs=g.bases,bt=g.half,OA=defense(g,1-bt).ofArm;
   const runP=(id,base)=>{const q=G.P[id];return base+(A(q,'spd')-10)*.02+(A(q,'br')-10)*.012-(OA-10)*.018+(has(q,'황금 부츠')?.15:0)};
@@ -242,7 +243,8 @@ function planAdv(g,type,rr,hint){
     else if(bs[0]&&g.outs<2&&r()<dpP){dp=true;if(bs[1]&&bs[2]){d[2]=-1;d[1]=3;d[0]=2}else{d[0]=-1;if(g.outs===0&&bs[1])d[1]=3}}   // 만루 병살은 홈 → 1루
     else if(g.outs<2){if(bs[0]){d[0]=2;if(bs[1]){d[1]=3;if(bs[2]){d[2]=-1;bat=1}}}   // 만루: 홈 포스 아웃 우선, 타자는 1루
       else if(bs[1]&&d[2]!==3&&go2())d[1]=3}}
-  else if(type==='FO'){bat=-1;if(bs[2]&&g.outs<2&&r()<runP(bs[2].id,.6))d[2]=4}
+  // 희생플라이: 외야 깊은 뜬공(포구 거리 SF_D m 이상)일 때만 3루 주자가 태그업. 자동 경기는 거리를 모르니 뜬공 절반을 깊은 공으로
+  else if(type==='FO'){bat=-1;const fd=hint&&hint.d!=null?hint.d:(r()<.5?SF_D+10:SF_D-15);if(bs[2]&&g.outs<2&&fd>=SF_D&&r()<runP(bs[2].id,.85))d[2]=4}
   else bat=-1;
   return {type,d,bat,dp,dir:typeof gdir!=='undefined'?gdir:null};
 }
