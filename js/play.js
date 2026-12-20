@@ -492,6 +492,7 @@ function paintPlay(){
   if(PL.st==='pick'){const tm=G.teams[0],P3=penGroups(tm),g=PL.g,ok=id=>G.P[id]&&!injured(G.P[id])&&!g.used[PL.ft].includes(id);
     const row=(id,lb)=>{const q=G.P[id];return `<button class="pkr" data-a="pick" data-v="${id}"><img class="av${tierC(q)}" src="${av(q)}" alt=""><span><b>${esc(q.nm)}</b> <small>${lb} · 오버롤 ${ovr(q)}</small></span><i class="cbar"><b style="width:${Math.round(q.cond??90)}%;background:${(q.cond??90)<45?'#e5483e':(q.cond??90)<70?'#e0a12a':'#2ea55a'}"></b></i></button>`};
     const list=[...P3.W.filter(ok).map(id=>row(id,'필승조')),...P3.C.filter(ok).map(id=>row(id,'추격조')),...P3.L.filter(ok).map(id=>row(id,'롱릴리프')),...(ok(tm.cl)?[row(tm.cl,'마무리')]:[])];
+    if(!list.length)emergSP(g,PL.ft).forEach(q=>list.push(row(q.id,'긴급 · 선발')));   // 불펜이 바닥나면 쉬는 선발
     bar.innerHTML='';ctl.innerHTML=`<div class="pmod" data-a="pickx"><div class="psug" data-a="noop"><b>🧢 누구를 올릴까요?</b><div class="pkl">${list.join('')||'<span class="muted">나올 수 있는 투수가 없어요</span>'}</div><button class="btn w" data-a="pickx" style="width:100%;margin-top:6px">취소</button></div></div>`;return}
   if(PL.bat){bar.innerHTML='';
     const ourBat=PL.g.t[PL.g.half]===0,bs=PL.g.bases,canSt=PL.g.outs<3&&bs.some(Boolean);

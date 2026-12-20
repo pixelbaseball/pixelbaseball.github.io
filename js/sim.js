@@ -42,6 +42,8 @@ function penSplit(tm){const n=tm.pen.length;let w,c;
   return [w,c,n-w-c]}
 function penGroups(tm){const [w,c]=penSplit(tm);return {W:tm.pen.slice(0,w),C:tm.pen.slice(w,w+c),L:tm.pen.slice(w+c)}}
 function say(g,t,c){if(g.live)g.feed.push({t,c})}
+// 긴급 등판 후보: 오늘 안 던진 로테이션 선발, 체력 높은 순
+const emergSP=(g,ft)=>(G.teams[g.t[ft]].rotn||[]).filter(id=>G.P[id]&&!injured(G.P[id])&&!g.used[ft].includes(id)).map(id=>G.P[id]).sort((a,b)=>(b.cond??90)-(a.cond??90));
 function relieve(g,ft,force,dry){
   const tm=G.teams[g.t[ft]],cur=g.cur[ft],p=G.P[cur.id],lead=g.sc[ft]-g.sc[1-ft];
   // 마무리 등판: ① 9회 이후 0~3점 차 리드·동점(이닝 시작) ② 3일 이상 못 던졌으면 9회 이후 4점 차 이내(감각 유지) ③ 8회 0~3점 차 리드에 주자가 나가거나, 8회 시작 때 1~2점 차 리드(멀티이닝 세이브)
@@ -62,6 +64,7 @@ function relieve(g,ft,force,dry){
     for(const arr of order){const q=pick(arr);if(q){nid=q.id;long=P3.L.includes(q.id);break}}
     if(!nid)for(const arr of order){const q=pickAny(arr);if(q){nid=q.id;long=P3.L.includes(q.id);break}}}
   if(!nid&&!g.used[ft].includes(tm.cl)&&G.P[tm.cl]&&!injured(G.P[tm.cl]))nid=tm.cl;
+  if(!nid){const q=emergSP(g,ft)[0];if(q)nid=q.id}   // 불펜이 바닥나면 쉬는 선발이 긴급 등판(체력 높은 순)
   if(!nid)return false;
   if(dry){const why=nid===tm.cl&&(save9||sharp||early8)?(early8&&g.inn===8?'8회 리드를 지킬 때예요':save9?'세이브 상황이에요':'마무리 감각 유지 등판이 필요해요'):cur.pc>curLim(cur,p)?`투구 수 ${cur.pc}개로 지쳤어요`:cur.runs>=4?`${cur.runs}점을 내줬어요`:'바꿀 때예요';
     return {nid,long,why}}
