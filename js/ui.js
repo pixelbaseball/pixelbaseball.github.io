@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.94</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.95</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -213,37 +213,79 @@ function vNew2(){V.club=V.club||{...CLUB0};applyClub(V.club);
   <button class="btn w" style="width:100%;margin-top:10px" data-a="story0">뒤로</button></div></div>`;
 }
 
-// ---- 도트 아이콘: 메일·뉴스·목표의 이모지를 11×11 도트 그림으로 바꿔 그린다 (세이브엔 이모지 그대로 저장, 화면에서만 변환)
-const PXI_SRC={
- trophy:['#b8860b','...........','.#########.','##.#####.##','#..#####..#','.#.#####.#.','...#####...','....###....','.....#.....','.....#.....','...#####...','..#######..'],
- news:['#3b2a1a','...........','#########..','#.......###','#.###.#.#.#','#.###...#.#','#.###.#.#.#','#.......#.#','#.#####.#.#','#.......#.#','#.#####.#.#','.#########.'],
- clip:['#3b2a1a','...#####...','..##...##..','.#########.','.#.......#.','.#.#####.#.','.#.......#.','.#.#####.#.','.#.......#.','.#.###...#.','.#.......#.','.#########.'],
- scout:['#3b2a1a','..####.....','.#....#....','#..##..#...','#.#....#...','#......#...','#......#...','.#....#....','..####.#...','.......##..','........##.','.........##'],
- med:['#d64038','...........','....###....','....###....','....###....','.#########.','.#########.','.#########.','....###....','....###....','....###....','...........'],
- fire:['#e06a1e','.....#.....','....##.....','....###....','...####.#..','..#####.##.','..########.','.####.####.','.###...###.','.###...###.','..##...##..','...#####...'],
- batt:['#d64038','...........','...........','#########..','#.......#..','#.##....###','#.##....###','#.##....###','#.......#..','#########..','...........','...........'],
- grow:['#2e8f4e','...........','......#####','........###','.......##.#','......##..#','#....##....','##..##.....','#.###......','#..........','#..........','###########'],
- coin:['#b8860b','...#####...','..#.....#..','.#...#...#.','#...###...#','#..#.#....#','#...###...#','#....#.#..#','#...###...#','.#...#...#.','..#.....#..','...#####...'],
- ball:['#3b2a1a','...#####...','.##.....##.','.#.#...#.#.','#.#.....#.#','#.#.....#.#','#.#.....#.#','#.#.....#.#','#.#.....#.#','.#.#...#.#.','.##.....##.','...#####...'],
- house:['#3b2a1a','.....#.....','....###....','...#####...','..#######..','.#########.','..#.....#..','..#.###.#..','..#.#.#.#..','..#.#.#.#..','..#.#.#.#..','..#######..'],
- pen:['#3b2a1a','.........##','........###','######.###.','#.....###..','#.###.##.#.','#....##..#.','#.##.#...#.','#........#.','#.####...#.','#........#.','##########.'],
- cam:['#3b2a1a','...........','..###......','###########','#...###...#','#..#...#..#','#..#...#..#','#..#...#..#','#...###...#','#.........#','###########','...........'],
- trade:['#3b2a1a','...........','.......#...','#########..','.......#...','...........','...#.......','..#########','...#.......','...........','...........','...........'],
- glove:['#a0612a','..#.#.#....','.##.#.#.#..','.##.#.#.#..','.#######.#.','.#######.#.','.########..','..#######..','..######...','...#####...','...#####...','...#####...'],
- angry:['#d64038','..#######..','.#.......#.','#..#...#..#','#...#.#...#','#..##.##..#','#.........#','#...###...#','#..#...#..#','.#.......#.','..#######..','...........'],
- rain:['#5a6b8a','...........','....###....','..##...##..','.#.......#.','#.........#','#.........#','.#########.','...........','..#..#..#..','.#..#..#...','...........'],
- warn:['#d64038','.....#.....','....###....','....#.#....','...##.##...','...#...#...','..##.#.##..','..#..#..#..','.##..#..##.','.#.......#.','##...#...##','###########'],
- burst:['#e06a1e','.....#.....','#....#....#','.#..###..#.','..#######..','..#######..','###########','..#######..','..#######..','.#..###..#.','#....#....#','.....#.....'],
- clock:['#3b2a1a','....###....','..#######..','.#.......#.','#....#....#','#....#....#','#....###..#','#.........#','#.........#','.#.......#.','..#######..','...........'],
- globe:['#2f6fb0','...#####...','.##.#.#.##.','.#..#.#..#.','###########','#...#.#...#','#...#.#...#','#...#.#...#','###########','.#..#.#..#.','.##.#.#.##.','...#####...'],
- person:['#3b2a1a','....###....','...#####...','...#####...','...#####...','....###....','...........','..#######..','.#########.','.#########.','.#########.','.#########.'],
- heart:['#d64038','...........','.###...###.','###########','###########','###########','.#########.','..#######..','...#####...','....###....','.....#.....','...........'],
- target:['#d64038','...#####...','.##.....##.','.#..###..#.','#..#...#..#','#.#..#..#.#','#.#.###.#.#','#.#..#..#.#','#..#...#..#','.#..###..#.','.##.....##.','...#####...'],
- mail:['#3b2a1a','...........','...........','###########','##.......##','#.#.....#.#','#..#...#..#','#...###...#','#.........#','#.........#','###########','...........']
-};
-const PXI_EMO={'🏆':'trophy','🎉':'trophy','🏅':'trophy','👑':'trophy','📰':'news','📋':'clip','📝':'clip','🔭':'scout','🔍':'scout','🩹':'med','🩺':'med','🔥':'fire','🔋':'batt','📈':'grow','🌱':'grow','💸':'coin','⚾':'ball','🌸':'ball','🏏':'ball','🏠':'house','🏢':'house','🏛️':'house','🏟️':'house','✍️':'pen','🤝':'pen','📸':'cam','🔁':'trade','🔄':'trade','🧤':'glove','😠':'angry','🌧️':'rain','⚠️':'warn','🚨':'warn','⛔':'warn','💥':'burst','💣':'burst','⏱️':'clock','🌏':'globe','✈️':'globe','🤖':'person','👋':'person','🎽':'person','💪':'heart','🎯':'target','✉️':'mail','📨':'mail'};
-const PXI={};for(const k in PXI_SRC){const [c,...rows]=PXI_SRC[k];let d='';rows.forEach((r,y)=>{let x=0;while(x<r.length){if(r[x]==='#'){let w=1;while(r[x+w]==='#')w++;d+=`M${x} ${y}h${w}v1h-${w}z`;x+=w}else x++}});PXI[k]=`<svg class="pxi" viewBox="0 0 11 11" style="color:${c}" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`}
-const pxi=e=>PXI[PXI_EMO[e]]||e;
+// ---- 아이콘(v0.97.95): 화면의 이모지를 단색 플랫 아이콘(글자색 한 색)으로 바꿔 그린다. 세이브·문구엔 이모지 그대로, 화면에서만 변환.
+// [모양, 구멍, 구멍 위에 다시 칠할 것] — 24×24, CSS mask로 글자색을 칠함(index.html .fic)
+const icS=(d,w)=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,icH=(d,w)=>`<path d="${d}" fill="none" stroke="#000" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const FIC_SRC={
+ trophy:['<path d="M6 3h12v5.5a6 6 0 0 1-12 0z"/>'+icS('M6.5 5H3.5v1.5a3.5 3.5 0 0 0 3.5 3.5M17.5 5h3v1.5a3.5 3.5 0 0 1-3.5 3.5',2)+'<rect x="10.5" y="13.5" width="3" height="4"/><rect x="6.5" y="17.5" width="11" height="3.5" rx="1"/>','<rect x="8.5" y="5" width="2" height="4" rx="1"/>'],
+ medal:['<polygon points="6,2 10,2 13,9 9,9"/><polygon points="18,2 14,2 11,9 15,9"/><circle cx="12" cy="15" r="6.5"/>','<polygon points="12,11.5 13,14 15.5,14 13.5,15.6 14.3,18 12,16.6 9.7,18 10.5,15.6 8.5,14 11,14"/>'],
+ news:['<rect x="2.5" y="4" width="19" height="16" rx="2"/>','<rect x="5.5" y="7" width="13" height="3"/><rect x="5.5" y="12" width="5.5" height="5"/><rect x="13" y="12" width="5.5" height="1.8"/><rect x="13" y="15.2" width="5.5" height="1.8"/>'],
+ clip:['<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="8" y="2" width="8" height="5" rx="1.5"/>','<rect x="8" y="10" width="8" height="2"/><rect x="8" y="14" width="8" height="2"/><rect x="8" y="18" width="5" height="2"/>'],
+ scout:['<rect x="4.5" y="4" width="5.5" height="10" rx="1.5"/><rect x="14" y="4" width="5.5" height="10" rx="1.5"/><rect x="9" y="8" width="6" height="4"/><circle cx="7.2" cy="15.5" r="5"/><circle cx="16.8" cy="15.5" r="5"/>','<circle cx="7.2" cy="15.5" r="2.4"/><circle cx="16.8" cy="15.5" r="2.4"/>'],
+ mag:['<circle cx="10" cy="10" r="7.5"/>'+icS('M15.5 15.5 21 21',3.5),'<circle cx="10" cy="10" r="4.6"/>'],
+ med:['<rect x="1.5" y="8" width="21" height="8" rx="4" transform="rotate(-45 12 12)"/>','<rect x="8.5" y="8.5" width="7" height="7" rx="1" transform="rotate(-45 12 12)"/>','<circle cx="12" cy="10.4" r=".9"/><circle cx="12" cy="13.6" r=".9"/><circle cx="10.4" cy="12" r=".9"/><circle cx="13.6" cy="12" r=".9"/>'],
+ fire:['<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4 0-6 1-9z"/>','<path d="M12 13c1.5 1.5 3 2.5 3 4.5a3 3 0 0 1-6 0c0-1.5 1.5-3 3-4.5z"/>'],
+ batt:['<rect x="2" y="7" width="18" height="10" rx="2"/><rect x="19.5" y="10" width="3" height="4" rx="1"/>','<rect x="4.2" y="9.2" width="13.6" height="5.6" rx=".8"/>','<rect x="5.5" y="10.5" width="3" height="3"/>'],
+ grow:[icS('M3 18 9 12l4 3 7-8',3)+'<polygon points="22,4 22,11.5 14.5,4"/>',''],
+ coin:['<circle cx="12" cy="12" r="9.5"/>',icH('M7.5 8.5l2 7 2.5-6 2.5 6 2-7',1.8)+icH('M6.5 12h11',1.3)],
+ ball:['<circle cx="12" cy="12" r="9.5"/>',icH('M7.5 4.5c2.2 3.5 2.2 11.5 0 15M16.5 4.5c-2.2 3.5-2.2 11.5 0 15',1.8)],
+ bat:[icS('M19.5 4.5 11 13',5.5)+icS('M12 12 5.5 18.5',2.8)+'<circle cx="4.5" cy="19.5" r="2.4"/>',''],
+ house:['<polygon points="12,3 22,11 19.5,11 19.5,21 4.5,21 4.5,11 2,11"/>','<rect x="10" y="14" width="4" height="7"/>'],
+ pen:['<polygon points="15.5,3 21,8.5 9.5,20 4,20 4,14.5"/>',icH('M13.5 5 19 10.5',1.5)],
+ cam:['<rect x="2" y="7" width="20" height="13" rx="2.5"/><rect x="8" y="4" width="8" height="4" rx="1"/>','<circle cx="12" cy="13.5" r="4.2"/>','<circle cx="12" cy="13.5" r="2.2"/>'],
+ swap:[icS('M4.5 11A7.5 7.5 0 0 1 17.6 6.4',3)+'<polygon points="21,3 21,10.5 13.5,10.5"/>'+icS('M19.5 13A7.5 7.5 0 0 1 6.4 17.6',3)+'<polygon points="3,21 3,13.5 10.5,13.5"/>',''],
+ glove:['<path d="M6 22v-7L3.5 11.5c-.8-1.2.8-2.6 1.9-1.6L8 12V4.5a1.5 1.5 0 0 1 3 0v-1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V6a1.5 1.5 0 0 1 3 0v9c0 3-1.5 5-3 7z"/>',icH('M11 6v5M14 5v6M17 7v4',1.2)],
+ angry:['<circle cx="12" cy="12" r="10"/>',icH('M7 8l3.5 1.5M17 8l-3.5 1.5',1.6)+'<circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/>'+icH('M8.5 17.5q3.5-3 7 0',1.6)],
+ smile:['<circle cx="12" cy="12" r="10"/>','<circle cx="9" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/>'+icH('M7.5 14q4.5 4.5 9 0',1.8)],
+ meh:['<circle cx="12" cy="12" r="10"/>','<circle cx="9" cy="10" r="1.4"/><circle cx="15" cy="10" r="1.4"/>'+icH('M8.5 15.5h7',1.8)],
+ rain:['<path d="M7 15a4.5 4.5 0 0 1 .5-9 6 6 0 0 1 11 2 3.5 3.5 0 0 1-.5 7z"/>'+icS('M8 18l-1 3M12.5 18l-1 3M17 18l-1 3',2),''],
+ cloud:['<path d="M6.5 19a5 5 0 0 1 .6-10 6.5 6.5 0 0 1 12.3 2.2A4 4 0 0 1 19 19z"/>',''],
+ sun:['<circle cx="12" cy="12" r="5"/>'+icS('M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1',2.2),''],
+ moon:['<path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z"/>',''],
+ warn:['<path d="M10.3 3.5a2 2 0 0 1 3.4 0l8.5 15a2 2 0 0 1-1.7 3H3.5a2 2 0 0 1-1.7-3z"/>','<rect x="11" y="8.5" width="2" height="7" rx="1"/><circle cx="12" cy="18" r="1.2"/>'],
+ ban:['<circle cx="12" cy="12" r="10"/>','<circle cx="12" cy="12" r="7"/>',icS('M7 17 17 7',2.8)],
+ burst:['<polygon points="12,1.5 14.2,8 20.5,5 17,11 22.5,14 16,15.3 16.5,22 12,17 7.5,22 8,15.3 1.5,14 7,11 3.5,5 9.8,8"/>',''],
+ bolt:['<polygon points="14,1.5 4,13.5 11,13.5 9.5,22.5 20,9.5 13,9.5"/>',''],
+ clock:['<circle cx="12" cy="13" r="9.5"/><rect x="9.5" y="1" width="5" height="2.5" rx="1"/>','<circle cx="12" cy="13" r="7.2"/>',icS('M12 9v4.5l3 2',2)],
+ globe:['<circle cx="12" cy="12" r="9.5"/>',icH('M2.5 12h19M12 2.5c-3.5 3.5-3.5 15.5 0 19M12 2.5c3.5 3.5 3.5 15.5 0 19',1.4)],
+ person:['<circle cx="12" cy="7" r="4.5"/><path d="M3.5 21.5a8.5 8 0 0 1 17 0z"/>',''],
+ run:['<circle cx="14.5" cy="4.5" r="2.5"/>'+icS('M8 21l3-6 3 2v5M11 15l1.5-6.5L17 11h3M12.5 8.5 8.5 10 6 13',2.4),''],
+ cap:['<path d="M3 15a9 9 0 0 1 18 0z"/><path d="M3 15h20.5a1 1 0 0 1-1 1.8H3z"/>','<rect x="11" y="6" width="2" height="2" rx="1"/>'],
+ jersey:['<path d="M8 3 3 6l2 5 2.5-1V21h9V10l2.5 1 2-5-5-3c-.5 2-2 3-4 3S8.5 5 8 3z"/>',''],
+ heart:['<path d="M12 21s-9-5.5-9-11.5A5 5 0 0 1 12 6a5 5 0 0 1 9 3.5C21 15.5 12 21 12 21z"/>',''],
+ target:['<circle cx="12" cy="12" r="10"/>','<circle cx="12" cy="12" r="7.3"/>','<circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.6" fill="#000"/>'],
+ mail:['<rect x="2" y="5" width="20" height="14" rx="2"/>',icH('M3 6.5l9 7 9-7',1.8)],
+ gem:['<polygon points="6,3.5 18,3.5 22.5,9 12,21.5 1.5,9"/>',icH('M1.5 9h21M9 3.5 7.5 9 12 21.5 16.5 9 15 3.5',1.4)],
+ dice:['<rect x="3" y="3" width="18" height="18" rx="4"/>','<circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/>'],
+ film:['<rect x="2" y="4" width="20" height="16" rx="3"/>','<polygon points="10,8.5 16,12 10,15.5"/>'],
+ lock:['<rect x="4" y="10" width="16" height="12" rx="2"/>'+icS('M8 10V7a4 4 0 0 1 8 0v3',2.6),'<rect x="11" y="14" width="2" height="4" rx="1"/>'],
+ unlock:['<rect x="4" y="10" width="16" height="12" rx="2"/>'+icS('M8 10V7a4 4 0 0 1 7.6-1.8',2.6),'<rect x="11" y="14" width="2" height="4" rx="1"/>'],
+ book:['<rect x="4" y="2.5" width="16" height="19" rx="2"/>','<rect x="7" y="2.5" width="1.5" height="19"/><rect x="10.5" y="6.5" width="6.5" height="1.6"/><rect x="10.5" y="9.6" width="6.5" height="1.6"/>'],
+ ok:['<rect x="2.5" y="2.5" width="19" height="19" rx="5"/>',icH('M7 12.5l3.5 3.5 6.5-7',2.6)],
+ tick:[icS('M4.5 12.5l5 5 10-10.5',3.2),''],
+ no:[icS('M5.5 5.5l13 13M18.5 5.5l-13 13',3.4),''],
+ flask:['<path d="M9.5 2h5v1.5h-1V9l5.6 9.8A2.2 2.2 0 0 1 17.2 22H6.8a2.2 2.2 0 0 1-1.9-3.2L10.5 9V3.5h-1z"/>','<circle cx="13" cy="17.5" r="1.3"/><circle cx="10" cy="15" r=".9"/>'],
+ arrow:['<path d="M3 10.5h11V5l8 7-8 7v-5.5H3z"/>',''],
+ scale:['<rect x="11" y="4" width="2" height="15"/><rect x="6" y="19" width="12" height="2.5" rx="1"/><rect x="3" y="5" width="18" height="2" rx="1"/><path d="M2 14l3-6.5 3 6.5a3 3 0 0 1-6 0zM16 14l3-6.5 3 6.5a3 3 0 0 1-6 0z"/>',''],
+ chat:['<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>','<circle cx="8" cy="10.5" r="1.3"/><circle cx="12" cy="10.5" r="1.3"/><circle cx="16" cy="10.5" r="1.3"/>'],
+ ff:['<polygon points="2,5 11,12 2,19"/><polygon points="12,5 21,12 12,19"/>',''],
+ star:['<polygon points="12,2 14.9,8.6 22,9.3 16.6,14 18.2,21 12,17.3 5.8,21 7.4,14 2,9.3 9.1,8.6"/>',''],
+ card:['<rect x="4" y="2" width="16" height="20" rx="2.5"/>','<rect x="6.5" y="4.5" width="11" height="15" rx="1"/>','<polygon points="12,7 15.5,12 12,17 8.5,12"/>'],
+ gift:['<rect x="3" y="8.5" width="18" height="4.5" rx="1"/><rect x="4.5" y="13" width="15" height="8.5" rx="1"/><path d="M12 8.5c-2-4.5-6.5-4.5-6.5-1.8S10 8.5 12 8.5c2 0 6.5.9 6.5-1.8S14 4 12 8.5z"/>','<rect x="11" y="8.5" width="2" height="13"/>']};
+const FIC_EMO={trophy:'🏆🎉👑',medal:'🏅',news:'📰',clip:'📋📝',scout:'🔭',mag:'🔍',med:'🩹🩺',fire:'🔥',batt:'🔋',grow:'📈🌱',coin:'💰💸',ball:'⚾🌸',bat:'🏏',house:'🏠🏢🏛🏟🏋',pen:'✍🤝',cam:'📸',swap:'🔁🔄',glove:'🧤',angry:'😠😣😱',smile:'😄🙂',meh:'😐',rain:'🌧',cloud:'⛅',sun:'☀',moon:'🌙',warn:'⚠🚨',ban:'⛔🚫',burst:'💥💣',bolt:'⚡',clock:'⏱',globe:'🌏✈',person:'🤖👋',run:'🏃',cap:'🧢',jersey:'🎽',heart:'💪',target:'🎯',mail:'✉📨',gem:'💎',dice:'🎲',film:'🎬',lock:'🔒',unlock:'🔓',book:'📚',ok:'✅',tick:'✔👍',no:'❌',flask:'🧪',arrow:'➡➜',scale:'⚖',chat:'💬',ff:'⏩',star:'⭐✨🌈',gift:'🎁',card:'🃏'};
+const FIC={};for(const k in FIC_EMO)for(const e of FIC_EMO[k])FIC[e]=k;
+{let css='';for(const k in FIC_SRC){const [s,h,t]=FIC_SRC[k],svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><mask id="m"><g fill="#fff">${s}</g><g fill="#000">${h}</g><g fill="#fff">${t||''}</g></mask><rect width="24" height="24" fill="#000" mask="url(#m)"/></svg>`;
+  css+=`.fic-${k}{-webkit-mask-image:url("data:image/svg+xml,${encodeURIComponent(svg)}");mask-image:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`}
+  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)}
+const ficEl=k=>{const i=document.createElement('i');i.className='fic fic-'+k;i.setAttribute('aria-hidden','true');return i};
+const pxi=e=>{const k=FIC[[...e][0]];return k?`<i class="fic pxi fic-${k}" aria-hidden="true"></i>`:e};
+// 화면에 들어온 글자 속 이모지를 아이콘으로(render·직접 플레이·문자 중계 모두): #app을 지켜보다 바뀐 글자만 바꿈
+const FIC_RX=new RegExp('(['+[...Object.keys(FIC)].join('')+'])\\uFE0F?','gu'),FIC_T=new RegExp(FIC_RX.source,'u');
+function ficText(t){if(!FIC_T.test(t.data))return;const p=t.parentNode;if(!p||p.closest&&p.closest('textarea,script,style,.nofic'))return;
+  const f=document.createDocumentFragment();let last=0;t.data.replace(FIC_RX,(m,e,i)=>{if(i>last)f.appendChild(document.createTextNode(t.data.slice(last,i)));f.appendChild(ficEl(FIC[e]));last=i+m.length;return m});
+  if(last<t.data.length)f.appendChild(document.createTextNode(t.data.slice(last)));p.replaceChild(f,t)}
+function ficNode(n){if(n.nodeType===3)return ficText(n);if(n.nodeType!==1)return;const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(ficText)}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')ficText(m.target);else m.addedNodes.forEach(ficNode)}}).observe(app,{childList:true,subtree:true,characterData:true});
 
 // ---- 화면 연출용 도트 그림 (캔버스 → dataURL, 한 번 그린 건 캐시)
 const hashS=s=>{let x=2166136261;for(const c of String(s)){x^=c.codePointAt(0);x=Math.imul(x,16777619)>>>0}return x};
@@ -272,7 +314,7 @@ function facPic(k,lv){const key='fac'+k+lv;if(sceneC[key])return sceneC[key];con
   return sceneC[key]=c.toDataURL()}
 // 뉴스 1면 사진(입단 기사가 아닐 때): 기사에 나온 팀의 선수가 밤 경기장에 선 장면. 연패는 비, 1위·연승은 환호
 function newsPhoto(n){const key='np'+(n.id||n.t);if(sceneC[key])return sceneC[key];const [c,x,f]=cnv(96,56);
-  let t=TEAMS.findIndex(T=>n.t.includes(T.ab));if(t<0)t=0;const T=TEAMS[t],k=PXI_EMO[n.ic]||'';
+  let t=TEAMS.findIndex(T=>n.t.includes(T.ab));if(t<0)t=0;const T=TEAMS[t],k=FIC[[...(n.ic||' ')][0]]||'';
   nightPark(x,f,96,56,40,hashS(n.t)%7);
   // 전광판
   f(4,4,30,14,'#111');f(5,5,28,12,'#1d1d2a');f(5,5,28,3,T.c1);digits(f,n.t.match(/\d+/)?.[0]||String(t+1),8,10,'#ffd23f');
@@ -320,7 +362,7 @@ function mailFace(m){const from=m.from||'',p=Object.values(G.P).find(q=>q.nm===f
 
 // 선수 카드: 티어 배경 + 구단 색 이름판 + 큰 등번호 + 수상 표시
 function pCard(p){const T=p.t>=0?TEAMS[p.t]:{c1:'#6b6b78',c2:'#ffffff'},aw=p.aw||{},n=Object.values(aw).reduce((a,b)=>a+b,0);
-  return `<div class="pcd"><img class="av${tierC(p)}" src="${av(p)}" alt=""><div class="pcp" style="background:${T.c1};color:${T.c2}"><span class="px">#${p.num??'-'}</span><small>${PSHORT[p.pos]}</small></div>${n?`<span class="pca" title="수상 ${n}회">${PXI.trophy}<b>${n}</b></span>`:''}</div>`}
+  return `<div class="pcd"><img class="av${tierC(p)}" src="${av(p)}" alt=""><div class="pcp" style="background:${T.c1};color:${T.c2}"><span class="px">#${p.num??'-'}</span><small>${PSHORT[p.pos]}</small></div>${n?`<span class="pca" title="수상 ${n}회">${pxi('🏆')}<b>${n}</b></span>`:''}</div>`}
 // ---- 허브
 const ICON={
  home:'<svg viewBox="0 0 11 11"><path fill="currentColor" d="M5 1h1v1h1v1h1v1h1v1h1v1H9v4H6V7H5v3H2V6H1V5h1V4h1V3h1V2h1z"/></svg>',
