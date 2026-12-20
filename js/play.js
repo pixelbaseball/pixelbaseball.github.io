@@ -251,13 +251,13 @@ function aiSwing(pc,acc){
   const {b,p}=PL,c=PL.cnt,heat=pc.inZone&&b.z?b.z[pc.cell]:0;
   const edge=Math.min(1,Math.max(Math.abs(pc.X)/ZXm,Math.abs(pc.Y-ZMID)/(ZH/2)));
   const out=pc.inZone?0:Math.max(Math.abs(pc.X)-ZXm,ZBOT-pc.Y,pc.Y-ZTOP);
-  let sp=pc.inZone?.62+(c.s===2?.15:0)+heat*.06-edge*.1:.32-(A(b,'eye')-10)*.012+(c.s===2?.12:0)-out*2.5;
+  let sp=pc.inZone?.62+(c.s===2?.15:0)+heat*.06-edge*.1:.32-(A(b,'eye')-10)*.012+(c.s===2?.12:0)-out*2.5-(has(b,'매의 눈')?.1:0);
   if(c.n===0&&has(b,'초구 킬러'))sp+=.12;
   if(R()>cl(sp,.03,.95))return {swing:false};
   const stuff=(A(p,'velo')+A(p,'stf')+pc.rating/5)/3-pFat(p)+acc*2-Math.max(0,(PL.g.cur[PL.ft].pc-curLim(PL.g.cur[PL.ft],p))/20);
   const conP=.8+(A(b,'con')-10)*.02-(stuff-10)*.022+heat*.07-edge*.04-(pc.inZone?0:.22)-(has(p,'탈삼진 머신')?.04:0)-(has(p,'마구')?.05:0)-(has(p,'황금 글러브')?.08:0)-(pc.kn?.12:0)+(has(b,'황금 배트')?.05:0);
   if(R()>cl(conP,.2,.96))return {swing:true,contact:false};
-  const big=bigG(PL.g),q=cl(.42+(A(b,'con')+A(b,'pow')-20)*.012-(stuff-10)*.015+heat*.08-edge*.08+rn()*.18-(pc.inZone?0:.12)+(big&&has(b,'빅게임 플레이어')?.05:0)-(big&&has(p,'빅게임 플레이어')?.04:0)+(has(b,'황금 배트')?.04:0)-(has(p,'황금 글러브')?.03:0),0,1);
+  const big=bigG(PL.g),q=cl(.42+(A(b,'con')+A(b,'pow')-20)*.012-(stuff-10)*.015+heat*.08-edge*.08+rn()*.18-(pc.inZone?0:.12)+(big&&has(b,'빅게임 플레이어')?.05:0)-(big&&has(p,'빅게임 플레이어')?.04:0)+(has(b,'황금 배트')?.04:0)-(has(p,'황금 글러브')?.03:0)+(PL.g.hot&&PL.g.hot[b.id]&&has(b,'연쇄 폭발')?.04:0)+(PL.g.ph&&PL.g.ph.includes(b.id)&&has(b,'조커 플레이어')?.05:0),0,1);
   if((q<.35&&R()<.6)||R()<.22)return {swing:true,contact:true,foul:true,q};
   const ev=Math.round(80+q*75+A(b,'pow')*1.6-(A(p,'stf')-10)*1.2+(has(b,'홈런왕 기질')?8:0)+(has(b,'황금 배트')?8:0)-(pc.kn?8:0)),la=Math.round(10+(pc.Y-ZMID)/ZK*45+rn()*14+(A(b,'pow')-10)*.6-(has(p,'땅볼 유도')?6:0)-(pc.kn?9:0));
   return {swing:true,contact:true,q,ev,la,spray:Math.round(rn()*25+(has(b,'당겨치기')?(b.bats==='L'?10:-10):0))};

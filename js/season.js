@@ -435,11 +435,11 @@ function offNext(){purgeOld();debtWarn();
     o.exp=[];G.fa=[];
     const aiExp=[];
     for(const p of Object.values(G.P)){if(p.t<0)continue;p.yrs--;
-      if(p.yrs<=0){if(p.t===0){const ask=askSal(p);o.exp.push({id:p.id,ask,will:p.mor>=35,yrs:p.age>=33?1:ri(2,3)})}else aiExp.push(p)}}
+      if(p.yrs<=0){if(p.t===0){const ask=Math.round(askSal(p)*frK(p)/100)*100;o.exp.push({id:p.id,ask,will:p.mor>=35||frK(p)<1,yrs:p.age>=33?1:ri(2,3)})}else aiExp.push(p)}}
     // AI 재계약: 좋은 선수부터, 구단별 샐러리캡 안에서만
     aiExp.sort((a,b)=>ovr(b)-ovr(a));
-    for(const p of aiExp){const ask=askSal(p);
-      if(R()<(ovr(p)>=88?.93:ovr(p)>=75?.88:.55)&&(p.foreign?aiPayF(p.t)+ask<=AIF_CAP:aiPay(p.t)+ask<=aiCap(p.t))){p.yrs=ri(1,3);p.sal=ask}else toFA(p)}
+    for(const p of aiExp){const ask=Math.round(askSal(p)*frK(p)/100)*100;
+      if(R()<(frK(p)<1?.98:ovr(p)>=88?.93:ovr(p)>=75?.88:.55)&&(p.foreign?aiPayF(p.t)+ask<=AIF_CAP:aiPay(p.t)+ask<=aiCap(p.t))){p.yrs=ri(1,3);p.sal=ask}else toFA(p)}
     o.step=2;
   }
   else if(o.step===2){
@@ -769,7 +769,9 @@ function aiTrade1(){
     return true}
 }
 // ================= 연장계약 =================
-function extendAsk(p,yrs){return Math.round(askSal(p)*(1+.04*yrs)/100)*100}   // 나이 할인은 askSal에 들어 있음
+// 프랜차이즈 스타: 지금 구단과 재계약·연장 연봉 ×0.85, 우리 팀이면 사기와 상관없이 재계약 의사, AI 구단은 98% 잔류
+const FRAN_K=.85,frK=p=>has(p,'프랜차이즈 스타')?FRAN_K:1;
+function extendAsk(p,yrs){return Math.round(askSal(p)*frK(p)*(1+.04*yrs)/100)*100}   // 나이 할인은 askSal에 들어 있음
 function extend(id,yrs){
   const p=G.P[id];if(!p||p.t!==0)return '';
   if(p.extTried===G.year)return `${p.nm}${jo(p.nm,'은','는')} 올해 이미 협상했어요. 시즌이 끝나면 다시 이야기해요.`;

@@ -151,7 +151,7 @@ function ptPick(pt){const w=pt.map(x=>Math.pow(x.v/50,2)*(x.nm==='포심'?1.3:1)
 function autoPA(g){
   if(g.over)return;
   {const h0=g.half;trySteal(g);if(g.over||g.half!==h0)return}
-  const {bt,ft}=ctxPA(g);relieveOrSuggest(g,ft);
+  const {bt,ft}=ctxPA(g);relieveOrSuggest(g,ft);jokerSub(g,bt);
   const {b,p,cur}=ctxPA(g);
   const zone=pickZone(p),zl=b.z?b.z[zone]:0;
   const late=g.inn>=7&&Math.abs(g.sc[0]-g.sc[1])<=2,risp=!!(g.bases[1]||g.bases[2]);
@@ -177,6 +177,7 @@ function autoPA(g){
   const big=bigG(g,late);   // 빅게임: 포스트시즌 또는 7회 이후 2점 차 이내
   if(big&&has(b,'빅게임 플레이어'))pH+=.04;if(big&&has(p,'빅게임 플레이어')){pH-=.03;pK+=.02}
   if(has(b,'초구 킬러')&&R()<.3){pH+=.06;pBB-=.03}   // 30% 타석은 초구에 승부
+  if(has(b,'매의 눈')){pBB+=.03;pK-=.03}if(g.ph&&g.ph.includes(b.id)&&has(b,'조커 플레이어')){pH+=.06;pK-=.03}if(g.hot&&g.hot[b.id]&&has(b,'연쇄 폭발'))pH+=.05;   // v0.98.3 새 특성
   pK=cl(pK,.05,.42);pBB=cl(pBB,.025,.2);pH=cl(pH,.17,.48);
   const r=R();let type,crs=null;
   if(r<.009)type='HBP';else if(r<.009+pBB)type='BB';else if(r<.009+pBB+pK)type='K';
@@ -286,7 +287,7 @@ function resolvePA(g,o){
   g.bi[bt]++;
   const add=g.sc[bt]-g.lastSc[bt];
   say(g,ev+(add>0?` → ${TEAMS[g.t[bt]].ab} ${add}점!`:''),cls||(add>0?'k':''));
-  g.lastSc=[...g.sc];g.lastType=o.type;
+  g.lastSc=[...g.sc];g.lastType=o.type;(g.hot=g.hot||{})[bid]=B.h>h0;   // 연쇄 폭발: 이번 타석 안타 여부
   if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0]){end(g,true);return}
   if(g.outs>=3)halfEnd(g);
 }
@@ -389,7 +390,12 @@ function autoTeam(tm){
 // 경기 중 야수 교체: 대타(지금 타석) · 대주자(루 위 주자). 바뀐 선수는 그 자리 수비 위치를 이어받고, 빠진 선수는 다시 못 나온다
 function benchFor(g,side){const tm=G.teams[g.t[side]],on=new Set(g.lu[side]),out=new Set(g.out||[]);
   return tm.ids.map(i=>G.P[i]).filter(p=>p&&!isP(p)&&!on.has(p.id)&&!out.has(p.id)&&!injured(p)).sort((a,b)=>ovr(b)-ovr(a))}
-function subBatter(g,side,slot,nid){const old=g.lu[side][slot];g.lu[side][slot]=nid;(g.out=g.out||[]).push(old);bx(g,nid);
+function subBatter(g,side,slot,nid){const old=g.lu[side][slot];g.lu[side][slot]=nid;(g.ph=g.ph||[]).push(nid);(g.out=g.out||[]).push(old);bx(g,nid);
   say(g,`🔄 대타: ${G.P[nid].nm} (← ${G.P[old].nm})`,'h')}
+// 조커 플레이어 자동 대타: 7회 이후 2점 차 이내, 팀마다 한 경기 한 번. 직접 플레이 중인 우리 팀은 감독이 직접 고름
+function jokerSub(g,side){if(g.inn<7||Math.abs(g.sc[0]-g.sc[1])>2)return;g.jk=g.jk||[0,0];if(g.jk[side])return;
+  if(g.t[side]===0&&typeof PL!=='undefined'&&PL&&PL.g===g)return;
+  const j=benchFor(g,side).find(p=>has(p,'조커 플레이어'));if(!j)return;const slot=g.bi[side]%9,cur=G.P[g.lu[side][slot]];
+  if(!cur||has(cur,'조커 플레이어')||ovr(cur)>ovr(j)+6)return;g.jk[side]=1;subBatter(g,side,slot,j.id)}
 function subRunner(g,side,base,nid){const r=g.bases[base];if(!r)return;const old=r.id,slot=g.lu[side].indexOf(old);if(slot>=0)g.lu[side][slot]=nid;r.id=nid;(g.out=g.out||[]).push(old);bx(g,nid);
   say(g,`🏃 대주자: ${G.P[nid].nm} (← ${G.P[old].nm}, ${base+1}루)`,'h')}
