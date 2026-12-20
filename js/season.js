@@ -429,8 +429,6 @@ function offNext(){purgeOld();debtWarn();
     aiExp.sort((a,b)=>ovr(b)-ovr(a));
     for(const p of aiExp){const ask=askSal(p);
       if(R()<(ovr(p)>=88?.93:ovr(p)>=75?.88:.55)&&(p.foreign?aiPayF(p.t)+ask<=AIF_CAP:aiPay(p.t)+ask<=aiCap(p.t))){p.yrs=ri(1,3);p.sal=ask}else toFA(p)}
-    if(o.exp.length){const L=o.exp.map(e=>{const p=G.P[e.id];return p?`· ${p.nm} (${PNAME[p.pos]}, ${p.age}세, 종합 ${ovr(p)}) — 요구 ${e.yrs}년 ${won(e.ask)}${e.will?'':' · 재계약 의사 없음'}`:''}).filter(Boolean).join('\n');
-      mail('단장실','[필독] 계약 만료 선수 재계약 결정',`이번 오프시즌에 계약이 끝나는 선수가 ${o.exp.length}명 있습니다.\n\n${L}\n\n오프시즌 화면의 '재계약' 단계에서 재계약하지 않은 선수는 다음 단계로 넘어가는 순간 모두 FA로 팀을 떠납니다. 꼭 확인해 주세요.`,'📝');G.mail[0].req=1}
     o.step=2;
   }
   else if(o.step===2){
