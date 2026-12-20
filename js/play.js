@@ -653,6 +653,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
   else if(type==='FO'&&[4,-1].includes(plan.d[2])&&g.bases[2]){leadT=thr(cp,BASES[4],tCatch+.7,armV,.75)}   // 희생플라이 태그업: 외야수 홈 송구
   else if(throwTo){const hb=type==='2B'?[4,-1].includes(plan.d[0])&&g.bases[0]:type==='1B'&&[4,-1].includes(plan.d[1])&&g.bases[1],
       tb=type==='1B'&&!hb&&[3,-1].includes(plan.d[0])&&g.bases[0];   // 홈 승부 우선, 아니면 1루 주자 3루 승부
+    if(tb&&catcher!=='3B')moves['3B']={to:[BASES[3][0]+.6,BASES[3][1]-.4],t0:.2,t1:Math.max(.8,tCatch)};   // 3루 승부: 3루수가 베이스 커버
     if(hb||tb)leadT=thr(cp,BASES[hb?4:3],tCatch+(type==='2B'?1.1:.5),armV,.75);else thr(cp,throwTo,tCatch+transfer,armV);
     if(['1B','2B','3B'].includes(type)){const cov=cp[0]<0?'2B':'SS';moves[cov]={to:[B2[0]+(cov==='SS'?-.7:.7),B2[1]-.4],t0:.2,t1:Math.max(.8,tCatch)}}}
   for(const k of ['1B','2B','SS','3B']){if(k===catcher||moves[k])continue;const [fx,fz]=FPOS[k];moves[k]={to:[fx+(cp[0]-fx)*.12,fz+(cp[1]-fz)*.12],t0:0,t1:.6}}
@@ -661,7 +662,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
   const fc=type==='GO'&&leadT!=null&&!plan.dp,fly=['FO','LO','PO'].includes(type);
   const outT=fly?tCatch:type==='GO'&&!PL.infHit&&lead!=null?(fc?leadT:lastE):null,batOut=fly||(outT!=null&&!fc);
   const empty=!g.bases.some(x=>x);   // 주자가 없으면 타자가 1루에 닿을 때까지 기다리지 않는다
-  const dur=Math.min(5,Math.max(lastE+.9,outT!=null&&empty?0:Math.min(tRun,3.4)+.5,1.6));
+  const dur=Math.min(type!=='GO'&&leadT!=null?leadT+1:5,Math.max(lastE+.9,outT!=null&&empty?0:Math.min(tRun,3.4)+.5,1.6));
   const fp=F[catcher];
   const pos={1:'1루',2:'2루',3:'3루'};
   info=`비거리 ${dist}m · 타구속도 ${o.ev}km/h · 발사각 ${o.la}°`;
