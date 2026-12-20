@@ -223,10 +223,12 @@ function nextPA(first){
 }
 function beginPitch(){
   PL.sw=null;PL.hit=null;PL.fx=null;PL.res=null;PL.fv=null;PL.msg='';PL.sub='';
-  if(PL.bat){const pc=aiPitch();PL.pt=pc;if(PL.hold){PL.st='wind';PL.tw=performance.now()}else{PL.st='await';PL.sub='화면을 누르면 투수가 투구 준비를 해요'}}
+  if(PL.bat){const pc=aiPitch();PL.pt=pc;PL.peek=R()<eyeRead(PL.b);if(PL.hold){PL.st='wind';PL.tw=performance.now()}else{PL.st='await';PL.sub='화면을 누르면 투수가 투구 준비를 해요'}}
   else{PL.st='select';if(!PL.sel||!PL.p.pt.some(x=>x.nm===PL.sel))PL.sel=PL.p.pt[0].nm;if(!PL.tgtSet){PL.tgt={x:PCX,y:qzy(ZMID)};PL.tgtSet=1}}
   paintPlay();
 }
+// 선구안 간파: 공 도착 위치를 미리 보여 줄 확률 = (선구안 − 8) × 3%, 0~45%
+const eyeRead=b=>cl((A(b,'eye')-8)*.03,0,.45);
 function aiPitch(){
   const {p,b}=PL,c=PL.cnt;
   const w=p.pt.map(x=>Math.pow(x.v/50,2)*(x.nm==='포심'?1.3:1)*(c.s===2&&x.nm!=='포심'?1.4:1));let tw=w.reduce((a,b)=>a+b,0),r=R()*tw,nm=p.pt[0].nm;
@@ -380,6 +382,7 @@ function pDraw(now){
     let t=(now-PL.t0)/1000*SLOW[G.diff||0];if(st==='contact')t=PL.pt.T;
     const [X,Y,Z]=pAt(PL.pt,t);if(Z>-1.2){const [sx,sy,s]=prj(X,Y,Z),r=.037*s;const [hx,hy]=prj(X,0,Z);pg.globalAlpha=.35;fr(hx-r,hy,Math.max(1,2*r),1,'#000');pg.globalAlpha=1;ballD(sx,sy,r)}
   }
+  if(PL.peek&&PL.pt&&st==='flight'){const mx=zx(PL.pt.X),my=zy(PL.pt.Y);pg.globalAlpha=.5+.3*Math.sin(now/60);ring(mx,my,5,'#7fe0ff',1);fr(mx-1,my,3,1,'#7fe0ff');fr(mx,my-1,1,3,'#7fe0ff');pg.globalAlpha=1}   // 선구안 간파: 도착 위치 표시
   if((st==='res'||st==='paend')&&PL.pt&&!PL.hit){const mx=zx(PL.pt.X),my=zy(PL.pt.Y);pg.globalAlpha=.9;disc(mx,my,4,'#ffd23f');pg.globalAlpha=1;ballD(mx,my,3)}
   // 타구
   if(PL.hit&&now>=PL.hit.start){const h=PL.hit,e=(now-h.start)/1000,k=Math.min(h.fl.pts.length-1,Math.floor(e*60)),[X,Y,Z]=h.fl.pts[k];
