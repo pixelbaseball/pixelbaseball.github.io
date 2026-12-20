@@ -192,8 +192,11 @@ function startReplay(lp){const g=PL.g,b=G.P[lp.bid];if(!b)return false;const wan
 function nextPA(first){
   const g=PL.g;let auto=0;
   let rep=null;
-  while(!g.over&&!ctrl(g)&&!g.sugg&&!g.halfFlag&&auto<400){const f0=g.feed.length;g.lastPA=null;autoPA(g);auto++;PL.ticker.push(...g.feed.slice(f0).map(x=>x.t));
+  // 내가 안 하는 반 이닝은 공수 교대 화면·병살 같은 가운데 알림 없이 넘긴다(문자 줄에만 남김)
+  if(g.halfFlag&&!ctrl(g))g.halfFlag=0;
+  while(!g.over&&!ctrl(g)&&!g.sugg&&auto<400){const f0=g.feed.length;g.lastPA=null;g.halfFlag=0;autoPA(g);auto++;g.flash=null;PL.ticker.push(...g.feed.slice(f0).map(x=>x.t));
 }
+  if(g.halfFlag&&!ctrl(g))g.halfFlag=0;
   if(rep&&startReplay(rep)){PL.ticker=PL.ticker.slice(-3);return}
   PL.ticker=PL.ticker.slice(-3);
   if(g.over){PL.st='over';paintPlay();return}
