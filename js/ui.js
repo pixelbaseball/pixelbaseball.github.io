@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.98</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.99</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -251,7 +251,7 @@ const FIC_SRC={
  person:['<circle cx="12" cy="7" r="4.5"/><path d="M3.5 21.5a8.5 8 0 0 1 17 0z"/>',''],
  run:['<circle cx="14.5" cy="4.5" r="2.5"/>'+icS('M8 21l3-6 3 2v5M11 15l1.5-6.5L17 11h3M12.5 8.5 8.5 10 6 13',2.4),''],
  cap:['<path d="M3 15a9 9 0 0 1 18 0z"/><path d="M3 15h20.5a1 1 0 0 1-1 1.8H3z"/>','<rect x="11" y="6" width="2" height="2" rx="1"/>'],
- jersey:['<path d="M8 3 3 6l2 5 2.5-1V21h9V10l2.5 1 2-5-5-3c-.5 2-2 3-4 3S8.5 5 8 3z"/>',''],
+ jersey:['<path d="M8 2.5 2 5.5l1.8 5 2.7-1.2V21.5h11V9.3l2.7 1.2 1.8-5-6-3L12 6.5z"/>','<path d="M9.2 12h2v6h-2zM13 12h3v1.6h-1.4v1.2H16v3.2h-3v-1.6h1.4v-1.2H13z"/>'],
  heart:['<path d="M12 21s-9-5.5-9-11.5A5 5 0 0 1 12 6a5 5 0 0 1 9 3.5C21 15.5 12 21 12 21z"/>',''],
  target:['<circle cx="12" cy="12" r="10"/>','<circle cx="12" cy="12" r="7.3"/>','<circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.6" fill="#000"/>'],
  mail:['<rect x="2" y="5" width="20" height="14" rx="2"/>',icH('M3 6.5l9 7 9-7',1.8)],
