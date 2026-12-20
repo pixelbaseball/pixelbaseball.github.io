@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.76</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.77</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -413,7 +413,7 @@ const FIELD_SVG=`<svg class="fsvg" viewBox="0 0 360 470" preserveAspectRatio="no
 <g fill="#fff" stroke="#2a1d14" stroke-width="1"><rect x="264" y="316" width="11" height="11" transform="rotate(45 270 322)"/><rect x="174" y="226" width="11" height="11" transform="rotate(45 180 232)"/><rect x="84" y="316" width="11" height="11" transform="rotate(45 90 322)"/><path d="M173 407 h14 v6 l-7 6 l-7 -6 Z"/></g></svg>`;
 function fcard(p,pos,ord,style,sk){const c=Math.round(p.cond??90),o=ovr(p),rl=isP(p)&&p.t===0&&sk&&sk[0]!=='s'?pRole(p):null,rp=rl?rolePen(p,rl):0,pen=ord&&sk&&sk[0]==='l'?posPen(p,pos):rp;
   const RN={start:'선발',pen:'불펜',cl:'마무리'};
-  const warn=rp?`<span class="fwarn" data-a="posw" data-v="${esc(`${p.nm}은(는) 원래 ${PNAME[p.pos]}인데 지금 ${RN[rl]}(으)로 나서요. 익숙하지 않은 보직이라 오버롤이 ${rp} 떨어져요 (${o} → ${o-rp}). 구위·제구가 조금 약해져요.`)}">⚠</span>`:pen?`<span class="fwarn" data-a="posw" data-v="${esc(`${p.nm}은(는) 원래 ${PNAME[p.pos]}인데 지금 ${PNAME[pos]}(으)로 뛰고 있어요. 익숙하지 않은 자리라 오버롤이 ${pen} 떨어져요 (${o} → ${o-pen}). 수비 범위·포구·송구가 약해져요.`)}">⚠</span>`:'';
+  const warn=rp?`<span class="fwarn" data-a="posw" data-v="${esc(`${p.nm}${jo(p.nm,'은','는')} 원래 ${PNAME[p.pos]}인데 지금 ${RN[rl]}${ro(RN[rl])} 나서요. 익숙하지 않은 보직이라 오버롤이 ${rp} 떨어져요 (${o} → ${o-rp}). 구위·제구가 조금 약해져요.`)}">⚠</span>`:pen?`<span class="fwarn" data-a="posw" data-v="${esc(`${p.nm}${jo(p.nm,'은','는')} 원래 ${PNAME[p.pos]}인데 지금 ${PNAME[pos]}${ro(PNAME[pos])} 뛰고 있어요. 익숙하지 않은 자리라 오버롤이 ${pen} 떨어져요 (${o} → ${o-pen}). 수비 범위·포구·송구가 약해져요.`)}">⚠</span>`:'';
   return `<button class="fcard${tierC(p)}${injured(p)?' inj':''}" data-p="${p.id}"${sk?` data-sk="${sk}"`:''}${style?` style="${style}"`:''}>${warn}<b class="fov"${pen?' style="color:#ffb347"':''}>${o-pen}</b><span class="fps">${PSHORT[pos]||pos}</span><img class="av" src="${av(p)}" alt="" draggable="false"><span class="fnm">${ord?ord+'. ':''}${esc(p.nm)}${injured(p)?'🩹':''}</span><i class="fcb"><b style="width:${c}%;background:${c<45?'#e5483e':c<70?'#e0a12a':'#2ea55a'}"></b></i></button>`}
 function tLineupField(){const tm=G.teams[0],pv=V.luv==='pit';
   const top=`<div class="lutop"><button class="btn w" data-sq="lued">📋 ${pv?'로테이션 / 불펜 교체':'타순 / 후보 교체'}</button><button class="btn g" data-a="rest">🔄 자동 교체</button></div>
@@ -1254,7 +1254,7 @@ function modalHtml(){if(!G||V.relAsk==null)return '';const p=G.P[V.relAsk];if(!p
   <h3 style="margin:0 0 10px">선수 방출</h3>
   <div style="display:flex;gap:10px;align-items:center"><img class="av${tierC(p)}" src="${av(p)}" alt="" style="width:48px;height:58px;image-rendering:pixelated"><div><b>${esc(p.nm)}</b> ${p.flag||''}<br><small class="muted">${PNAME[p.pos]} · ${p.age}세 · 종합 ${ovr(p)}</small></div></div>
   <dl class="deal" style="margin:12px 0"><dt>연봉</dt><dd>${won(p.sal)}</dd><dt>남은 계약</dt><dd>${p.yrs}년</dd><dt>위약금</dt><dd><b style="color:#c0392b">${won(cost)}</b></dd><dt>방출 후 자금</dt><dd>${won(G.money-cost)}</dd></dl>
-  <p style="margin:0 0 12px;font-size:14px">정말 ${esc(p.nm)}을(를) 방출할까요? 위약금은 바로 나가고 되돌릴 수 없어요.</p>
+  <p style="margin:0 0 12px;font-size:14px">정말 ${esc(p.nm)}${jo(esc(p.nm),'을','를')} 방출할까요? 위약금은 바로 나가고 되돌릴 수 없어요.</p>
   ${ok?'':`<p class="debtn">⚠️ 운영 자금이 모자라서 방출하면 잔고가 <b>${won(G.money-cost)}</b>이 돼요. 시즌이 끝날 때(연봉 지급 후)까지 마이너스면 다음 시즌 승수가 <b>${debtPen(G.money-cost)}승 이상</b> 깎여요. 그 전에 흑자로 돌려놓으면 괜찮아요.</p>`}
   <div style="display:flex;gap:8px"><button class="btn w" style="flex:1" data-a="relno">취소</button><button class="btn" style="flex:1;background:#e5483e;color:#fff" data-a="relok">${ok?'방출하기':'그래도 방출'}</button></div></div></div>`}
 

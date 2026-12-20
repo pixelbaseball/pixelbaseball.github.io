@@ -222,7 +222,7 @@ function mailAct(m,a){
   if(a.k==='rnY'){if(rnFree()<=0){toast(`🎽 영구결번 자리(최대 ${RN_MAX}명)가 다 찼어요. '하지 않는다'를 골라 주세요`);return}p.rnWant=1;plog(p,`은퇴 후 ${p.num}번 영구결번 확정`)}
   if(a.k==='rnN'){p.rnWant=0}
   if(a.k==='tradeAcc'){const ours=G.P[a.pid2];if(!ours||ours.t!==0||p.t<1){m.done='무효(선수 이동됨)';save();return}
-    if(retiring(ours)){m.done='무효(은퇴 예정 선수)';toast(`👋 ${ours.nm}은(는) 은퇴 예정이라 트레이드할 수 없어요`);save();return}
+    if(retiring(ours)){m.done='무효(은퇴 예정 선수)';toast(`👋 ${ours.nm}${jo(ours.nm,'은','는')} 은퇴 예정이라 트레이드할 수 없어요`);save();return}
     const ot=p.t,ot2=G.teams[ot],us=G.teams[0];us.ids=us.ids.filter(i=>i!==ours.id);ot2.ids=ot2.ids.filter(i=>i!==p.id);
     ours.t=ot;ours.num=freeNum(ot2);ot2.ids.push(ours.id);plog(ours,`${TEAMS[ot].nm}로 트레이드`);
     p.t=0;p.num=freeNum(us);us.ids.push(p.id);p.kn=100;p.cy=0;plog(p,`트레이드로 ${CK()} 합류`);autoTeam(ot2);fixLineups();{const art=tradeArt(0,ot,[ours.id],[p.id]);news(`[트레이드] ${CK()} ${p.nm} ↔ ${TEAMS[ot].ab} ${ours.nm}`,art?'📸':'🔁',art,art?null:tradeTxt(0,ot,[ours.id],[p.id]))}}
@@ -377,7 +377,7 @@ function seasonEnd(){
   if(!G.hardOk&&!G.hard&&G.hist.filter(h=>h.rank===1).length>=3){G.hardOk=1;mail('픽셀리그 사무국','하드 모드 해금',`정규시즌 1위를 3번 달성했습니다!\n\n이제 구단 탭에서 하드 모드로 옮길 수 있어요. 하드 모드에서는 다른 7개 구단 선수들의 능력치가 오르고, 리그 평균 수준이 높아집니다. 한 번 옮기면 되돌릴 수 없어요.`,'🔥')}
   // 모기업 지원금 = 기본금 5억 + 순위 보너스 + (승률 − 0.5) × 20억 (5할 미만은 0)
   {const wp=me.w/Math.max(1,me.w+me.l),rb=SUP_RANK[pos-1]||0,wb=Math.max(0,Math.round((wp-.5)*SUP_WP)),sup=SUP_BASE+rb+wb;fin('support',sup);G.lastSup={base:SUP_BASE,rb,wb,sup};
-    mail('구단주실',`${G.year} 시즌 모기업 지원금`,`한 해 동안 수고 많았습니다.\n\n기본 지원금: ${won(SUP_BASE)}\n순위 보너스 (${pos}위): ${won(rb)}\n승률 보너스 (${wp.toFixed(3).replace(/^0/,'')}): ${won(wb)}\n\n합계 ${won(sup)}을(를) 운영 자금으로 입금했습니다.`,'🏢')}
+    mail('구단주실',`${G.year} 시즌 모기업 지원금`,`한 해 동안 수고 많았습니다.\n\n기본 지원금: ${won(SUP_BASE)}\n순위 보너스 (${pos}위): ${won(rb)}\n승률 보너스 (${wp.toFixed(3).replace(/^0/,'')}): ${won(wb)}\n\n합계 ${won(sup)}${jo(won(sup),'을','를')} 운영 자금으로 입금했습니다.`,'🏢')}
   const pay=me.ids.reduce((s,i)=>s+G.P[i].sal,0);fin('salary',-pay);G.lastFin={...G.fin,y:G.year};
   {const n=debtPen(G.money);G.debtPen=n?{y:G.year+1,n,m:G.money}:null;
    if(n){G.debtW=G.year*400+G.day;mail('픽셀리그 사무국',`[필독] ${G.year+1} 시즌 ${n}승 차감 징계`,`시즌 종료 시점 운영 자금이 마이너스입니다 (잔고 ${won(G.money)}).\n\n리그 재정 규정에 따라 ${G.year+1} 시즌 순위표에서 ${n}승을 차감합니다.\n· 차감 승수 = 기본 ${DEBT_P0}승 + 적자 10억마다 1승 (최대 ${DEBT_PMAX}승)\n· ${DEBT_P0} + ⌊${(-G.money/10000).toFixed(1)}억 ÷ 10억⌋ = ${DEBT_P0+Math.floor(-G.money/DEBT_STEP)}승${n<DEBT_P0+Math.floor(-G.money/DEBT_STEP)?` → 최대치 ${n}승 적용`:''}\n\n승률은 (승 − ${n}) ÷ (승 + 패)로 계산되고, 순위표의 승 옆에 빨간 −${n} 표시가 붙습니다.`,'⚖️');G.mail[0].req=1}}
@@ -479,7 +479,7 @@ function faOffer(id,mult,yrs){
   p.tried=(p.tried||0)+1;
   if(ok){const bn=faBonus(sal,yrs,p);sign(p,0,sal,yrs,bn);fin('fa',-bn);return `✅ ${p.nm} 영입 성공! (${yrs}년, 연봉 ${won(sal)} · 계약금 ${won(bn)})`}
   if(p.tried>=2){p.gone=1}
-  return `❌ ${p.nm}이(가) 제안을 거절했어요.${p.tried>=2?' 다른 구단과 협상하러 떠났어요.':' 조건을 올려 한 번 더 제안할 수 있어요.'}`;
+  return `❌ ${p.nm}${jo(p.nm,'이','가')} 제안을 거절했어요.${p.tried>=2?' 다른 구단과 협상하러 떠났어요.':' 조건을 올려 한 번 더 제안할 수 있어요.'}`;
 }
 function resign(id,yes){
   const e=G.off.exp.find(x=>x.id===id),p=G.P[id];if(!e||!p)return;
@@ -725,7 +725,7 @@ function doTrade(tid,give){
   tgt.t=0;tgt.num=freeNum(us);us.ids.push(tid);tgt.kn=100;tgt.cy=0;tgt.mor=cl(tgt.mor+5,0,100);plog(tgt,`트레이드로 ${CK()} 합류`);tgt.tf='bal';
   autoTeam(oteam);fixLineups();G.tradeShock=(G.tradeShock||0)+3*give.length;calcChem();
   const names=give.map(i=>G.P[i].nm).join(', ');
-  mail('단장실',`트레이드 성사: ${tgt.nm} 영입`,`${TEAMS[ot].nm}에 ${names}을(를) 보내고 ${tgt.nm}(${PNAME[tgt.pos]}, ${tgt.age}세)${jo(tgt.nm,'을','를')} 데려왔습니다.\n\n새 등번호는 ${tgt.num}번이에요. 라인업을 확인해 주세요.${starOut?`\n\n팀의 간판선수를 보내서 팬들이 서운해해요. (팬 열기 ${FAN.star*starOut})`:''}`,'🔁');
+  mail('단장실',`트레이드 성사: ${tgt.nm} 영입`,`${TEAMS[ot].nm}에 ${names}${jo(names,'을','를')} 보내고 ${tgt.nm}(${PNAME[tgt.pos]}, ${tgt.age}세)${jo(tgt.nm,'을','를')} 데려왔습니다.\n\n새 등번호는 ${tgt.num}번이에요. 라인업을 확인해 주세요.${starOut?`\n\n팀의 간판선수를 보내서 팬들이 서운해해요. (팬 열기 ${FAN.star*starOut})`:''}`,'🔁');
   {const art=tradeArt(0,ot,give,[tid]);news(`[트레이드] ${CK()} ${tgt.nm} ↔ ${TEAMS[ot].ab} ${names}`,art?'📸':'🔁',art,art?null:tradeTxt(0,ot,give,[tid]))}
   save();return `✅ 트레이드 성사! ${tgt.nm}${jo(tgt.nm,'이','가')} ${CK()}에 합류했어요.`;
 }
@@ -763,7 +763,7 @@ function aiTrade1(){
 function extendAsk(p,yrs){return Math.round(askSal(p)*(1+.04*yrs)/100)*100}   // 나이 할인은 askSal에 들어 있음
 function extend(id,yrs){
   const p=G.P[id];if(!p||p.t!==0)return '';
-  if(p.extTried===G.year)return `${p.nm}은(는) 올해 이미 협상했어요. 시즌이 끝나면 다시 이야기해요.`;
+  if(p.extTried===G.year)return `${p.nm}${jo(p.nm,'은','는')} 올해 이미 협상했어요. 시즌이 끝나면 다시 이야기해요.`;
   if(capCounted(p)&&!capOk(extendAsk(p,yrs),[p.id]))return capMsg(extendAsk(p,yrs)-p.sal);
   p.extTried=G.year;const ask=extendAsk(p,yrs),ok=R()<cl(.25+p.mor/100*.85-(p.age<=26&&p.pot-ovr(p)>10?.15:0),.05,.97);
   if(!ok){p.mor=cl(p.mor-3,0,100);return `❌ ${p.nm}: "지금은 FA 시장에 나가 보고 싶어요."`}
@@ -930,7 +930,7 @@ function fsSign(id){fsInit();const p=G.P[id];if(!p||p.t!==-3)return '';
   p.t=-2;G.fa=G.fa||[];sign(p,0,p.ask,p.askY);fin('fa',-fee);plog(p,`해외 스카우트 추천으로 ${CK()} 입단`);G.fs.cands=G.fs.cands.filter(x=>x!==id);
   if(!p.artDone)news(`[영입] ${CK()}, 외국인 ${PNAME[p.pos]} ${p.nm} 영입`,'✈️');fixLineups();save();return `✅ ${p.nm} 영입! (${p.askY}년, 연봉 ${won(p.ask)} · 계약금 ${won(fee)})`}
 function releaseP(id){const p=G.P[id];if(!p||p.t!==0)return '';const cost=Math.round(p.sal*.5*Math.max(1,p.yrs));   // 자금이 모자라도 방출은 된다(잔고가 마이너스로 내려가고 적자 경고 메일이 온다)
-  fin('salary',-cost);if(isStar(p))fanAdd(FAN.star);const tm=G.teams[0];tm.ids=tm.ids.filter(i=>i!==id);plog(p,`${CK()}에서 방출`);p.t=-9;fixLineups();news(`[방출] ${CK()}, ${p.nm} 방출`,'👋');if(G.money<0)debtWarn(1);save();return `👋 ${p.nm}을(를) 방출했어요. 위약금 ${won(cost)}${G.money<0?` · 운영 자금 ${won(G.money)}`:''}`}
+  fin('salary',-cost);if(isStar(p))fanAdd(FAN.star);const tm=G.teams[0];tm.ids=tm.ids.filter(i=>i!==id);plog(p,`${CK()}에서 방출`);p.t=-9;fixLineups();news(`[방출] ${CK()}, ${p.nm} 방출`,'👋');if(G.money<0)debtWarn(1);save();return `👋 ${p.nm}${jo(p.nm,'을','를')} 방출했어요. 위약금 ${won(cost)}${G.money<0?` · 운영 자금 ${won(G.money)}`:''}`}
 
 // ================= 샐러리캡 (외국인·신인 포함 전체 연봉 합계) =================
 const CAP0=800000,AI_CAP0=450000,AIF_CAP=450000,CAP_STEP=50000,CAP_MAX=2000000,AI_CAP_MAX=1000000; // 우리 캡 80억 시작, 상한 200억 (증액 24회, 회당 10억, v0.97.6)
@@ -968,7 +968,7 @@ function postNext(){const P=G.post;if(!P||!P.ser)return;const S=P.ser,gi=S.games
     if(P.stage===3){P.champ=W;P.runner=L;if(W===0){P.prize=POST_PRIZE.champ;P.ours='🏆 한국시리즈 우승!';G.fans=cl(G.fans+15,0,100);G.ksWins=(G.ksWins||0)+1;
         G.teams[0].ids.forEach(i=>{const p=G.P[i];p.mor=cl(p.mor+15,0,100);plog(p,`${G.year} 한국시리즈 우승`)})}
       if(P.prize)fin('bonus',P.prize);
-      mail('픽셀리그 사무국',`${G.year} 한국시리즈 결과`,`${TEAMS[W].nm}이(가) ${TEAMS[L].nm}을(를) ${Math.max(...S.w)}승 ${Math.min(...S.w)}패로 꺾고 우승했습니다!${P.prize?`\n\n${CK()} 포스트시즌 상금: ${won(P.prize)}`:''}`,W===0?'🏆':'⚾');
+      mail('픽셀리그 사무국',`${G.year} 한국시리즈 결과`,`${TEAMS[W].nm}${jo(TEAMS[W].nm,'이','가')} ${TEAMS[L].nm}${jo(TEAMS[L].nm,'을','를')} ${Math.max(...S.w)}승 ${Math.min(...S.w)}패로 꺾고 우승했습니다!${P.prize?`\n\n${CK()} 포스트시즌 상금: ${won(P.prize)}`:''}`,W===0?'🏆':'⚾');
       P.ser=null;seasonEnd();return}
     P.lastWin=W;P.stage++;newSeries()}}
 function postAll(){let n=0;while(G.phase==='post'&&n<40){postNext();n++}}
