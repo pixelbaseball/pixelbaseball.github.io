@@ -336,7 +336,8 @@ function cont(){
 }
 function scoutMail(){
   const ps=G.prospects.map(i=>G.P[i]).sort((a,b)=>potView(b)-potView(a)).slice(0,3);
-  return `올해 드래프트에 나올 아마추어 선수들을 살펴보고 왔습니다. 아직 정보가 많지 않아요.\n\n${ps.map(p=>`· ${p.nm} (${p.school}, ${PNAME[p.pos]}, ${p.age}세)`).join('\n')}\n\n이적 → 드래프트에서 후보를 눌러 스카우트를 보내면 이 선수들의 능력치를 더 정확히 알 수 있어요. 다른 구단에 파견하면 그 팀 선수들 정보가 쌓여 FA 영입 때 도움이 됩니다.`;
+  const pr=p=>{const r=potRange(p);return r?(r[0]===r[1]?`${r[0]}`:`${r[0]}~${r[1]}`):'?'};
+  return `올해 드래프트에 나올 아마추어 선수들을 살펴보고 왔습니다. 잠재력은 이미 파악해 뒀으니 확인해 보세요.\n\n${ps.map(p=>`· ${p.nm} (${p.school}, ${PNAME[p.pos]}, ${p.age}세) · 잠재 ${pr(p)}`).join('\n')}\n\n이적 → 드래프트에서 후보 전체를 볼 수 있어요.`;
 }
 // ---- 운영 자금 적자 페널티 (금액 단위: 만원, 10억 = 100000)
 // 차감 승수 = min(최대, 기본 + ⌊적자 ÷ 10억⌋). 시즌 종료(연봉 지급 직후) 잔고로 정하고 다음 시즌 순위표에서 승수를 뺀다.
