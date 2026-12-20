@@ -14,9 +14,10 @@ function render(){
   if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
   const f={fired:vFired,title:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
   const ks={};app.querySelectorAll('[data-keep]').forEach(e=>ks[e.dataset.keep]=e.scrollTop);   // 안쪽 스크롤 목록은 다시 그려도 위치 유지
-  app.innerHTML=f()+adModal()+modalHtml()+offModal()+postModal()+faSignModal()+trModal()+trAskModal()+revModal()+retModal()+toastHtml();
+  app.innerHTML=f()+adModal()+modalHtml()+offModal()+postModal()+faSignModal()+trModal()+trAskModal()+ksModal()+revModal()+retModal()+toastHtml();
   app.querySelectorAll('[data-keep]').forEach(e=>{if(ks[e.dataset.keep])e.scrollTop=ks[e.dataset.keep]});
   if(V.v==='title')startTitle();
+  ksStart();
   if(V.v==='new1')drawPick();
   if(V.v==='new3')drawPros();
   if(V.v==='live')startLive();
@@ -29,7 +30,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.99</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.98.0</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -888,6 +889,7 @@ app.addEventListener('click',e=>{
   if(a==='postall'){postAll();save();render();return}
   if(a==='postpopx'){if(G.post)G.post.pop=0;save();V.v='hub';V.tab='home';render();scrollTo(0,0);return}
   if(a==='postresx'){V.postRes=0;render();return}
+  if(a==='ksx'){G.ksPop=0;save();render();return}
   if(a==='fsgo'){V.xMsg=fsRequest(V.fsPos||'SP',V.fsTier||'mid',V.fsLv||3);render();return}
   if(a==='new'){let n=0;for(let i=1;i<=SLOTS&&!n;i++)if(!slotInfo(i))n=i;if(n){SLOT=n;V.v='new1'}else{V.slotNew=1;V.v='slots'}render();return}
   if(a==='slots'){V.slotNew=0;V.v='slots';render();return}
@@ -1249,6 +1251,36 @@ function reviewPage(){const R=G.review;if(!R){const h=G.hist[G.hist.length-1];re
 // 오프시즌 첫 화면 팝업 3장: ① 결산·팀 리더·구단 운영 → ② 골든글러브 → ③ MVP·개인 타이틀. 버튼을 눌러야 넘어간다
 // 은퇴식 팝업 (오프시즌 은퇴 단계에서 사진 카드를 누르면 열림, 우리 은퇴 선수를 한 명씩)
 const RT_WORDS=['팬 여러분 덕분에 매일 그라운드가 즐거웠습니다.','이 유니폼을 입은 모든 날이 자랑스러웠습니다.','마지막 타석까지 응원해 주셔서 고맙습니다.','이제는 관중석에서 함께 응원하겠습니다.','처음 이곳에 온 날을 잊지 못할 거예요.'];
+// ================= 한국시리즈 우승 세레머니: 헹가래 (v0.98.0) =================
+// 도트 모양 유지: 그림은 미리 그려 두고 정수 위치로만 옮김(회전은 90도뿐)
+function ksScene(cv){const W=176,H=112,x=cv.getContext('2d'),T=TEAMS[0],c1=T.c1,c2=T.c2;x.imageSmoothingEnabled=false;
+  const f=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+  const ps=G.teams[0].ids.map(i=>G.P[i]).filter(Boolean).sort((a,b)=>ovr(b)-ovr(a)).slice(0,12);
+  const A=ps.map(p=>{const [c,cx]=cnv(20,24);cx.drawImage(avatarCanvas(p.ap,c1,c2,false,false),0,0);cx.clearRect(2,15,2,4);cx.clearRect(16,15,2,4);return {c,sk:SKIN[p.ap.sk]}});   // 내린 팔은 지우고 만세 팔을 따로
+  const ma=mgrFace(G.mgr),[MU,ux,uf]=cnv(20,28);ux.drawImage(avatarCanvas(ma,'#2b1d12','#ffd23f',false),0,0);
+  const g='#ffcf3a',d='#b8860b',hl='#fff3b0',tc=10,tt=13,O='#2a1d14',msk=SKIN[ma.sk];   // 감독이 가슴에 트로피를 안음
+  uf(tc-5,tt,10,7,g);uf(tc-4,tt+7,8,1,g);uf(tc-2,tt+8,4,1,g);uf(tc-1,tt+9,2,3,d);uf(tc-3,tt+12,6,2,d);
+  uf(tc-7,tt+1,2,1,g);uf(tc-7,tt+1,1,3,g);uf(tc-7,tt+4,2,1,g);uf(tc+5,tt+1,2,1,g);uf(tc+6,tt+1,1,3,g);uf(tc+5,tt+4,2,1,g);uf(tc-4,tt+1,1,4,hl);
+  uf(2,17,3,3,O);uf(15,17,3,3,O);uf(3,18,2,1,msk);uf(15,18,2,1,msk);
+  const [MG,mx2]=cnv(28,20);mx2.translate(0,20);mx2.rotate(-Math.PI/2);mx2.drawImage(MU,0,0);   // 트로피째 눕힘
+  const rnd=s=>{s=Math.sin(s*127.1)*43758.5453;return s-Math.floor(s)},CF=['#ffd23f','#ff5a4f','#4ade80','#7fe0ff','#fff',c1,c2];
+  const N=12,ring=[...Array(N)].map((_,i)=>{const a=i/N*6.283;return {i:i%A.length,px:88+Math.cos(a)*30-10|0,py:74+Math.sin(a)*7|0}}).sort((p,q)=>p.py-q.py);
+  return t=>{x.clearRect(0,0,W,H);nightPark(x,f,W,H,70,3);
+    f(48,4,80,22,'#111');f(49,5,78,20,'#1b2140');x.font='8px "Press Start 2P"';x.textAlign='center';x.textBaseline='middle';   // 이 글꼴은 8px에서만 선명
+    if(((t*3)|0)%2||t>1){x.fillStyle='#ffd23f';x.fillText('CHAMPIONS',88,12)}x.fillStyle='#fff';x.fillText(String(G.year),88,21);
+    f(0,70,W,42,'#2f8a3e');f(60,88,56,10,'#b9844f');
+    const toss=(t%1.2)/1.2,my=58-Math.sin(toss*Math.PI)*33,push=toss<.25?3:0;x.drawImage(MG,74,(my|0)+2);
+    if(A.length)for(const r of ring){const a=A[r.i],px=r.px,py=r.py;x.drawImage(a.c,px,py);
+      for(const ax of [2,16]){f(px+ax-1,py+6-push,4,8+push,O);f(px+ax,py+9-push,2,4+push,'#fafafa');f(px+ax,py+7-push,2,2,a.sk)}}
+    for(let i=0;i<4;i++){const e=(t+i*.35)%1.4,cx=40+i*30,cy=60-e*40|0;if(e<1.2){f(cx,cy,6,3,c1);f(cx+1,cy-2,4,2,c1)}}   // 날아가는 모자
+    for(let i=0;i<50;i++){const sp=12+rnd(i)*18,y=((rnd(i+.3)*H+t*sp)%(H+10))-6,xx=(rnd(i+.7)*W+Math.sin(t*2+i)*4)%W;f(xx|0,y|0,i%3?1:2,1+(i%2),CF[i%CF.length])}}}
+var ksRaf=0;   // var: render가 이 줄보다 먼저 불림
+function ksModal(){if(!G||!G.ksPop||V.v!=='hub'||V.postRes)return '';
+  return `<div class="rvm" role="dialog" aria-modal="true" aria-label="${G.ksPop} 한국시리즈 우승"><div class="rvbox"><div class="rvin"><section class="pn kspop"><canvas id="kscv" width="176" height="112"></canvas>
+  <h3>${G.ksPop} 한국시리즈 우승</h3><p class="muted">${CN()} · 통산 ${G.ksWins||1}번째 우승</p></section></div><button class="btn g rvnx" data-a="ksx">확인</button></div></div>`}
+function ksStart(){cancelAnimationFrame(ksRaf);const cv=document.getElementById('kscv');if(!cv)return;const draw=ksScene(cv),t0=performance.now();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){draw(1.5);return}   // 움직임 줄이기: 한 장면만
+  const loop=now=>{if(!cv.isConnected)return;draw((now-t0)/1000);ksRaf=requestAnimationFrame(loop)};ksRaf=requestAnimationFrame(loop)}
 function retModal(){if(V.retPop==null)return '';if(!G||V.v!=='hub'||G.phase!=='off'||!G.off||G.off.step!==1){V.retPop=null;return ''}
   const ours=G.off.ret.map(i=>G.P[i]).filter(p=>p&&p.t===0),i=V.retPop,p=ours[i];if(!p)return '';
   const c=sumCar(p),rn=G.rnum.some(r=>r.num===p.num),aw=p.aw||{},last=i>=ours.length-1;
@@ -1263,7 +1295,7 @@ function retModal(){if(V.retPop==null)return '';if(!G||V.v!=='hub'||G.phase!=='o
   <p class="rtq">“${RT_WORDS[(G.year+i)%RT_WORDS.length]}”<small>— ${esc(p.nm)}</small></p>
   ${rnBox}</section></div>
   <button class="btn g rvnx" data-rtp="${last?'x':i+1}">${last?'은퇴식 닫기':'다음 은퇴식 ▶'}</button></div></div>`}
-function revModal(){const R=G&&G.review;if(!R||!R.pop||V.v!=='hub'||G.phase!=='off'||V.postRes)return '';const P=revParts(R),pg=R.pop;
+function revModal(){const R=G&&G.review;if(!R||!R.pop||V.v!=='hub'||G.phase!=='off'||V.postRes||G.ksPop)return '';const P=revParts(R),pg=R.pop;
   const body=pg===1?P.summ+P.lead+P.ops:pg===2?ggStage(R):awardStage(R,AWN)||`<section class="pn"><h3>${R.y} 시상식</h3><p class="muted" style="margin:0">수상자가 없어요.</p></section>`;
   const nx=pg===1?'골든글러브 시상식 ▶':pg===2?'MVP·개인상 시상식 ▶':'결산 닫기';
   return `<div class="rvm" role="dialog" aria-modal="true" aria-label="${R.y} 시즌 결산"><div class="rvbox"><div class="rvdots">${[1,2,3].map(i=>`<i class="${i===pg?'on':i<pg?'done':''}"></i>`).join('')}</div><div class="rvin">${body}</div><button class="btn g rvnx" data-rvp="1">${nx}</button></div></div>`}

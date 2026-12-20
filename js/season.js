@@ -971,7 +971,7 @@ function postGame(g){const P=G.post,S=P.ser;if(!S)return;const home=g.t[1],away=
   if(S.w[0]>=S.need||S.w[1]>=S.need){const W=S.w[0]>=S.need?S.hi:S.lo,L=W===S.hi?S.lo:S.hi;P.log.push({nm:S.nm,W,L,w:[...S.w]});P.last.end=true;
     news(`[${S.nm}] ${TEAMS[W].ab}, ${TEAMS[L].ab} 꺾고 ${P.stage===3?'우승!':'다음 라운드 진출'} (${Math.max(...S.w)}-${Math.min(...S.w)})`,'🏆');
     if(L===0){const k=['wc','spo','po','runner'][P.stage];P.prize=POST_PRIZE[k];P.ours=`${S.nm} 탈락`+(P.stage===3?' (준우승)':'')}
-    if(P.stage===3){P.champ=W;P.runner=L;if(W===0){P.prize=POST_PRIZE.champ;P.ours='🏆 한국시리즈 우승!';G.fans=cl(G.fans+15,0,100);G.ksWins=(G.ksWins||0)+1;
+    if(P.stage===3){P.champ=W;P.runner=L;if(W===0){P.prize=POST_PRIZE.champ;P.ours='🏆 한국시리즈 우승!';G.ksPop=G.year;G.fans=cl(G.fans+15,0,100);G.ksWins=(G.ksWins||0)+1;
         G.teams[0].ids.forEach(i=>{const p=G.P[i];p.mor=cl(p.mor+15,0,100);plog(p,`${G.year} 한국시리즈 우승`)})}
       if(P.prize)fin('bonus',P.prize);
       mail('픽셀리그 사무국',`${G.year} 한국시리즈 결과`,`${TEAMS[W].nm}${jo(TEAMS[W].nm,'이','가')} ${TEAMS[L].nm}${jo(TEAMS[L].nm,'을','를')} ${Math.max(...S.w)}승 ${Math.min(...S.w)}패로 꺾고 우승했습니다!${P.prize?`\n\n${CK()} 포스트시즌 상금: ${won(P.prize)}`:''}`,W===0?'🏆':'⚾');
