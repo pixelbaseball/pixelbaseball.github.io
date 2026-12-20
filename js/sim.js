@@ -282,6 +282,7 @@ function resolvePA(g,o){
   if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0]){end(g,true);return}
   if(g.outs>=3)halfEnd(g);
 }
+const POST_INN=30;
 function halfEnd(g){
   g.outs=0;g.bases=[null,null,null];
   if(g.half===0){
@@ -289,7 +290,7 @@ function halfEnd(g){
     g.half=1;g.line[1].push(0);say(g,`— ${g.inn}회말 ${TEAMS[g.t[1]].ab} 공격 —`,'h');if(g.live)g.halfFlag=1;
   }else{
     if(g.inn>=9&&g.sc[0]!==g.sc[1]){end(g);return}
-    if(g.inn>=12){end(g);return}
+    if(g.inn>=(G.phase==='post'?POST_INN:12)){end(g);return}   // 정규시즌 12회 무승부, 포스트시즌은 승부가 날 때까지(안전장치 POST_INN회)
     g.inn++;g.half=0;g.line[0].push(0);say(g,`— ${g.inn}회초 ${TEAMS[g.t[0]].ab} 공격 —`,'h');if(g.live)g.halfFlag=1;
   }
 }
