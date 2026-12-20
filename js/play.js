@@ -204,13 +204,12 @@ function nextPA(first){
   if(g.flash&&g.flash.type!=='dp'){g.flash=null}
   if(g.flash){const f=g.flash;g.flash=null;const mine=f.fieldTeam===0;
     if(f.type==='dp'){PL.msg='병살!';PL.col=C_OUT;PL.sub=mine?`🧤 ${f.nm||''} ${f.code||''} — ${f.b} 병살 처리!`:`😣 ${f.b}, ${f.code||''} 병살타`}
-    else if(f.type==='pb'){PL.msg='PASSED BALL';PL.col=C_SAFE;PL.sub=`🧤 포수 ${f.c} 패스트볼, 주자 한 베이스씩 진루`}
     else if(f.type==='pick'){PL.msg=mine?'견제 성공!':'견제사';PL.col=C_OUT;PL.sub=mine?`🎯 ${f.p}의 견제로 ${f.r} 아웃`:`😱 ${f.r}, 1루에서 견제에 걸렸어요`}
     else{PL.msg=mine?(f.ok?'도루 허용':'도루 저지!'):(f.ok?'도루 성공!':'도루 실패');PL.col=f.ok?C_SAFE:C_OUT;PL.sub=`🏃 ${f.r} ${f.to}루 ${f.ok?'도루 성공':'도루 실패'}`}
     PL.st='steal';paintPlay();setTimeout(()=>{if(!PL||PL.st!=='steal')return;PL.msg='';nextPA()},1600);return}
   if(g.halfFlag){showHalf();return}
   // 직접 하는 타석 시작 전: 견제(양 팀)·상대 도루(내가 수비할 때) — 타석마다 한 번만
-  {const key=g.inn+'-'+g.half+'-'+g.bi[g.half];if(g.pkKey!==key){g.pkKey=key;const h0=g.half;if(!passedBall(g)){if(g.t[g.half]!==0)trySteal(g);else pickoffTry(g)}if(g.over){PL.st='over';paintPlay();return}}}
+  {const key=g.inn+'-'+g.half+'-'+g.bi[g.half];if(g.pkKey!==key){g.pkKey=key;const h0=g.half;if(g.t[g.half]!==0)trySteal(g);else pickoffTry(g);if(g.over){PL.st='over';paintPlay();return}}}
   if(g.flash||g.halfFlag){nextPA(first);return}
   const bt=g.half,ft=1-bt;PL.ft=ft;
   const prevP=g.cur[ft].id,f0=g.feed.length;relieveOrSuggest(g,ft);PL.ticker.push(...g.feed.slice(f0).map(x=>x.t));PL.ticker=PL.ticker.slice(-3);
@@ -225,7 +224,7 @@ function nextPA(first){
   PL.stat={t:performance.now()+(changed?2600:0),b:b.id};
   paintPlay();
 }
-function beginPitch(){
+function beginPitch(){PL.pb=null;
   PL.sw=null;PL.hit=null;PL.fx=null;PL.res=null;PL.fv=null;PL.msg='';PL.sub='';
   if(PL.bat){const pc=aiPitch();PL.pt=pc;PL.peek=R()<eyeRead(PL.b);if(PL.hold){PL.st='wind';PL.tw=performance.now()}else{PL.st='await';PL.sub='화면을 누르면 투수가 투구 준비를 해요'}}
   else{PL.st='select';if(!PL.sel||!PL.p.pt.some(x=>x.nm===PL.sel))PL.sel=PL.p.pt[0].nm;if(!PL.tgtSet){PL.tgt={x:PCX,y:qzy(ZMID)};PL.tgtSet=1}}
@@ -334,7 +333,11 @@ function pitchDone(kind,extra){
     {const j=gained[0]>0?0:gained[1]>0?1:-1;if(j>=0&&sc0[j]<sc0[1-j]&&PL.g.sc[j]>=PL.g.sc[1-j]){sfx.roar();PL.shake=Math.max(PL.shake||0,10);vib([60,40,60,40,120])}}   // 역전·동점
     if(end.type==='HR'){hrBanner(PL.b,PL.fb.bb);PL.until+=1200}
     if(gained.some(v=>v>0)){PL.banner2={k:'score',t:performance.now()+(end.type==='HR'?1800:1100)};PL.until+=end.type==='HR'?1000:1500}   // 안타 글자를 1.1초 보여 준 뒤 점수판
-  }else{PL.st='res';PL.until=performance.now()+1000}
+  }else{PL.st='res';PL.until=performance.now()+1000;const g=PL.g;
+    if(kind!=='foul'&&g.bases.some(x=>x)&&R()<pbP(g)/4){const f0=g.feed.length,sc1=[...g.sc],nm=pbDo(g);   // 패스트볼: 공이 미트를 맞고 뒤로 빠짐
+      PL.ticker.push(...g.feed.slice(f0).map(x=>x.t));PL.ticker=PL.ticker.slice(-3);PL.pb={t:performance.now(),d:R()<.5?-1:1};
+      PL.msg='PASSED BALL';PL.col=C_SAFE;PL.sub=`포수 ${nm} 패스트볼! 주자 한 베이스씩 진루`;PL.until+=900;sfx.mitt();
+      if(g.sc.some((v,i)=>v>sc1[i]))PL.banner2={k:'score',t:performance.now()+1100};if(g.over){PL.st='paend';PL.until+=600}}}
   paintPlay();
 }
 
@@ -387,7 +390,8 @@ function pDraw(now){
     const [X,Y,Z]=pAt(PL.pt,t);if(Z>-1.2){const [sx,sy,s]=prj(X,Y,Z),r=.037*s;const [hx,hy]=prj(X,0,Z);pg.globalAlpha=.35;fr(hx-r,hy,Math.max(1,2*r),1,'#000');pg.globalAlpha=1;ballD(sx,sy,r)}
   }
   if(PL.peek&&PL.pt&&st==='flight'&&now-PL.t0<320&&(now-PL.t0)%200<120){const mx=zx(PL.pt.X),my=zy(PL.pt.Y);pg.globalAlpha=.45;disc(mx,my,6,'#ff2d2d');pg.globalAlpha=1}   // 선구안 간파: 도착 위치를 두 번 깜빡(0~120·200~320ms)이고 사라짐
-  if((st==='res'||st==='paend')&&PL.pt&&!PL.hit){const mx=zx(PL.pt.X),my=zy(PL.pt.Y);pg.globalAlpha=.9;disc(mx,my,4,'#ffd23f');pg.globalAlpha=1;ballD(mx,my,3)}
+  if(PL.pb&&st==='res'&&PL.pt&&!PL.hit){const e=Math.min(1,(now-PL.pb.t)/700),mx=zx(PL.pt.X)+PL.pb.d*e*70,my=zy(PL.pt.Y)+e*e*150-Math.sin(e*Math.PI)*25;ballD(mx,my,3+e*3)}   // 패스트볼: 미트를 맞고 카메라 쪽 땅으로 튀어 나감
+  else if((st==='res'||st==='paend')&&PL.pt&&!PL.hit){const mx=zx(PL.pt.X),my=zy(PL.pt.Y);pg.globalAlpha=.9;disc(mx,my,4,'#ffd23f');pg.globalAlpha=1;ballD(mx,my,3)}
   // 타구
   if(PL.hit&&now>=PL.hit.start){const h=PL.hit,e=(now-h.start)/1000,k=Math.min(h.fl.pts.length-1,Math.floor(e*60)),[X,Y,Z]=h.fl.pts[k];
     const [gx,gy,gs]=prj(X,0,Math.max(Z,.3));pg.globalAlpha=.45;fr(gx-Math.max(1,.05*gs),gy,Math.max(1,.1*gs),1,'#000');pg.globalAlpha=1;
@@ -804,7 +808,8 @@ function drawPitchCam(now){
   if(PL.pt&&(st==='flight'||(st==='contact'&&now<PL.hit.start))){
     let t=(now-PL.t0)/1000*SLOW[G.diff||0];if(st==='contact')t=PL.pt.T;
     const [X,Y,Z]=pAt(PL.pt,t);if(Z>-1){const [sx,sy,s]=qprj(X,Y,Z),h=qHand(p),w=Math.min(1,Math.pow(t/PL.pt.T,.6)),r=cl(.037*s,1.5,7);ballD(h[0]+(sx-h[0])*w,h[1]+(sy-h[1])*w,r)}}
-  if((st==='res'||st==='paend')&&PL.pt&&!PL.hit){const mx=qzx(PL.pt.X),my=qzy(PL.pt.Y);disc(mx,my,3,'#ffd23f');ballD(mx,my,2)}
+  if(PL.pb&&st==='res'&&PL.pt&&!PL.hit){const e=Math.min(1,(now-PL.pb.t)/800),mx=qzx(PL.pt.X)+PL.pb.d*e*30,my=qzy(PL.pt.Y)+Math.min(1,e*3)*(qzy(0)-qzy(PL.pt.Y))-e*18-Math.abs(Math.sin(e*Math.PI*3))*6*(1-e);ballD(mx,my,Math.max(1,2-e))}   // 패스트볼: 미트를 맞고 포수 뒤로 굴러감
+  else if((st==='res'||st==='paend')&&PL.pt&&!PL.hit){const mx=qzx(PL.pt.X),my=qzy(PL.pt.Y);disc(mx,my,3,'#ffd23f');ballD(mx,my,2)}
   // 목표 커서 + 게이지
   if(st==='select'||st==='gauge'){const x=PL.tgt.x,y=PL.tgt.y;ring(x,y,5,'#fff',1);fr(x-8,y,4,1,'#fff');fr(x+5,y,4,1,'#fff');fr(x,y-8,1,4,'#fff');fr(x,y+5,1,4,'#fff');
     if(st==='gauge'){const ok=Math.abs(PL.gr-5)<2.2;ring(x,y,Math.max(1,PL.gr),ok?'#4ade80':'#ff5a4f',2)}}

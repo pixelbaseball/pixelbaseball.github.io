@@ -132,12 +132,12 @@ function pickoffTry(g){const bt=g.half,ft=1-bt,bs=g.bases,p=G.P[g.cur[ft].id];if
   const r=G.P[bs[0].id];bs[0]=null;g.outs++;bx(g,p.id).outs++;say(g,`🎯 ${p.nm}의 견제! ${r.nm} 1루에서 견제사`,'');
   g.flash={type:'pick',fieldTeam:g.t[ft],p:p.nm,r:r.nm,end:g.outs>=3};if(g.outs>=3)halfEnd(g);return true}
 // 패스트볼: 주자가 있을 때 타석마다 확률 = 0.6% − (포수 포구 − 10)×0.05%p (0.1~1.2%), 모든 주자 한 베이스 진루(득점은 비자책)
-// shortcut: 타석 단위 확률이라 직접 플레이에서도 특정 투구와 연결되지 않음, 투구별 연출이 필요하면 pitchDone으로 옮길 것
-function passedBall(g){const bt=g.half,ft=1-bt,bs=g.bases;if(g.outs>=3||!bs.some(x=>x))return false;const d=defense(g,ft);
-  if(R()>=cl(.006-(d.cFld-10)*.0005,.001,.012))return false;
-  const c=d.C;if(bs[2]){score(g,bt,bs[2],null,false);bs[2]=null}if(bs[1]){bs[2]=bs[1];bs[1]=null}if(bs[0]){bs[1]=bs[0];bs[0]=null}
-  say(g,`🧤 포수 ${c?c.nm:''} 패스트볼! 주자 한 베이스씩 진루`,'');if(g.live)g.flash={type:'pb',fieldTeam:g.t[ft],c:c?c.nm:''};
-  if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0])end(g,true);return true}
+// 직접 플레이는 투구마다 이 확률 ÷ 4로 판정(play.js pitchDone, 평균 타석당 약 4구)
+function pbP(g){return cl(.006-(defense(g,1-g.half).cFld-10)*.0005,.001,.012)}
+function pbDo(g){const bt=g.half,bs=g.bases,c=defense(g,1-bt).C,nm=c?c.nm:'';
+  if(bs[2]){score(g,bt,bs[2],null,false);bs[2]=null}if(bs[1]){bs[2]=bs[1];bs[1]=null}if(bs[0]){bs[1]=bs[0];bs[0]=null}
+  say(g,`🧤 포수 ${nm} 패스트볼! 주자 한 베이스씩 진루`,'');if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0])end(g,true);return nm}
+function passedBall(g){if(g.outs>=3||!g.bases.some(x=>x)||R()>=pbP(g))return false;pbDo(g);return true}
 function trySteal(g){
   const bt=g.half,ft=1-bt,bs=g.bases;if(g.outs>=2)return;
   const p=G.P[g.cur[ft].id];
