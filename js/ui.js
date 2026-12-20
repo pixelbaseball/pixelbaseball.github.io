@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.96</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.97</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -281,7 +281,7 @@ const ficEl=k=>{const i=document.createElement('i');i.className='fic fic-'+k;i.s
 const pxi=e=>{const k=FIC[[...e][0]];return k?`<i class="fic pxi fic-${k}" aria-hidden="true"></i>`:e};
 // 화면에 들어온 글자 속 이모지를 아이콘으로(render·직접 플레이·문자 중계 모두): #app을 지켜보다 바뀐 글자만 바꿈
 const FIC_RX=new RegExp('(['+[...Object.keys(FIC)].join('')+'])\\uFE0F?','gu'),FIC_T=new RegExp(FIC_RX.source,'u');
-function ficText(t){if(!FIC_T.test(t.data))return;const p=t.parentNode;if(!p||p.closest&&p.closest('textarea,script,style,.nofic'))return;
+function ficText(t){if(!FIC_T.test(t.data))return;const p=t.parentNode;if(!p||p.closest&&p.closest('textarea,script,style,.nofic,.sit .ic,.itg .btn>i'))return;
   const f=document.createDocumentFragment();let last=0;t.data.replace(FIC_RX,(m,e,i)=>{if(i>last)f.appendChild(document.createTextNode(t.data.slice(last,i)));f.appendChild(ficEl(FIC[e]));last=i+m.length;return m});
   if(last<t.data.length)f.appendChild(document.createTextNode(t.data.slice(last)));p.replaceChild(f,t)}
 function ficNode(n){if(n.nodeType===3)return ficText(n);if(n.nodeType!==1)return;const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(ficText)}
