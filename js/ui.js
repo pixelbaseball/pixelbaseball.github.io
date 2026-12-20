@@ -29,7 +29,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.85</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.97.86</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -1199,7 +1199,7 @@ function revParts(R){
   return {summ:`<section class="pn review"><h3>${R.y} 시즌 결산</h3>
   <div class="kv"><div><b>${R.rank}위</b><small>정규시즌</small></div><div><b>${R.w}-${R.l}${R.d?'-'+R.d:''}</b><small>승-패</small></div><div><b>${R.rs}/${R.ra}</b><small>득점/실점</small></div></div>
   <div class="kv" style="margin-top:8px"><div><b style="font-size:14px">${esc(R.post||'-')}</b><small>포스트시즌</small></div><div><b>${R.ks!=null?TEAMS[R.ks].ab:'-'}</b><small>한국시리즈 우승</small></div><div><b>${R.prize?won(R.prize):'-'}</b><small>상금</small></div></div></section>`,
-  lead:`<section class="pn review"><h3>${CK()} 팀 리더</h3><div class="aw">${R.ld.map(x=>`<div><small>${x.l}</small>${tag(0,x.nm,x.id)}<b>${x.v}</b></div>`).join('')}</div></section>`,
+  lead:`<section class="pn review"><h3>${CK()} 팀 리더</h3><div class="aw">${R.ld.map(x=>`<div><small>${x.l}</small>${tag(0,x.nm,x.id)}<b>${x.l==='세이브'?String(x.v).replace(/세$/,'세이브'):x.v}</b></div>`).join('')}</div></section>`,
   ops:`<section class="pn review"><h3>구단 운영</h3><div class="kv"><div><b>${won(inc)}</b><small>수입</small></div><div><b>${won(exp)}</b><small>지출</small></div><div><b>${Math.round(R.fans0)}→${Math.round(G.fans)}</b><small>팬 열기</small></div></div>
   <p class="muted" style="font-size:13px;margin:8px 0 0">남은 자금 ${won(G.money)}</p></section>`}}
 function reviewPage(){const R=G.review;if(!R){const h=G.hist[G.hist.length-1];return `<section class="pn"><h3>${h.y} 시즌 결산</h3><p>${h.rank}위 · ${h.w}승 ${h.l}패</p></section>`}
