@@ -361,6 +361,8 @@ const rank=t=>{const x=G.teams[t];return x.w+x.l+x.d?table().findIndex(y=>y.t===
 const rec=t=>{const x=G.teams[t];return `${x.w}승 ${x.l}패${x.d?' '+x.d+'무':''}`};
 
 // ================= 시즌 종료 · 오프시즌 =================
+// 신인왕 자격(v0.98.2): 프로 첫 시즌(지난 시즌 출전 기록 p.hist 없음) · 국내 선수 · 24세 이하 · 신인왕 받은 적 없음
+const isRookie=p=>!p.foreign&&p.age<=24&&!(p.hist&&p.hist.length)&&!(p.aw&&p.aw.roy);
 function awardScore(p){const s=p.s;return isP(p)?(s.w||0)*4+(s.kp||0)*.3-(s.er||0)*.5+(s.sv||0)*2+(s.outs||0)*.12:(s.h||0)+(s.hr||0)*3+(s.rbi||0)+(s.bb||0)*.5+(s.r||0)*.5}
 function seasonEnd(){
   G.over=true;const t=table(),pos=t.findIndex(x=>x.t===0)+1,me=G.teams[0];
@@ -370,7 +372,7 @@ function seasonEnd(){
   const all=Object.values(G.P).filter(p=>p.t>=0),bat=all.filter(p=>!isP(p)),pit=all.filter(isP);
   const by=(arr,f)=>[...arr].sort((a,b)=>f(b)-f(a))[0];
   const qual=bat.filter(p=>(p.s.ab||0)>=G.sched.length*2.4);
-  const aw={mvp:by(all,awardScore),roy:by(all.filter(p=>p.cy<=1&&p.age<=24),awardScore),hr:by(bat,p=>p.s.hr||0),avg:by(qual,p=>p.s.h/p.s.ab),w:by(pit,p=>p.s.w||0),sv:by(pit,p=>p.s.sv||0)};
+  const aw={mvp:by(all,awardScore),roy:by(all.filter(isRookie),awardScore),hr:by(bat,p=>p.s.hr||0),avg:by(qual,p=>p.s.h/p.s.ab),w:by(pit,p=>p.s.w||0),sv:by(pit,p=>p.s.sv||0)};
   const L=k=>aw[k]?`${aw[k].nm} (${TEAMS[aw[k].t].ab})`:'-';
   Object.entries(aw).forEach(([k,p])=>{if(p){p.aw=p.aw||{};p.aw[k]=(p.aw[k]||0)+1;plog(p,`${G.year} ${{mvp:'MVP',roy:'신인왕',hr:'홈런왕',avg:'타격왕',w:'다승왕',sv:'세이브왕'}[k]}`);if(p.t===0){p.mor=cl(p.mor+10,0,100)}}});
   // 골든글러브: 포지션별 최고 선수 (타자는 규정 타석 근처 이상)
