@@ -460,7 +460,7 @@ function offNext(){purgeOld();debtWarn();
 }
 function sumCar(p){const c={...p.car};for(const k in p.s)c[k]=(c[k]||0)+p.s[k];return c}
 function toFA(p){if(p.t===-2)return;const tm=G.teams[p.t];if(tm)tm.ids=tm.ids.filter(i=>i!==p.id);if(p.t===0){plog(p,'FA로 팀을 떠나다');p.kn=100;knowOwn(p)}p.prevT=p.t;p.t=-2;p.yrs=0;G.fa.push(p.id);p.ask=askSal(p)}
-function sign(p,t,sal,yrs,bonus){const tm=G.teams[t];const pv=p.prevT;p.t=t;p.sal=sal;p.yrs=yrs;p.num=freeNum(tm);tm.ids.push(p.id);if(t===0){p.kn=100;p.cy=0;p.mor=70;plog(p,`FA 계약으로 ${CK()} 입단 (${yrs}년 ${won(sal)})`)}G.fa=(G.fa||[]).filter(i=>i!==p.id);p.artDone=signArt(p,t,sal,yrs,bonus)}
+function sign(p,t,sal,yrs,bonus){const tm=G.teams[t];const pv=p.prevT;p.t=t;p.sal=sal;p.yrs=yrs;p.num=freeNum(tm);tm.ids.push(p.id);penFill(tm);if(t===0){p.kn=100;p.cy=0;p.mor=70;plog(p,`FA 계약으로 ${CK()} 입단 (${yrs}년 ${won(sal)})`)}G.fa=(G.fa||[]).filter(i=>i!==p.id);p.artDone=signArt(p,t,sal,yrs,bonus)}
 // FA 계약금 = 계약 총액(연봉×연수) × 비율, 사인할 때 한 번에 지급
 // 비율 = 40% + 3%×(OVR−70) (OVR 70 이하는 40%, 최대 100%) → OVR 80: 70%, 85: 85%, 90 이상: 100%
 const FA_BR0=.4,FA_BRK=.03,FA_BRMAX=1;
@@ -928,7 +928,7 @@ function fsSign(id){fsInit();const p=G.P[id];if(!p||p.t!==-3)return '';
   p.t=-2;G.fa=G.fa||[];sign(p,0,p.ask,p.askY);fin('fa',-fee);plog(p,`해외 스카우트 추천으로 ${CK()} 입단`);G.fs.cands=G.fs.cands.filter(x=>x!==id);
   if(!p.artDone)news(`[영입] ${CK()}, 외국인 ${PNAME[p.pos]} ${p.nm} 영입`,'✈️');fixLineups();save();return `✅ ${p.nm} 영입! (${p.askY}년, 연봉 ${won(p.ask)} · 계약금 ${won(fee)})`}
 function releaseP(id){const p=G.P[id];if(!p||p.t!==0)return '';const cost=Math.round(p.sal*.5*Math.max(1,p.yrs));   // 자금이 모자라도 방출은 된다(잔고가 마이너스로 내려가고 적자 경고 메일이 온다)
-  fin('salary',-cost);if(isStar(p))fanAdd(FAN.star);const tm=G.teams[0];tm.ids=tm.ids.filter(i=>i!==id);plog(p,`${CK()}에서 방출`);p.t=-9;fixLineups();news(`[방출] ${CK()}, ${p.nm} 방출`,'👋');if(G.money<0)debtWarn(1);save();return `👋 ${p.nm}${jo(p.nm,'을','를')} 방출했어요. 위약금 ${won(cost)}${G.money<0?` · 운영 자금 ${won(G.money)}`:''}`}
+  fin('salary',-cost);if(isStar(p))fanAdd(FAN.star);const tm=G.teams[0];tm.ids=tm.ids.filter(i=>i!==id);plog(p,`${CK()}에서 방출`);p.t=-9;fixLineups();penFill(tm);news(`[방출] ${CK()}, ${p.nm} 방출`,'👋');if(G.money<0)debtWarn(1);save();return `👋 ${p.nm}${jo(p.nm,'을','를')} 방출했어요. 위약금 ${won(cost)}${G.money<0?` · 운영 자금 ${won(G.money)}`:''}`}
 
 // ================= 샐러리캡 (외국인·신인 포함 전체 연봉 합계) =================
 const CAP0=800000,AI_CAP0=450000,AIF_CAP=450000,CAP_STEP=50000,CAP_MAX=2000000,AI_CAP_MAX=1000000; // 우리 캡 80억 시작, 상한 200억 (증액 24회, 회당 10억, v0.97.6)
