@@ -136,7 +136,7 @@ function pickoffTry(g){const bt=g.half,ft=1-bt,bs=g.bases,p=G.P[g.cur[ft].id];if
 function pbP(g){return cl(.006-(defense(g,1-g.half).cFld-10)*.0005,.001,.012)}
 function pbDo(g){const bt=g.half,bs=g.bases,c=defense(g,1-bt).C,nm=c?c.nm:'';
   if(bs[2]){score(g,bt,bs[2],null,false);bs[2]=null}if(bs[1]){bs[2]=bs[1];bs[1]=null}if(bs[0]){bs[1]=bs[0];bs[0]=null}
-  say(g,`🧤 포수 ${nm} 패스트볼! 주자 한 베이스씩 진루`,'');if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0])end(g,true);return nm}
+  say(g,`🧤 포수 공을 놓칩니다! 주자 한 베이스씩 진루`,'');if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0])end(g,true);return nm}
 function passedBall(g){if(g.outs>=3||!g.bases.some(x=>x)||R()>=pbP(g))return false;pbDo(g);return true}
 function trySteal(g){
   const bt=g.half,ft=1-bt,bs=g.bases;if(g.outs>=2)return;
