@@ -295,10 +295,10 @@ function resolvePA(g,o){
    case 'BB':walk();B.bb++;Pp.bbp++;ev=`${b.nm}, 볼넷을 골라 나갑니다`;break;
    case 'K':B.ab++;B.k++;Pp.kp++;Pp.outs++;g.outs++;ev=`${b.nm}, ${zs}${o.pitch||''}에 ${o.look?'루킹':o.look===false?'헛스윙':R()<.5?'헛스윙':'루킹'} 삼진${o.zl<=-1?' (콜드존)':''}`;cls='k';break;
    case 'HR':{B.ab++;B.h++;B.hr++;Pp.ha++;Pp.hra++;g.hits[bt]++;const n=1+bs.filter(Boolean).length;bs.forEach(x=>x&&score(g,bt,x,bid,true));g.bases=[null,null,null];score(g,bt,me,bid,true);
-     ev=`${b.nm}, ${zs}${o.pitch||'공'}를 받아쳐 ${o.dir||pick(DIR3)} 담장을 넘깁니다! ${n===4?'만루 홈런':n>1?n+'점 홈런':'솔로 홈런'}!${zt}`;cls='k';break}
+     ev=`${b.nm}, ${zs}${o.pitch||'공'}${jo(o.pitch||'공','을','를')} 받아쳐 ${o.dir||pick(DIR3)} 담장을 넘깁니다! ${n===4?'만루 홈런':n>1?n+'점 홈런':'솔로 홈런'}!${zt}`;cls='k';break}
    case '3B':B.ab++;B.h++;B.d3++;Pp.ha++;g.hits[bt]++;bs.forEach(x=>x&&score(g,bt,x,bid,true));g.bases=[null,null,me];ev=`${b.nm}, ${o.crs?COURSE[o.crs].tx:pick(DIR2)} 3루타!${zt}`;cls='k';break;
    case '2B':{B.ab++;B.h++;B.d2++;Pp.ha++;g.hits[bt]++;applyPlan(g,bt,PP,me,bid,true);ev=`${b.nm}, ${o.crs?COURSE[o.crs].tx:pick(DIR2)} 2루타${zt}`;break}
-   case '1B':{B.ab++;B.h++;Pp.ha++;g.hits[bt]++;applyPlan(g,bt,PP,me,bid,true);ev=`${b.nm}, ${zs}${o.pitch||'공'}를 ${o.inf?'내야 안타로 만듭니다':pick(DIR1)+' 안타'}${zt}`;break}
+   case '1B':{B.ab++;B.h++;Pp.ha++;g.hits[bt]++;applyPlan(g,bt,PP,me,bid,true);ev=`${b.nm}, ${zs}${o.pitch||'공'}${jo(o.pitch||'공','을','를')} ${o.inf?'내야 안타로 만듭니다':pick(DIR1)+' 안타'}${zt}`;break}
    case 'E':B.ab++;g.err=g.err||[0,0];g.err[1-bt]++;applyPlan(g,bt,PP,me,null,false);ev=`${b.nm}의 땅볼, 내야 실책으로 출루!`;break;
    case 'GO':B.ab++;
      {const dr=PP.dir||{nm:pick(['유격수','2루수','3루수','1루수','투수']),code:'',sp:''};

@@ -675,7 +675,7 @@ function setupFieldView(t0,fl,type,o){PL.infHit=0;
   const fp=F[catcher];
   const pos={1:'1루',2:'2루',3:'3루'};
   info=`비거리 ${dist}m · 타구속도 ${o.ev}km/h · 발사각 ${o.la}°`;
-  text={FO:`${FNAME[catcher]} ${fp.nm} 포구! 뜬공 아웃`,LO:`${FNAME[catcher]} ${fp.nm} 직선타 처리`,PO:`${FNAME[catcher]} ${fp.nm} 내야 뜬공 처리`,GO:`${FNAME[catcher]} ${fp.nm} 땅볼 처리 → 1루 아웃`,E:`${FNAME[catcher]} ${fp.nm} 포구 실책! 공이 뒤로 빠졌다, 타자 출루`,HR:`담장을 넘어갑니다! ${FNAME[catcher]} ${fp.nm}가 바라만 봅니다`,'1B':`${FNAME[catcher]} 앞 안타`,'2B':`${COURSE[courseOf(o.spray)].nm} 2루타!`,'3B':`${COURSE[courseOf(o.spray)].nm} 3루타!`}[type]||'';
+  text={FO:`${FNAME[catcher]} ${fp.nm} 포구! 뜬공 아웃`,LO:`${FNAME[catcher]} ${fp.nm} 직선타 처리`,PO:`${FNAME[catcher]} ${fp.nm} 내야 뜬공 처리`,GO:`${FNAME[catcher]} ${fp.nm} 땅볼 처리 → 1루 아웃`,E:`${FNAME[catcher]} ${fp.nm} 포구 실책! 공이 뒤로 빠졌다, 타자 출루`,HR:`담장을 넘어갑니다! ${FNAME[catcher]} ${fp.nm}${jo(fp.nm,'이','가')} 바라만 봅니다`,'1B':`${FNAME[catcher]} 앞 안타`,'2B':`${COURSE[courseOf(o.spray)].nm} 2루타!`,'3B':`${COURSE[courseOf(o.spray)].nm} 3루타!`}[type]||'';
   if(PL.infHit)text=`${FNAME[catcher]} ${fp.nm}의 송구보다 빨랐다! 내야 안타`;
   if(['1B','2B','FO'].includes(type)&&leadT!=null){const oi=plan.d.findIndex((x,i)=>x===-1&&g.bases[i]),hm=!(type==='1B'&&!([4,-1].includes(plan.d[1])&&g.bases[1]))?'홈':'3루';   // 송구·주루 경주 결과
     text+=oi>=0?` — ${hm} 송구, 태그 아웃!`:` — ${type==='FO'?'태그업, ':''}${hm} 승부… 세이프!`}

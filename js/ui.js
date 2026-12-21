@@ -30,7 +30,7 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.98.25</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.98.26</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -206,7 +206,7 @@ function vNew2(){V.club=V.club||{...CLUB0};applyClub(V.club);
   return `<div class="wiz"><div class="pn"><h2>구단 인수 계약서</h2>
   <div style="display:flex;align-items:center;gap:12px;margin-top:12px" id="cprev">${badge(0,1)}<div><b style="font-weight:400;font-size:20px">${CN()}</b><div class="muted" style="font-size:14px">연고지 ${CH()}시 · 창단 1998년</div></div></div>
   ${clubEditor()}
-  <div class="letter">"우리 ${CK()}를 맡아주신다니 고맙습니다. 3년 내리 꼴찌였지만, 이 동네 사람들은 아직 이 팀을 사랑해요. 언젠가 다시 가을야구를 보고 싶습니다." — 전 구단주</div>
+  <div class="letter">"우리 ${CK()}${jo(CK(),'을','를')} 맡아주신다니 고맙습니다. 3년 내리 꼴찌였지만, 이 동네 사람들은 아직 이 팀을 사랑해요. 언젠가 다시 가을야구를 보고 싶습니다." — 전 구단주</div>
   <dl class="deal"><dt>인수 금액</dt><dd>1원 (부채 인수 조건)</dd><dt>운영 자금</dt><dd>42억 원</dd><dt>최근 성적</dt><dd>3년 연속 10위</dd><dt>홈구장</dt><dd>${CP()} (1만 2천 석)</dd><dt>목표</dt><dd>없음. 마음대로 키워보세요</dd><dt>조건</dt><dd>첫 3시즌은 유예. 그 뒤 3년 연속 꼴찌면 운영권 회수</dd></dl>
   <h3 style="font-weight:400;font-size:16px;margin:16px 0 6px">2027 시즌 전문가 예상 순위</h3>
   <div class="prev">${pre.map((t,i)=>`<div class="${t===0?'me':''}"><span class="px" style="font-size:9px;width:20px">${i+1}</span>${badge(t)}<span>${TEAMS[t].nm}</span></div>`).join('')}</div>
@@ -979,7 +979,7 @@ function pressPhoto(art,key){if(photoC[key])return photoC[key];const W=96,H=64,c
 function artBody(n){const a=n.art;if(!a)return n.b?`<p style="margin:0;white-space:pre-line">${esc(n.b)}</p>`:`<p style="margin:0">${esc(n.t)}</p>`;
   if(a.k==='trade'){const L=(arr,to)=>arr.map(p=>`<b>${esc(p.nm)}</b>(${PNAME[p.pos]}, ${p.age}세, 오버롤 ${p.ovr})`).join(', ');
     return `<p style="margin:0 0 8px">${TEAMS[a.ta].nm}${jo(TEAMS[a.ta].nm,'과','와')} ${TEAMS[a.tb].nm}${jo(TEAMS[a.tb].nm,'이','가')} 트레이드에 합의했습니다.</p><p style="margin:0 0 4px">➡️ ${TEAMS[a.tb].ab} 유니폼: ${L(a.a)}</p><p style="margin:0">➡️ ${TEAMS[a.ta].ab} 유니폼: ${L(a.b)}</p>`}
-  const p=a.pl;return `<p style="margin:0 0 8px">${TEAMS[a.t].nm}${jo(TEAMS[a.t].nm,'이','가')} ${a.from?a.from+' 출신 ':''}${a.k==='fgn'?'외국인 ':''}${PNAME[p.pos]} <b>${esc(p.nm)}</b>${p.flag?' '+p.flag:''}(${p.age}세, 오버롤 ${p.ovr})와 계약했습니다. 등번호는 ${p.num}번입니다.</p>
+  const p=a.pl;return `<p style="margin:0 0 8px">${TEAMS[a.t].nm}${jo(TEAMS[a.t].nm,'이','가')} ${a.from?a.from+' 출신 ':''}${a.k==='fgn'?'외국인 ':''}${PNAME[p.pos]} <b>${esc(p.nm)}</b>${p.flag?' '+p.flag:''}(${p.age}세, 오버롤 ${p.ovr})${jo(p.nm,'과','와')} 계약했습니다. 등번호는 ${p.num}번입니다.</p>
     <div class="artk"><div><small>계약 기간</small><b>${a.yrs}년</b></div><div><small>계약금</small><b>${won(a.bonus)}</b></div><div><small>연봉</small><b>${won(a.sal)}</b></div><div><small>총액</small><b>${won(a.bonus+a.sal*a.yrs)}</b></div></div>`}
 function tNews(){const ns=G.news||[];ns.forEach(x=>x.rd=1);
   if(V.nid!=null){const n=ns.find(x=>x.id===V.nid)||ns[V.nid];if(n){const ph=n.art?`<img class="press" src="${pressPhoto(n.art,'n'+(n.id||n.t))}" alt="입단 사진">`:'';
@@ -1133,7 +1133,7 @@ function capBar(){const pr=payroll(),cap=capNow(),pct=Math.min(100,Math.round(pr
 
 function vFired(){const h=G.hist,w=h.reduce((a,x)=>a+x.w,0),l=h.reduce((a,x)=>a+x.l,0),best=Math.min(...h.map(x=>x.rank));
   return `<div class="wiz"><div class="pn" style="text-align:center"><div style="font-size:48px">⛔</div><h2>게임 오버</h2>
-  <p style="font-size:15px;line-height:1.6">${CK()}가 3시즌 연속 최하위를 기록해<br>구단 운영권이 회수됐어요.</p>
+  <p style="font-size:15px;line-height:1.6">${CK()}${jo(CK(),'이','가')} 3시즌 연속 최하위를 기록해<br>구단 운영권이 회수됐어요.</p>
   <dl class="deal" style="text-align:left"><dt>감독</dt><dd>${esc(G.mgr.nm)}</dd><dt>재임</dt><dd>${h.length}시즌 (${h[0].y}~${h[h.length-1].y})</dd><dt>통산</dt><dd>${w}승 ${l}패</dd><dt>최고 순위</dt><dd>${best}위</dd><dt>영구결번</dt><dd>${G.rnum.length}명</dd></dl>
   <button class="btn g" style="width:100%;margin-top:14px" data-a="new">새 게임</button><button class="btn w" style="width:100%;margin-top:10px" data-a="ftitle">타이틀로</button></div></div>`}
 
