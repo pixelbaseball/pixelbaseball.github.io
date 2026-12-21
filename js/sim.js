@@ -280,7 +280,7 @@ function applyPlan(g,bt,P,me,bid,rbi){
 }
 // o: {type, zone, zl, pitch, pc, dir}
 function resolvePA(g,o){
-  const {bt,b,p,cur}=ctxPA(g),bid=b.id,B=bx(g,bid),Pp=bx(g,p.id),bs=g.bases,me={id:bid,pid:p.id},OA=defense(g,1-bt).ofArm;
+  const {bt,b,p,cur}=ctxPA(g),sc0=g.sc[bt],bid=b.id,B=bx(g,bid),Pp=bx(g,p.id),bs=g.bases,me={id:bid,pid:p.id},OA=defense(g,1-bt).ofArm;
   const runP=(id,base)=>{const r=G.P[id];return base+(A(r,'spd')-10)*.02+(A(r,'br')-10)*.012-(OA-10)*.018+(has(r,'황금 부츠')?.15:0)};
   const zt=o.zl!=null&&b.z?(o.zl>=1?' (핫존!)':o.zl<=-1?' (콜드존)':''):'';
   const zs=o.zone!=null?ZN[o.zone]+' ':'';
@@ -307,13 +307,13 @@ function resolvePA(g,o){
      break;
    case 'FO':case 'PO':g.outs++;Pp.outs++;
      if(o.type==='FO'&&g.outs<3&&PP.d[2]===4){applyPlan(g,bt,PP,me,bid,true);ev=`${b.nm}, 희생플라이로 1점`}
-     else{B.ab++;ev=o.type==='PO'?`${b.nm}, 내야 뜬공 아웃`:`${b.nm}, ${pick(['좌익수','중견수','우익수'])} 뜬공 아웃`}break;
+     else{B.ab++;if(o.type==='FO'&&PP.d[2]===-1)bs[2]=null;ev=o.type==='PO'?`${b.nm}, 내야 뜬공 아웃`:`${b.nm}, ${pick(['좌익수','중견수','우익수'])} 뜬공 아웃`}break;
    default:B.ab++;g.outs++;Pp.outs++;ev=`${b.nm}, 잘 맞은 타구가 ${pick(['유격수','2루수','3루수','중견수'])} 정면으로… 직선타 아웃`;
   }
   if(xOut&&g.outs<3){g.outs+=xOut;Pp.outs+=xOut;const oi=PP.d.findIndex((x,i)=>x===-1&&xBs[i]);ev+=` — ${G.P[xBs[oi].id].nm}, ${o.type==='1B'&&oi===0?'3루':'홈'}에서 태그 아웃!`}
   {const k=bid+':'+p.id,v=(g.vs=g.vs||{})[k]||(g.vs[k]={pa:0,ab:0,h:0});v.pa++;v.ab+=B.ab-ab0;v.h+=B.h-h0}   // 오늘 이 투수 상대 전적
   g.bi[bt]++;
-  const add=g.sc[bt]-g.lastSc[bt];
+  const add=g.sc[bt]-sc0;   // 이 타석에서 난 점수만(패스트볼·홈스틸 점수는 빼고)
   say(g,ev+(add>0?` → ${TEAMS[g.t[bt]].ab} ${add}점!`:''),cls||(add>0?'k':''));
   g.lastSc=[...g.sc];g.lastType=o.type;(g.hot=g.hot||{})[bid]=B.h>h0;   // 연쇄 폭발: 이번 타석 안타 여부
   if(g.half===1&&g.inn>=9&&g.sc[1]>g.sc[0]){end(g,true);return}
