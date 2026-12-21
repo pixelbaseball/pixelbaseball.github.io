@@ -13,7 +13,7 @@ function expandLeague(){const n0=G.teams.length;if(n0>=TEAMS.length)return;const
   news(`픽셀리그 ${TEAMS.length}구단 시대! ${nm.join('·')} 창단`,'🎉');
   mail('픽셀리그 사무국',`${G.year} 시즌부터 ${TEAMS.length}구단 체제`,`이번 시즌부터 신생 구단 ${nm.join(', ')}가 리그에 합류합니다.\n\n팀당 ${(TEAMS.length-1)*SCYC}경기를 치르고, 포스트시즌은 그대로 5위까지 진출합니다.`,'🎉')}
 function newGame(nm,hair,pros,club){
-  applyClub(club);NID=1;const P={};G={club:Object.assign({},CLUB0,club||{}),newPros:pros,v:3,year:2027,mgr:{nm,hair},day:0,P,teams:[],mail:[],round:0,over:false,phase:'season',potUp:1,undFix:1,undFix2:1,undFix3:1,undFix4:1,undFix5:1,fans:30,money:420000,
+  applyClub(club);NID=1;const P={};G={club:Object.assign({},CLUB0,club||{}),newPros:pros,v:3,year:2027,mgr:{nm,hair},day:0,P,teams:[],mail:[],round:0,over:false,phase:'season',potUp:1,statFix:1,armFix:1,armFix2:1,ptCap:1,penFix:1,chaseFix:1,dhFix:1,longFix:1,undFix:1,undFix2:1,undFix3:1,undFix4:1,undFix5:1,fans:30,money:420000,
     fac:{stad:1,train:1,scout:1,youth:1},focus:-1,goals:{},rnum:[],hist:[],legends:[],prospects:[],dp:{hr:0,k:0,w:0},att:0};
   G.teams=TEAMS.map((T,t)=>({t,w:0,l:0,d:0,form:[],rot:0,lu:[],rotn:[],pen:[],cl:null,ids:[],rs:0,ra:0}));
   G.teams.forEach((tm,t)=>{
