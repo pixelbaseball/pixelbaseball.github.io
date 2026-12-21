@@ -12,11 +12,14 @@ function render(){
   if(V.v!=='live')stopLive();
   if(V.v!=='play')stopPlay();
   if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
-  const f={fired:vFired,title:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
+  const gate=V.v==='title'&&!(agreeOk()&&ageSet());
+  const f={fired:vFired,title:gate?vAgree:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
   const ks={};app.querySelectorAll('[data-keep]').forEach(e=>ks[e.dataset.keep]=e.scrollTop);   // 안쪽 스크롤 목록은 다시 그려도 위치 유지
-  app.innerHTML=f()+adModal()+modalHtml()+offModal()+postModal()+faSignModal()+trModal()+trAskModal()+ksModal()+revModal()+retModal()+toastHtml();
+  const mods=modalHtml()+offModal()+postModal()+faSignModal()+trModal()+trAskModal()+parModal()+ksModal()+revModal()+retModal();
+  app.innerHTML=f()+mods+(mods?'':tutBox())+toastHtml();
+  tutPos();document.documentElement.classList.toggle('tutlk',!!app.querySelector('.tut'));
   app.querySelectorAll('[data-keep]').forEach(e=>{if(ks[e.dataset.keep])e.scrollTop=ks[e.dataset.keep]});
-  if(V.v==='title')startTitle();
+  if(V.v==='title'&&!gate)startTitle();
   ksStart();
   if(V.v==='new1')drawPick();
   if(V.v==='new3')drawPros();
@@ -24,13 +27,38 @@ function render(){
   if(V.v==='play')initPlay();
   if(V.toast.length)setTimeout(()=>{V.toast=[];const t=document.getElementById('toasts');if(t)t.remove()},2600);
 }
+// ---- 처음 안내(새 커리어 첫 홈, `_tut`): 단계 V.tut 0~4, 끝·건너뛰기 → _tut=1
+const TUT=[['.pn','감독님, 여기서 다음 경기를 시작해요. 누르면 경기 전 화면으로 가요.'],['.pn','경기는 직접 치고 던지거나, 자동으로 맡길 수 있어요. 바쁠 땐 문자 중계나 바로 결과도 돼요.'],['[data-tab=squad]','선수와 라인업은 선수단에서 봐요. 지친 선수는 쉬게 해 주세요.'],['[data-tab=home]','필독 메일은 꼭 읽어 주세요. 트레이드 같은 중요한 결정이 와요.'],['[data-tab=club]','돈, 시설, 코치, 구단 목표는 구단에서 관리해요. 그럼 시즌 시작해 볼까요?']];
+function tutEnd(){try{localStorage.setItem(SAVE+'_tut','1')}catch(e){}V.tut=null;if(G){delete G.tutNew;save()}}
+function tutBox(){if(!G||V.v!=='hub'||V.tab!=='home'||G.fired)return '';
+  if(V.tut==null){let done=1;try{done=localStorage.getItem(SAVE+'_tut')}catch(e){}if(done||!G.tutNew)return '';   // 새 커리어(newGame의 tutNew)만
+    V.tut=0;scrollTo(0,0)}
+  const i=V.tut,n=TUT.length;
+  return `<div class="tut" data-a="noop"><div class="tuth"></div><div class="tutb" role="dialog" aria-label="처음 안내"><span class="tutf">${mailFace({from:'수석코치 박정훈'})}</span><div class="tutt"><b>수석코치</b><p>${TUT[i][1]}</p><div class="tutr"><span>${i+1}/${n}</span><span><button class="btn w" data-a="tutskip">건너뛰기</button><button class="btn g" data-a="tutnext">${i<n-1?'다음':'시작하기'}</button></span></div></div></div></div>`}
+// 가리킬 요소 위치에 밝은 구멍(box-shadow)과 말풍선을 맞춤. 말풍선은 화면 안으로 가둠
+function tutPos(){const h=app.querySelector('.tuth'),b=app.querySelector('.tutb');if(!h||!b)return;
+  const el=app.querySelector(TUT[V.tut][0]),W=innerWidth,H=innerHeight,bw=Math.min(420,W-24);b.style.width=bw+'px';const bh=b.offsetHeight;
+  if(!el){h.style.display='none';b.style.left=(W-bw)/2+'px';b.style.top=Math.max(8,(H-bh)/2)+'px';return}   // 가릴 곳이 없으면 가운데
+  const r=el.getBoundingClientRect();h.style.cssText=`left:${r.left-4}px;top:${r.top-4}px;width:${r.width+8}px;height:${r.height+8}px`;
+  const left=Math.max(12,Math.min(r.left,W-bw-12)),below=r.bottom+16+bh<=H-8,top=below?r.bottom+16:Math.max(8,r.top-16-bh);
+  b.style.left=left+'px';b.style.top=Math.min(top,H-bh-8)+'px'}
+addEventListener('resize',tutPos);   // .tut 없으면 아무것도 안 함
 const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.slice(-2).map(t=>`<div class="toast">${esc(t)}</div>`).join('')}</div>`:'';
 
+// ---- 처음 켤 때 동의·나이 확인 (계정 공통 _agree·_age). 1단계 약관 동의 → 2단계 만 14세 확인
+const agreeOk=()=>{try{return JSON.parse(localStorage.getItem(SAVE+'_agree')).v===1}catch(e){return false}};
+const ageSet=()=>{try{const a=localStorage.getItem(SAVE+'_age');return a==='u14'||a==='14p'}catch(e){return false}};
+const isU14=()=>{try{return localStorage.getItem(SAVE+'_age')==='u14'}catch(e){return false}};
+function vAgree(){const s2=agreeOk(),L='https://pixelbaseball.github.io/';
+  return `<div class="title agree"><div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1></div>
+  <div class="agbox">${s2?`<h3>만 14세 이상인가요?</h3><p>만 14세 미만이면 맞춤 광고를 끄고, 결제 전에 보호자 동의를 확인해요.</p>`
+   :`<h3>시작하기 전에</h3><p>게임을 하려면 아래 내용에 동의해 주세요.</p><p><a href="${L}terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="${L}privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p>`}</div>
+  <div class="tbtns">${s2?'<button class="btn g" data-age="14p">네, 14세 이상</button><button class="btn w" data-age="u14">아니요</button>':'<button class="btn g" data-agr="ok">모두 동의하고 시작</button>'}</div></div></div>`}
 // ---- 타이틀
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">v0.98.27</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">${VER}</div></div></div></div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -563,8 +591,8 @@ function tPlayer(){
    ${p.t===0?`<button class="btn w" data-use="zone" ${G.inv.zone<1?'disabled':''}><i>🎲</i><b>${isP(p)?'주무기 코스':'핫/콜드 존'} 리롤</b><small>고른 칸+랜덤 칸 · ${G.inv.zone}개</small></button>`:''}
    ${p.t===0?`<button class="btn w" data-use="trait" ${G.inv.trait<1?'disabled':''}><i>🃏</i><b>특성 리롤</b><small>${G.inv.trait}개</small></button>`:''}
    ${p.t===0?`<button class="btn w" data-use="grow" ${G.inv.grow<1||(p.boost||0)>=GROW_MAX?'disabled':''}><i>🧪</i><b>성장 촉진제</b><small>${p.boost?`${p.boost}주 남음 · `:''}${G.inv.grow}개</small></button>`:''}
-   ${radCan('inj',p)?`<button class="btn w" data-rad="inj"><i>🎬</i><b>광고 보고 회복 ${RADS.inj.v}일 단축</b><small>이번 부상에 한 번 · 남은 ${p.inj.d}일</small></button>`:''}
-   ${p.t===0?`<button class="btn w" data-rad="grow" ${radCan('grow',p)?'':'disabled'}><i>🎬</i><b>광고 보고 ${RADS.grow.v}주 성장 ×${GROW_X}</b><small>오늘 ${radLeft('grow')}회 남음</small></button>`:''}
+   ${radOn()&&radCan('inj',p)?`<button class="btn w" data-rad="inj"><i>🎬</i><b>광고 보고 회복 ${RADS.inj.v}일 단축</b><small>이번 부상에 한 번 · 남은 ${p.inj.d}일</small></button>`:''}
+   ${p.t===0&&radOn()?`<button class="btn w" data-rad="grow" ${radCan('grow',p)?'':'disabled'}><i>🎬</i><b>광고 보고 ${RADS.grow.v}주 성장 ×${GROW_X}</b><small>오늘 ${radLeft('grow')}회 남음</small></button>`:''}
    <button class="btn w" data-use="pot" ${G.inv.pot<1||p.potRev?'disabled':''}><i>🔍</i><b>${p.potRev?'잠재력 확정됨':'잠재력 확인'}</b><small>${G.inv.pot}개</small></button></div>
    ${G.inv.zone<1&&G.inv.pot<1&&!G.inv.trait?'<p class="muted" style="font-size:13px;margin:8px 0 0">아이템이 없어요. 상점에서 살 수 있어요.</p>':''}</section>
   ${isP(p)?zone(p.pz,'주무기 코스','포수 시점 · 핫일수록 이 코스로 자주, 날카롭게 던져요'):zone(p.z,'핫/콜드 존','포수 시점 · 핫존 공은 더 잘 치고, 콜드존 공엔 약해요')}
@@ -676,6 +704,10 @@ function tClub(){
   set:()=>`  <section class="pn"><h3>설정</h3><div class="setr"><span>직접 플레이 난이도</span><div class="seg" style="flex:none;white-space:nowrap">${['쉬움','보통','프로'].map((l,i)=>`<button data-diff="${i}" aria-pressed="${(G.diff||0)===i}">${l}</button>`).join('')}</div></div>
   <div class="setr"><span>배경색</span><div class="bgsw">${BGS.map(([k,l,c])=>`<button data-bg="${k}" aria-label="${l}" title="${l}" aria-pressed="${bgCur()===k}" style="background:${c||'#8fd3ff'}"></button>`).join('')}</div></div>
   <div class="setr"><span>효과음</span><button class="btn w" data-a="mute">${G.mute?'꺼짐':'켜짐'}</button></div>
+  <div class="setr"><span>문의하기</span><a class="btn w" href="https://pixelbaseball.github.io/contact.html?v=${encodeURIComponent(VER)}" target=_blank rel=noopener>문의하기</a></div>
+  <div class="setr"><span>약관·정책</span><span style="font-size:14px"><a href="https://pixelbaseball.github.io/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="https://pixelbaseball.github.io/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></span></div>
+  ${St.native&&!isU14()?`<div class="setr"><span>광고 동의</span><button class="btn w" data-a="adconsent">다시 고르기</button></div>`:''}
+  ${St.native?`<div class="setr"><span>구매 복원</span><button class="btn w" data-a="restore">복원하기</button></div>`:''}
   <button class="btn w" data-a="totitle" style="width:100%;margin-top:12px">타이틀로</button><p class="muted" style="font-size:13px;margin:8px 0 0">진행 상황은 이 브라우저에 자동 저장돼요.</p></section>
   <section class="pn save"><h3>저장 코드<small>다른 기기·브라우저로 옮기기</small></h3>${V.saveMsg?`<p class="chip" style="white-space:normal">${esc(V.saveMsg)}</p>`:''}
   <div class="ctl"><button class="btn" data-a="copysave">저장 코드 복사</button><button class="btn w" data-a="showcode">${V.showCode?'코드 숨기기':'코드 보기'}</button></div>
@@ -793,8 +825,10 @@ function vPost(){
 
 // ================= 입력 =================
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-calm],[data-cald],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-trd],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-fsl],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
+  const t=e.target.closest('[data-agr],[data-age],[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-calm],[data-cald],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-trd],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-fsl],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
   const d=t.dataset;
+  if(d.agr){try{localStorage.setItem(SAVE+'_agree',JSON.stringify({v:1,d:new Date().toISOString().slice(0,10)}))}catch(e){}render();return}
+  if(d.age){try{localStorage.setItem(SAVE+'_age',d.age==='u14'?'u14':'14p')}catch(e){}St.consent();render();return}
   if(d.bg){bgSet(d.bg);render();return}
   if(d.hofon!=null){if(!hofToggle(d.hofon))toast(`명예의 전당에는 ${HOF_MAX}명까지 등록할 수 있어요. 먼저 한 명을 내려 주세요`);V.hofL=hofLocal();render();return}
   if(d.hofp){V.hofSel=d.hofp;render();return}
@@ -815,7 +849,7 @@ app.addEventListener('click',e=>{
   if(d.simto!=null){const r=simTo(+d.simto);V.v='hub';
     if(r.why==='mail'){const rq=pendReq();toast(`📝 필독 메일이 와서 멈췄어요 (${r.n}경기 ${r.w}승 ${r.l}패)`);if(rq){V.mailSeq=[rq.id];V.tab='mail';V.mail=rq.id;rq.rd=true;save()}}
     else toast(r.n?`⏩ ${r.n}경기 진행 · ${r.w}승 ${r.l}패${r.n-r.w-r.l?' '+(r.n-r.w-r.l)+'무':''}`:'진행할 경기가 없어요');
-    const y=scrollY;render();scrollTo(0,r.why==='mail'?0:y);return}   // 달력에서 넘겨도 화면 위치 그대로(메일로 갈 때만 맨 위)
+    const y=scrollY;render();scrollTo(0,r.why==='mail'?0:y);if(r.n)St.inter();return}   // 달력에서 넘겨도 화면 위치 그대로(메일로 갈 때만 맨 위)
   if(d.pc){syncPros();const [i,k]=d.pc.split(':'),x=V.pros[+i],M={sk:SKIN.length,hc:HAIR.length,hs:8,ey:7,mo:7,fc:5,ac:9};if(k==='gl')x.ap.gl=!x.ap.gl;else x.ap[k]=((x.ap[k]||0)+1)%M[k];render();return}
   if(d.ppos){syncPros();const [i,v]=d.ppos.split(':');V.pros[+i].pos=v;if(['C','SS','2B','3B'].includes(v))V.pros[+i].thr='R';render();return}
   if(d.pbat){syncPros();const [i,v]=d.pbat.split(':');V.pros[+i].bats=v;render();return}
@@ -872,10 +906,14 @@ app.addEventListener('click',e=>{
   if(d.use==='trait'){useTrait(G.P[V.pid]);const y=scrollY;render();if(d.rr)scrollTo(0,y);else{const el=document.getElementById('trsec');if(el)el.scrollIntoView({block:'center'})}return}
   if(d.use){if(d.use==='zone'){V.zonePick=V.pid;const y=scrollY;render();if(d.rr)scrollTo(0,y);else{const el=document.getElementById('zpick');if(el)el.scrollIntoView({block:'center'})}return}else if(d.use==='pot')usePot(G.P[V.pid]);else if(d.use==='grow')useGrow(G.P[V.pid]);else if(d.use==='draft')useDraft();render();return}
   const a=d.a;
+  if(a==='parno'){V.parAsk=null;render();return}
+  if(a==='parok'){const id=V.parAsk&&V.parAsk.id;V.parAsk=null;render();if(id)St.buy(id);return}
   if(a==='trno'){V.trAsk=null;const y=scrollY;render();scrollTo(0,y);return}
   if(a==='tryes'){V.trAsk=null;useTrait(G.P[V.pid]);const y=scrollY;render();scrollTo(0,y);return}
   if(a==='trclose'){V.trCard=null;const y=scrollY;render();scrollTo(0,y);return}
   if(a==='noop')return;
+  if(a==='tutnext'){if(++V.tut>=TUT.length)tutEnd();render();return}
+  if(a==='tutskip'){tutEnd();render();return}
   if(a==='relno'){V.relAsk=null;render();return}
   if(a==='relok'){const id=V.relAsk;V.relAsk=null;V.xMsg=releaseP(id);toast(V.xMsg);render();return}
   if(a==='capup'){V.xMsg=buyCap();toast(V.xMsg);render();return}
@@ -885,7 +923,6 @@ app.addEventListener('click',e=>{
   if(a==='hardno'){V.hardAsk=0;render();return}
   if(a==='hardok'){V.hardAsk=0;toast(goHard());render();return}
   if(a==='noad'){buyNoAd();render();return}
-  if(a==='adm'){const el=document.getElementById('admc');toast(admUnlock(el?el.value:''));render();return}
   if(a==='postall'){postAll();save();render();return}
   if(a==='postpopx'){if(G.post)G.post.pop=0;save();V.v='hub';V.tab='home';render();scrollTo(0,0);return}
   if(a==='postresx'){V.postRes=0;render();return}
@@ -924,6 +961,8 @@ app.addEventListener('click',e=>{
   if(a==='posw'){toast('⚠ '+d.v);const y=scrollY;render();scrollTo(0,y);return}
   if(a==='rest'){const ch=restRotate();save();toast(ch.length?`🔄 ${ch.slice(0,4).join(', ')}${ch.length>4?' 외':''}`:'👍 모두 체력이 괜찮아서 그대로 둘게요');render();return}
   if(a==='golu'){guide('lineup');V.v='hub';V.tab='squad';V.sq='lu';render();scrollTo(0,0);return}
+  if(a==='adconsent'){St.privacyForm();return}
+  if(a==='restore'){St.restore();return}
   if(a==='mute'){G.mute=!G.mute;save();render();return}
   if(a==='cheap'){V.chMsg=cheapSign(+d.v);render();return}
   if(a==='tradego'){V.tradeMsg=doTrade(V.tradeT,V.give||[]);if(V.tradeMsg.startsWith('✅')){V.give=[];V.pid=V.tradeT;V.tab='player'}render();return}
@@ -987,7 +1026,7 @@ function tNews(){const ns=G.news||[];ns.forEach(x=>x.rd=1);
   const top=ns[0],front=top?`<section class="pn paper" data-news="0" style="cursor:pointer"><div class="mast"><b>픽셀리그 일보</b><small>${top.y} · ${fDs(top.d)}</small></div><h2>${esc(top.t)}</h2><img class="press" src="${top.art?pressPhoto(top.art,'n'+(top.id||top.t)):newsPhoto(top)}" alt=""><p class="muted" style="margin:6px 0 0;font-size:12px">${top.art?'사진 기사 · 눌러서 전문 보기':'1면 기사'}</p></section>`:'';
   return `<button class="btn w" data-tab="home" style="align-self:flex-start">← 홈</button>${front}<section class="pn"><h3>지난 기사<small>${Math.max(0,ns.length-1)}개</small></h3>${ns.map((x,i)=>i===0?'':`<button class="goal nwi" data-news="${i}"><span>${pxi(x.ic)}</span><div><b style="font-size:14px">${esc(x.t)}</b><small>${x.y} · ${fDs(x.d)}${x.art?' · 📸 사진 기사':''}</small></div></button>`).join('')||'<p class="muted" style="margin:0">지난 기사가 없어요.</p>'}</section>`}
 
-function finTable(f,last){const rows=[['gate','입장 수입'],['bonus','승리 보너스·중계'],['sponsor','스폰서'],['support','모기업 지원금'],['salary','선수 연봉'],['staff','코치 연봉·영입'],['facility','시설 투자'],['fa','FA 계약금'],['gem','다이아 환전']];
+function finTable(f,last){const rows=[['gate','입장 수입'],['bonus','승리 보너스·중계'],['sponsor','스폰서'],['support','모기업 지원금'],['salary','선수 연봉'],['staff','코치 연봉·영입'],['facility','시설 투자'],['fa','FA 계약금'],['gem','다이아 환전'],['goal','구단 목표 보상']];
   const v=(o,k)=>o&&o[k]?won(o[k]):'-',tot=o=>o?Object.entries(o).filter(([k])=>k!=='y').reduce((a,[,x])=>a+x,0):0;
   return `<div class="scroll"><table class="tbl"><tr><th>항목</th><th>올해</th><th>${last?last.y:'지난'} 시즌</th></tr>${rows.map(([k,l])=>`<tr><td>${l}</td><td>${v(f,k)}</td><td>${v(last,k)}</td></tr>`).join('')}<tr><td><b style="font-weight:400">합계</b></td><td>${won(tot(f))}</td><td>${last?won(tot(last)):'-'}</td></tr></table></div>`}
 
@@ -1041,11 +1080,9 @@ function shopProb(k){const T=(h,r)=>`<table class="ptab"><tr>${h.map(x=>`<th>${x
 function tShop(){
   return `<button class="btn w" data-tab="club" style="align-self:flex-start">← 구단</button>
   <section class="pn"><h3>💎 다이아 상점<small>보유 💎 ${G.gem}</small></h3>
-  <p class="chip" style="white-space:normal;margin:0 0 10px">🧪 테스트 버전: 테스터에게 💎 3000개가 한 번 지급돼요. 추가 구매는 관리자만 할 수 있어요.</p>
-  ${G.admin?'':`<div style="display:flex;gap:6px;margin-bottom:10px"><input id="admc" type="password" placeholder="관리자 코드" autocomplete="off" style="flex:1;min-width:0"><button class="btn w" data-a="adm">🔒 열기</button></div>`}
-  <div class="gems" style="${G.admin?'':'opacity:.45'}">${GEM_PK.map(([n,pr],i)=>`<button class="gemb" data-gem="${i}"><b>💎 ${n.toLocaleString()}</b><small>${pr}</small></button>`).join('')}</div></section>
-  <section class="pn"><h3>🚫 광고 제거<small>${noAds()?'구매 완료':NOAD_PR}</small></h3><div class="shopit"><span class="ic">🚫</span><div><b>광고 없이 플레이</b><small>일정 건너뛰기 광고가 영원히 사라져요. 저장 슬롯 3칸 모두 적용돼요.</small></div><button class="btn g" data-a="noad" ${noAds()?'disabled':''} style="${G.admin||noAds()?'':'opacity:.45'}">${noAds()?'✅ 적용 중':NOAD_PR}</button></div></section>
-  <section class="pn"><h3>🎬 광고 보고 받기<small>오늘 ${radLeft('gem')}/${RADS.gem.n}회 남음</small></h3><div class="shopit"><span class="ic">💎</span><div><b>다이아 ${RADS.gem.v}개</b><small>${noAds()?'광고 제거 구매자: 광고 없이 바로 받아요.':'짧은 광고를 보면 다이아를 드려요. 하루 '+RADS.gem.n+'번까지.'}</small></div><button class="btn g" data-rad="gem" ${radCan('gem')?'':'disabled'}>🎬 받기</button></div></section>
+  <div class="gems">${GEM_PK.map(([n,pr],i)=>`<button class="gemb" data-gem="${i}"><b>💎 ${n.toLocaleString()}</b><small>${St.price('gem_'+n)||pr}</small></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:12px;line-height:1.5">결제한 다이아는 지금 연 저장 슬롯에 들어가요. 앱을 지우면 저장과 남은 다이아가 사라져요(광고 제거는 구매 복원으로 되살릴 수 있어요). 사용하지 않은 다이아는 구매 후 7일 안에 구글 플레이에서 환불을 요청할 수 있어요.</p></section>
+  <section class="pn"><h3>🚫 광고 제거<small>${noAds()?'구매 완료':NOAD_PR}</small></h3><div class="shopit"><span class="ic">🚫</span><div><b>광고 없이 플레이</b><small>일정 건너뛰기 광고가 영원히 사라져요. 저장 슬롯 3칸 모두 적용돼요.</small></div><button class="btn g" data-a="noad" ${noAds()?'disabled':''} >${noAds()?'✅ 적용 중':St.price('no_ads')||NOAD_PR}</button></div></section>
+  ${radOn()?`<section class="pn"><h3>🎬 광고 보고 받기<small>오늘 ${radLeft('gem')}/${RADS.gem.n}회 남음</small></h3><div class="shopit"><span class="ic">💎</span><div><b>다이아 ${RADS.gem.v}개</b><small>${noAds()?'광고 제거 구매자: 광고 없이 바로 받아요.':'짧은 광고를 보면 다이아를 드려요. 하루 '+RADS.gem.n+'번까지.'}</small></div><button class="btn g" data-rad="gem" ${radCan('gem')?'':'disabled'}>🎬 받기</button></div></section>`:''}
   <section class="pn"><h3>💰 구단 자금<small>보유 ${won(G.money)}</small></h3><div class="gems" style="grid-template-columns:1fr 1fr 1fr">${CASH_PK.map(([g,m,bo],i)=>`<button class="gemb" data-cash="${i}" ${G.gem<g?'disabled':''}><b>${won(m)}</b>${bo?`<small style="color:#d9480f;font-weight:700">+보너스 ${won(bo)}</small>`:''}<small>💎 ${g}</small></button>`).join('')}</div></section>
   <section class="pn"><h3>아이템<small>보유 수량</small></h3>${Object.entries(SHOP_IT).map(([k,it])=>{const pb=shopProb(k),op=V.shopOpen===k;return `<div class="sit"><span class="ic">${it.ic}</span><div class="tx"><b class="nm">${it.nm}<span class="own">${G.inv[k]}개</span><button class="pi" data-shi="${k}" aria-expanded="${op}">${pb?'확률':'자세히'}</button></b><div class="ds">${it.sd}</div></div><button class="btn g pr" data-buy="${k}" ${G.gem<it.gem?'disabled':''}>💎 ${it.gem}</button>${op?`<div class="sdet">${it.ds}${pb.replace('<details','<details open')}</div>`:''}</div>`}).join('')}</section>
   <section class="pn"><h3>사용 방법</h3><p class="muted" style="margin:0;font-size:14px">🎲 🔍 선수 화면 → 아이템에서 사용<br>🃏 선수 화면 → 아이템에서 사용 (특성 전체를 새로 뽑아요)<br>🔄 오프시즌 드래프트 후보 목록 또는 드래프트 화면에서 사용 (지명 시작 전)</p></section>`}
@@ -1323,19 +1360,19 @@ function scoutCenter(){scInit();const S=G.sc2,c=S.crit;
 const r0=p=>p.t>0?TEAMS[p.t].ab:p.t===-1?'드래프트 후보':p.t===-2?'FA':`${CK()}`;
 
 // ---- 확인 팝업 (방출)
-// 보상형 광고 자리: 지금은 실제 광고 대신 3초 테스트 화면. 앱 출시 때 광고 SDK 호출로 바꾼다
-const AD_MS=3000;
-function adStart(k,p){if(V.ad||!radCan(k,p))return;if(noAds()){radGive(k,p);render();return}
-  V.ad={k,pid:p&&p.id,end:Date.now()+AD_MS};render();
-  const iv=setInterval(()=>{const el=document.getElementById('adsec');if(!V.ad){clearInterval(iv);return}const left=Math.ceil((V.ad.end-Date.now())/1000);
-    if(left>0){if(el)el.textContent=left;return}
-    clearInterval(iv);const a=V.ad;V.ad=null;radGive(a.k,a.pid!=null?G.P[a.pid]:null);render()},200)}
-function adModal(){return V.ad?`<div class="modal"><div class="mbox" style="text-align:center"><h3 style="margin:0 0 8px">🎬 광고 (테스트)</h3><p class="muted" style="margin:0 0 12px">앱 출시 후에는 여기에 실제 광고가 나와요.</p><b id="adsec" style="font-size:32px">${Math.max(1,Math.ceil((V.ad.end-Date.now())/1000))}</b><p class="muted" style="margin:8px 0 0;font-size:13px">끝나면 보상이 바로 들어와요</p></div></div>`:''}
+// 보상형 광고: 앱은 St.reward(AdMob 보상 이벤트 뒤에만 지급), 웹은 버튼을 숨긴다(radOn)
+const radOn=()=>St.native||noAds();
+function adStart(k,p){if(!radCan(k,p))return;St.reward(()=>{radGive(k,p);render()})}
 // 특성 카드 팝업 (선수 화면 특성 누르면)
 const TR_CARD={lg:'LEGEND',gd:'RARE',sv:'NORMAL',bz:'BAD'};
 function trModal(){const t=V.trCard;if(!t||V.tab!=='player'||!TRAITS[t]){V.trCard=null;return ''}const k=trTier(t),lab=TR_CARD[k];
   return `<div class="modal tcm" data-a="trclose"><div class="tcd ${k}"><div class="tci"><div class="tct"><i>${lab}</i></div><div class="tr ${k} tcchip">${TR_ICON[k]} ${t}</div><div class="tcds">${TRAITS[t][1]}</div></div></div><div class="tcx">아무 곳이나 누르면 닫혀요</div></div>`}
 // 전설 특성이 있는 선수 특성 리롤 확인
+// 14세 미만 앱 결제 전 보호자 확인
+function parModal(){if(!V.parAsk)return '';
+  return `<div class="modal" data-a="parno"><div class="mbox" data-a="noop"><h3 style="margin:0 0 10px">보호자 동의를 받았나요?</h3>
+  <p style="margin:0 0 12px;font-size:14px">만 14세 미만은 보호자의 동의를 받은 뒤에 결제할 수 있어요.</p>
+  <div style="display:flex;gap:8px"><button class="btn w" style="flex:1" data-a="parno">취소</button><button class="btn g" style="flex:1" data-a="parok">동의받았어요</button></div></div></div>`}
 function trAskModal(){const p=V.trAsk&&G&&G.P[V.pid];if(!p||V.tab!=='player'){V.trAsk=null;return ''}
   return `<div class="modal" data-a="trno"><div class="mbox" data-a="noop"><h3 style="margin:0 0 10px">정말 리롤하시겠습니까?</h3>
   <p style="margin:0 0 12px;font-size:14px">${esc(p.nm)}의 전설 특성이 사라질 수 있어요. 특성은 전부 새로 뽑혀요.</p>

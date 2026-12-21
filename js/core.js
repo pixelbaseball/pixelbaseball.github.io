@@ -104,6 +104,7 @@ const ro=w=>{w=joW(w);const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<111
 const rn=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VER='v0.99.8';
 const dOf=i=>new Date(G?G.year:2027,2,20+i);
 const fD=i=>{const d=dOf(i);return `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`};
 const fDs=i=>{const d=dOf(i);return `${d.getMonth()+1}/${d.getDate()} ${'일월화수목금토'[d.getDay()]}`};
@@ -421,7 +422,7 @@ function load(n){if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(S
       const ov=pos=>{p.pos=pos;return ovr(p)};p.pos=FP.filter(x=>cnt(x)===lo).sort((a,b)=>ov(b)-ov(a))[0]}}
   if(!G.longFix){G.longFix=1;for(const tm of G.teams||[]){if(!tm.pen||!tm.pg)continue;const n=tm.pen.length;let [w,cc]=tm.pg;w=Math.min(w,n);cc=Math.min(cc,n-w);let l=n-w-cc;
     while(l<2&&n>=5){if(cc>0)cc--;else if(w>1)w--;else break;l++}tm.pg=[w,cc]}}NID=Math.max(...Object.keys(G.P).map(Number))+1;
-  if(!G.prospects.length)makeProspects();if(!G.staffPool)genStaffPool();return true}catch(e){console.error(e)}return false}
+  if(!G.prospects.length)makeProspects();if(!G.staffPool)genStaffPool();if(typeof gemFlush==='function')gemFlush();return true}catch(e){console.error(e)}return false}
 function hasSave(){try{for(let n=1;n<=SLOTS;n++)if(localStorage.getItem(slotKey(n)))return true}catch(e){}return false}
 addEventListener('pagehide',()=>{if(G)save()});   // 앱을 닫거나 다른 앱으로 갈 때도 저장
 

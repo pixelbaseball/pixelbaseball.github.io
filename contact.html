@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://edbxwmcqjlmstjnunuav.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>문의하기 - 픽셀 야구단</title><style>body{margin:0;background:#f7f7f4;color:#222;font:16px/1.7 -apple-system,BlinkMacSystemFont,"Noto Sans KR","Malgun Gothic",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 18px 48px}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #222;padding-bottom:8px;margin-bottom:8px}
+header b{font-size:18px}header span{font-size:14px}a{color:#1a5fb4}
+h1{font-size:22px;margin:16px 0 4px}p{margin:6px 0}.d{color:#666;font-size:14px}
+label{display:block;margin:14px 0 4px;font-weight:600}label.c{font-weight:400;display:flex;gap:8px;align-items:center;margin:8px 0 2px}
+select,textarea,input[type=email]{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid #999;border-radius:6px;background:#fff}
+textarea{min-height:140px;resize:vertical}input[type=checkbox]{width:20px;height:20px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+button{margin-top:16px;width:100%;min-height:48px;font:inherit;font-weight:700;border:2px solid #222;border-radius:6px;background:#ffd93d;cursor:pointer}button:disabled{opacity:.5}
+#st{margin-top:12px;font-weight:600}#st.ok{color:#1a7f37}#st.bad{color:#b42318}</style></head><body><main>
+<header><b>픽셀 야구단</b><span><a href="terms.html">이용약관</a> · <a href="privacy.html">개인정보 처리방침</a></span></header>
+<h1>문의하기</h1><p class="d">버그·결제·제안 무엇이든 남겨 주세요.</p>
+<form id="f" novalidate>
+<label for="cat">종류</label><select id="cat"><option value="bug">버그 신고</option><option value="pay">결제·다이아</option><option value="idea">제안</option><option value="etc">기타</option></select>
+<label for="msg">내용</label><textarea id="msg" required minlength="5" maxlength="2000"></textarea><div class="d" id="cnt">0 / 2000</div>
+<label for="mail">답장 받을 이메일 (선택)</label><input type="email" id="mail" maxlength="100" autocomplete="email">
+<label class="c"><input type="checkbox" id="age">만 14세 이상입니다</label>
+<p class="d">이메일을 적을 때만 확인해요. 만 14세 미만은 이메일을 적지 말아 주세요(이메일 없이도 문의할 수 있어요, 이 경우 답장은 없어요).</p>
+<div class="hp" aria-hidden="true"><label>site<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
+<p class="d" id="info"></p><p class="d">위 정보(게임 버전·브라우저 정보)는 문의와 함께 보내져요.</p>
+<button id="go" type="submit">보내기</button><p id="st" role="status"></p>
+</form></main><script src="contact.js"></script></body></html>

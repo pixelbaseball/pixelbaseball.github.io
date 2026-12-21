@@ -210,7 +210,7 @@ function score(g,bt,runner,rbiId,earned){
   if(runner){bx(g,runner.id).r++;bx(g,runner.pid).er+=earned?1:0;const fc=g.cur[1-bt];if(runner.pid===fc.id)fc.runs++}
   if(rbiId)bx(g,rbiId).rbi++;
   const nl=g.sc[0]>g.sc[1]?0:g.sc[1]>g.sc[0]?1:-1;
-  if(nl!==g.lead&&nl!==-1){g.wP=g.cur[nl].id;g.lP=g.cur[1-nl].id}
+  if(nl!==g.lead&&nl!==-1){g.wP=g.cur[nl].id;g.lP=(runner&&runner.pid&&G.P[runner.pid])?runner.pid:g.cur[1-nl].id}   // 패전: 역전 주자를 내보낸 투수(승계 주자면 앞 투수)
   if(nl===-1){g.wP=null;g.lP=null}
   g.lead=nl;
 }
@@ -272,9 +272,11 @@ function planAdv(g,type,rr,hint){
   else bat=-1;
   return {type,d,bat,dp,dir:typeof gdir!=='undefined'?gdir:null};
 }
-function applyPlan(g,bt,P,me,bid,rbi){
+// 끝내기: 9회 이후 말 공격이 앞서는 순간 경기 끝 — 홈런이 아니면 그 뒤 주자의 득점은 인정 안 함
+const woDone=(g,bt)=>bt===1&&g.inn>=9&&g.sc[1]>g.sc[0];
+function applyPlan(g,bt,P,me,bid,rbi,earned=true){
   const bs=g.bases,nb=[null,null,null];
-  [2,1,0].forEach(i=>{const x=P.d[i];if(!bs[i]||x==null)return;if(x===4)score(g,bt,bs[i],rbi?bid:null,true);else if(x>0)nb[x-1]=bs[i]});
+  [2,1,0].forEach(i=>{const x=P.d[i];if(!bs[i]||x==null)return;if(x===4){if(!woDone(g,bt))score(g,bt,bs[i],rbi?bid:null,earned)}else if(x>0)nb[x-1]=bs[i]});
   if(P.bat===4)score(g,bt,me,bid,true);else if(P.bat>0)nb[P.bat-1]=me;
   g.bases=nb;
 }
@@ -286,7 +288,7 @@ function resolvePA(g,o){
   const zs=o.zone!=null?ZN[o.zone]+' ':'';
   cur.pc+=o.pc??4;Pp.pc+=o.pc??4;
   let ev='',cls='';const ab0=B.ab,h0=B.h;
-  const PP=o.plan&&o.plan.type===o.type?o.plan:planAdv(g,o.type);
+  const PP=o.plan&&o.plan.type===o.type?o.plan:planAdv(g,o.type,null,o.inf?{d:30,tp:1.2}:null);   // 내야 안타: 공이 내야(약 30m, 1.2초에 잡음)에 있으니 2루 주자 홈·1루 주자 3루 승부는 거의 없음
   if(g.live)g.lastPA={type:o.type,crs:o.crs||null,bs0:bs.map(x=>x&&{...x}),outs0:g.outs,bid,half:bt,PP};
   const xOut=['1B','2B','FO'].includes(o.type)?PP.d.filter((x,i)=>x===-1&&bs[i]).length:0;const xBs=bs.slice();   // 홈·3루 승부에서 잡힌 주자
   const walk=()=>{if(bs[0]){if(bs[1]){if(bs[2])score(g,bt,bs[2],bid,true);bs[2]=bs[1]}bs[1]=bs[0]}bs[0]=me};
@@ -296,10 +298,10 @@ function resolvePA(g,o){
    case 'K':B.ab++;B.k++;Pp.kp++;Pp.outs++;g.outs++;ev=`${b.nm}, ${zs}${o.pitch||''}에 ${o.look?'루킹':o.look===false?'헛스윙':R()<.5?'헛스윙':'루킹'} 삼진${o.zl<=-1?' (콜드존)':''}`;cls='k';break;
    case 'HR':{B.ab++;B.h++;B.hr++;Pp.ha++;Pp.hra++;g.hits[bt]++;const n=1+bs.filter(Boolean).length;bs.forEach(x=>x&&score(g,bt,x,bid,true));g.bases=[null,null,null];score(g,bt,me,bid,true);
      ev=`${b.nm}, ${zs}${o.pitch||'공'}${jo(o.pitch||'공','을','를')} 받아쳐 ${o.dir||pick(DIR3)} 담장을 넘깁니다! ${n===4?'만루 홈런':n>1?n+'점 홈런':'솔로 홈런'}!${zt}`;cls='k';break}
-   case '3B':B.ab++;B.h++;B.d3++;Pp.ha++;g.hits[bt]++;bs.forEach(x=>x&&score(g,bt,x,bid,true));g.bases=[null,null,me];ev=`${b.nm}, ${o.crs?COURSE[o.crs].tx:pick(DIR2)} 3루타!${zt}`;cls='k';break;
+   case '3B':B.ab++;B.h++;B.d3++;Pp.ha++;g.hits[bt]++;[2,1,0].forEach(i=>bs[i]&&!woDone(g,bt)&&score(g,bt,bs[i],bid,true));g.bases=[null,null,me];ev=`${b.nm}, ${o.crs?COURSE[o.crs].tx:pick(DIR2)} 3루타!${zt}`;cls='k';break;
    case '2B':{B.ab++;B.h++;B.d2++;Pp.ha++;g.hits[bt]++;applyPlan(g,bt,PP,me,bid,true);ev=`${b.nm}, ${o.crs?COURSE[o.crs].tx:pick(DIR2)} 2루타${zt}`;break}
    case '1B':{B.ab++;B.h++;Pp.ha++;g.hits[bt]++;applyPlan(g,bt,PP,me,bid,true);ev=`${b.nm}, ${zs}${o.pitch||'공'}${jo(o.pitch||'공','을','를')} ${o.inf?'내야 안타로 만듭니다':pick(DIR1)+' 안타'}${zt}`;break}
-   case 'E':B.ab++;g.err=g.err||[0,0];g.err[1-bt]++;applyPlan(g,bt,PP,me,null,false);ev=`${b.nm}의 땅볼, 내야 실책으로 출루!`;break;
+   case 'E':B.ab++;g.err=g.err||[0,0];g.err[1-bt]++;applyPlan(g,bt,PP,me,null,false,false);ev=`${b.nm}의 땅볼, 내야 실책으로 출루!`;break;
    case 'GO':B.ab++;
      {const dr=PP.dir||{nm:pick(['유격수','2루수','3루수','1루수','투수']),code:'',sp:''};
      if(PP.dp){g.outs+=2;Pp.outs+=2;B.gdp=(B.gdp||0)+1;if(g.live)g.flash={type:'dp',fieldTeam:g.t[1-bt],b:b.nm,code:dr.code,nm:dr.nm};if(g.outs<3)applyPlan(g,bt,PP,me,null,false);ev=`${b.nm}, ${dr.nm} 앞 ${dr.sp?dr.sp+' ':''}땅볼 — ${dr.code} 병살타`}
@@ -336,6 +338,8 @@ function end(g,walkoff){
   if(walkoff)say(g,`🎉 끝내기! ${TEAMS[g.t[1]].nm} 승리!`,'k');
   const win=g.sc[0]>g.sc[1]?0:g.sc[1]>g.sc[0]?1:-1;
   if(win>=0){
+    // 선발은 5이닝(아웃 15개) 이상 던져야 승리투수. 모자라면 이긴 팀 구원투수 중 가장 많이 던진 투수
+    if(g.wP&&g.bx[g.wP]&&g.bx[g.wP].gs&&g.bx[g.wP].outs<15){const rl=g.used[win].slice(1);if(rl.length){g.wP=rl.reduce((a,c)=>bx(g,c).outs>bx(g,a).outs?c:a);bx(g,g.wP).hld=0}}
     if(g.wP)bx(g,g.wP).w=1;if(g.lP)bx(g,g.lP).l=1;
     const fin=g.cur[win];
     if(fin.id!==g.wP&&!fin.start&&fin.lead>=1&&fin.lead<=3)bx(g,fin.id).sv=1;

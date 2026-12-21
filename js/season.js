@@ -13,7 +13,7 @@ function expandLeague(){const n0=G.teams.length;if(n0>=TEAMS.length)return;const
   news(`픽셀리그 ${TEAMS.length}구단 시대! ${nm.join('·')} 창단`,'🎉');
   mail('픽셀리그 사무국',`${G.year} 시즌부터 ${TEAMS.length}구단 체제`,`이번 시즌부터 신생 구단 ${nm.join(', ')}가 리그에 합류합니다.\n\n팀당 ${(TEAMS.length-1)*SCYC}경기를 치르고, 포스트시즌은 그대로 5위까지 진출합니다.`,'🎉')}
 function newGame(nm,hair,pros,club){
-  applyClub(club);NID=1;const P={};G={club:Object.assign({},CLUB0,club||{}),newPros:pros,v:3,year:2027,mgr:{nm,hair},day:0,P,teams:[],mail:[],round:0,over:false,phase:'season',potUp:1,statFix:1,armFix:1,armFix2:1,ptCap:1,penFix:1,chaseFix:1,dhFix:1,longFix:1,undFix:1,undFix2:1,undFix3:1,undFix4:1,undFix5:1,fans:30,money:420000,
+  applyClub(club);NID=1;const P={};G={club:Object.assign({},CLUB0,club||{}),newPros:pros,tutNew:1,v:3,year:2027,mgr:{nm,hair},day:0,P,teams:[],mail:[],round:0,over:false,phase:'season',potUp:1,statFix:1,armFix:1,armFix2:1,ptCap:1,penFix:1,chaseFix:1,dhFix:1,longFix:1,undFix:1,undFix2:1,undFix3:1,undFix4:1,undFix5:1,fans:30,money:420000,
     fac:{stad:1,train:1,scout:1,youth:1},focus:-1,goals:{},rnum:[],hist:[],legends:[],prospects:[],dp:{hr:0,k:0,w:0},att:0};
   G.teams=TEAMS.map((T,t)=>({t,w:0,l:0,d:0,form:[],rot:0,lu:[],rotn:[],pen:[],cl:null,ids:[],rs:0,ra:0}));
   G.teams.forEach((tm,t)=>{
@@ -255,7 +255,7 @@ const GOALS=[
  ['draft1','미래를 뽑다','드래프트 1라운드에서 선수를 지명한다',()=>G.drafted1,[5000,2]]
 ];
 function checkGoals(){
-  for(const [id,nm,,f,[m,fan]] of GOALS){if(!G.goals[id]&&f()){G.goals[id]={y:G.year,d:G.day};G.money+=m;G.fans=cl(G.fans+fan,0,100);toast(`🏆 구단 목표 달성: ${nm}${m?` · 보상 ${won(m)}`:''}${fan?` · 팬 +${fan}`:''}`)}}
+  for(const [id,nm,,f,[m,fan]] of GOALS){if(!G.goals[id]&&f()){G.goals[id]={y:G.year,d:G.day};if(m)fin('goal',m);G.fans=cl(G.fans+fan,0,100);toast(`🏆 구단 목표 달성: ${nm}${m?` · 보상 ${won(m)}`:''}${fan?` · 팬 +${fan}`:''}`)}}
   checkAch();
 }
 
@@ -553,7 +553,7 @@ function hofScan(){const L=hofLocal(),have=new Set(L.map(x=>x.lid));let add=0;
   if(add)hofSaveL(L);hofUpload();return L}
 let hofUping=0;
 // 서버를 등록 상태에 맞춘다: 등록했는데 안 올라간 선수는 올리고, 등록을 내린 선수는 지운다
-async function hofUpload(){if(!HOF_SV.url||hofUping)return;hofUping=1;
+async function hofUpload(){if(!HOF_SV.url||hofUping||isU14())return;hofUping=1;
   try{let again=1;while(again){again=0;const L=hofLocal(),sec=hofSec(),hd=hofHd({'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'});const done=[];
     for(const r of L){if(!!r.on===!!r.up)continue;let res;
       if(r.on){const {at,up,on,...body}=r;res=await fetch(HOF_SV.url+'/rest/v1/hof?on_conflict=lid',{method:'POST',headers:hd,body:JSON.stringify(Object.assign(body,{sec}))})}
@@ -800,7 +800,7 @@ function calcChem(){
 }
 // 인게임 명예의 전당 헌액(hofCheck·G.hof)은 v0.97.69에서 없앰 — 처음 화면 명예의 전당(영구결번 레전드)만 남김
 
-// ===== 상점 (유료 재화: 다이아) — 지금은 테스트 모드라 실제 결제 없이 지급 =====
+// ===== 상점 (유료 재화: 다이아) =====
 const SHOP_IT={
   zone:{sd:'고른 1칸 + 무작위 1칸 다시 뽑기',nm:'핫/콜드 존 리롤권',ic:'🎲',gem:100,ds:'내가 고른 한 칸 + 무작위 한 칸, 총 2칸을 다시 뽑아요. 나머지 7칸은 그대로예요.'},
   pot:{sd:'선수 1명의 잠재력을 숫자로 확인',nm:'잠재력 확인권',ic:'🔍',gem:60,ds:'선수 한 명의 정확한 잠재력을 0~100 숫자로 확인해요. 스카우트 오차 없이 확정돼요.'},
@@ -810,15 +810,23 @@ const SHOP_IT={
 const CASH_PK=[[100,50000,0],[500,250000,10000],[1000,500000,20000]]; // [다이아, 다이아 1개당 500만, 보너스] → 5억 · 25억+1억 · 50억+2억
 function buyCash(i){shopInit();const k=CASH_PK[i];if(!k)return;if(G.gem<k[0]){toast('다이아가 부족해요');return}G.gem-=k[0];fin('gem',k[1]+k[2]);toast(`💰 구단 자금 ${won(k[1]+k[2])} 입금!${k[2]?` (보너스 ${won(k[2])} 포함)`:''}`);save()}
 const GEM_PK=[[100,'1,500원'],[330,'4,900원'],[550,'7,900원'],[1200,'15,000원'],[3000,'33,000원'],[6500,'66,000원']]; // 다이아 1개 15원 → 큰 묶음일수록 싸게(10.2원)
-// 테스터 지급: 저장 파일마다 다이아 3000개 한 번만. 추가 구매는 관리자 코드로 잠금 (코드는 해시로만 보관)
-const ADM_H='a48eab7a',admHash=s=>{let x=2166136261;for(const c of s){x^=c.codePointAt(0);x=Math.imul(x,16777619)>>>0}return x.toString(16)};
-function admUnlock(code){if(admHash((code||'').trim())===ADM_H){G.admin=1;save();return '🔓 관리자 모드: 다이아 구매가 열렸어요.'}return '❌ 코드가 틀렸어요.'}
-function shopInit(){if(G&&!G.inv){G.gem=G.gem||0;G.inv={zone:0,pot:0,draft:0,trait:0}}if(G&&!G.gemGift){G.gem=(G.gem||0)+3000;G.gemGift=1;setTimeout(()=>toast('🎁 테스터 지급: 💎 3000'),300)}if(G&&G.inv&&G.inv.trait==null)G.inv.trait=0;if(G&&G.inv&&G.inv.grow==null)G.inv.grow=0;if(G&&G.mail&&!G.mailFix){const seen=new Set();let mx=Date.now();G.mail.forEach(m=>{while(seen.has(m.id))m.id=++mx;seen.add(m.id)});G.mid=Math.max(G.mid||0,mx);G.mailFix=1}
+// 관리자 코드는 출시 때 없앴다. admHash는 구단 id 계산에만 쓴다
+const admHash=s=>{let x=2166136261;for(const c of s){x^=c.codePointAt(0);x=Math.imul(x,16777619)>>>0}return x.toString(16)};
+function shopInit(){if(G&&!G.inv){G.gem=G.gem||0;G.inv={zone:0,pot:0,draft:0,trait:0}}if(G&&G.inv&&G.inv.trait==null)G.inv.trait=0;if(G&&G.inv&&G.inv.grow==null)G.inv.grow=0;if(G&&G.mail&&!G.mailFix){const seen=new Set();let mx=Date.now();G.mail.forEach(m=>{while(seen.has(m.id))m.id=++mx;seen.add(m.id)});G.mid=Math.max(G.mid||0,mx);G.mailFix=1}
   if(G&&G.gem==null){G.gem=0;G.inv={zone:0,pot:0,draft:0,trait:0}}}
 // 광고 제거: 계정 공통(저장 슬롯과 상관없이 한 번). 광고는 앱 출시 때 넣을 예정이라 지금은 표시만 바뀐다 — 광고 코드는 noAds()를 보고 건너뛸 것
 const NOAD_K=SAVE+'_noad',NOAD_PR='4,900원';
 function noAds(){try{return localStorage.getItem(NOAD_K)==='1'}catch(e){return false}}
-function buyNoAd(){shopInit();if(noAds())return;if(!G.admin){toast('🔒 광고 제거 구매는 관리자 코드가 필요해요');return}try{localStorage.setItem(NOAD_K,'1')}catch(e){}toast('🚫 광고 제거 완료 (테스트 모드 · 결제 없음)')}
+// 앱에서 14세 미만이면 결제 전에 보호자 동의 확인(ui.js parModal)
+function buyAsk(id){if(St.native&&isU14()){V.parAsk={id};render()}else St.buy(id)}
+function buyNoAd(){if(noAds())return;buyAsk('no_ads')}
+function noAdGrant(){try{localStorage.setItem(NOAD_K,'1')}catch(e){}toast('🚫 광고 제거 완료');if(G)save()}
+// 결제 지급: 같은 거래 id는 한 번만(재시작 때 미확정 거래 재전달 대비). 슬롯이 안 열렸으면 _gemq에 쌓았다가 load 끝에서 넣는다
+const TX_K=SAVE+'_txids',GQ_K=SAVE+'_gemq';
+function gemGrant(n,tx){let ids=[];try{ids=JSON.parse(localStorage.getItem(TX_K)||'[]')||[]}catch(e){}
+  if(tx&&ids.includes(tx))return;if(tx){ids.push(tx);try{localStorage.setItem(TX_K,JSON.stringify(ids.slice(-200)))}catch(e){}}
+  if(G){shopInit();G.gem+=n;toast(`💎 ${n} 지급`);save()}else{try{localStorage.setItem(GQ_K,String((+localStorage.getItem(GQ_K)||0)+n))}catch(e){}}}
+function gemFlush(){let q=0;try{q=+localStorage.getItem(GQ_K)||0}catch(e){}if(!q||!G)return;shopInit();G.gem+=q;save();if(!saveErr)try{localStorage.removeItem(GQ_K)}catch(e){}toast(`💎 ${q} 지급`)}
 // 보상형 광고: 하루 횟수는 계정 공통(실제 날짜 기준, 저장 슬롯을 바꿔도 같이 줄어듦). 부상 단축은 부상마다 한 번
 const RAD_K=SAVE+'_rad',RADS={gem:{n:5,v:10},grow:{n:1,v:2},inj:{v:7}};
 function radGet(){const d=new Date().toLocaleDateString('sv');let o={};try{o=JSON.parse(localStorage.getItem(RAD_K)||'{}')||{}}catch(e){}return o.d===d?o:{d}}
@@ -830,7 +838,7 @@ function radGive(k,p){shopInit();if(!radCan(k,p))return;
   else{p.boost=Math.min(GROW_MAX,(p.boost||0)+RADS.grow.v);plog(p,`광고 보상: 성장 촉진 ${RADS.grow.v}주 (남은 ${p.boost}주)`);toast(`🎬 ${p.nm} ${RADS.grow.v}주 동안 성장 ×${GROW_X}`)}
   if(k!=='inj'){const o=radGet();o[k]=(o[k]||0)+1;try{localStorage.setItem(RAD_K,JSON.stringify(o))}catch(e){}}
   save()}
-function buyGem(i){shopInit();if(!G.admin){toast('🔒 다이아 구매는 관리자 코드가 필요해요');return}const k=GEM_PK[i];if(!k)return;G.gem+=k[0];toast(`💎 ${k[0]} 지급 (테스트 모드 · 결제 없음)`);save()}
+function buyGem(i){const k=GEM_PK[i];if(k)buyAsk('gem_'+k[0])}
 // 성장 촉진제: 주간 성장 속도 × 2, 8주(최대 16주까지 연장)
 // 확률형 아이템 확률 표시(게임산업법 확률 공개 의무). 코드의 뽑기 규칙을 바꾸면 이 숫자도 같이 고칠 것
 // 드래프트: 유소년 아카데미 레벨별 후보 1명의 잠재력 구간 확률(%) [90+, 85~89, 80~84, 70~79, 69 이하] · 10명 중 90+ 1명 이상(%) — proPot 40만 회 측정
