@@ -516,9 +516,9 @@ function paintPlay(){
 function showHalf(){const g=PL.g,el=document.getElementById('phalf');if(!el){g.halfFlag=0;nextPA();return}
   const bt=g.half,t=g.t[bt],prev=bt===1?`${g.inn}회초 종료`:`${g.inn-1}회말 종료`;
   const row=(i)=>`<span class="t">${esc(TEAMS[g.t[i]].ab)}</span>${[0,1,2,3,4,5,6,7,8].map(k=>`<span>${k<g.line[i].length?g.line[i][k]:''}</span>`).join('')}<span class="r">${g.sc[i]}</span><span>${g.hits[i]||0}</span><span>${(g.err||[0,0])[i]}</span>`;
-  // 지난 공격 하이라이트: 마지막 머리글 직전 반 이닝의 득점 장면
+  // 지난 공격 하이라이트: 마지막 머리글 직전 반 이닝의 득점·패스트볼 장면
   const fd=g.feed||[];let e1=fd.length-1;while(e1>=0&&fd[e1].c!=='h')e1--;let e0=e1-1;while(e0>=0&&fd[e0].c!=='h')e0--;
-  const hl=fd.slice(e0+1,Math.max(e1,0)).filter(x=>/점!/.test(x.t)).slice(-2);
+  const hl=fd.slice(e0+1,Math.max(e1,0)).filter(x=>/점!|놓칩니다/.test(x.t)).slice(-3);
   const nx=[0,1,2].map(k=>G.P[g.lu[bt][(g.bi[bt]+k)%9]]).filter(Boolean);
   el.innerHTML=`<div class="end">${prev}</div><div class="inn px">${g.inn}회${bt?'말':'초'}</div><div class="who">${badge(t,1)}<b>${esc(TEAMS[t].nm)} 공격</b></div>
   <div class="sc"><span class="t"></span>${[1,2,3,4,5,6,7,8,9].map(k=>`<span>${k}</span>`).join('')}<span class="r">R</span><span>H</span><span>E</span>${row(0)}${row(1)}</div>${hl.length?`<div class="hl">${hl.map(x=>`<p>${esc(x.t)}</p>`).join('')}</div>`:''}
