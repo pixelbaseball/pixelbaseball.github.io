@@ -244,7 +244,7 @@ function planAdv(g,type,rr,hint){
   // 2루타: 1루 주자 홈 승부(자동 경기: 외야 펜스 쪽 공 줍기 3.9초 + 거리÷40, 직접 플레이: 실제 공 줍는 시각) + 중계·준비 1.1초 + 송구, 주자 출발 0.15초
   else if(type==='2B'){if(bs[2])d[2]=4;if(bs[1])d[1]=4;if(bs[0]){const D=hd??75+r()*30,tP=hint&&hint.tp!=null?hint.tp+.5:3.9+D/40+1.1;d[0]=res2d(sendRun(G.P[bs[0].id],82.3,tP+ofT(D,arm)-.15,r),4,3)}bat=2}
   // 단타: 2루 주자 홈 승부·1루 주자 3루 승부(자동 경기: 외야수 공 줍기 3.3초 + 거리÷40, 직접 플레이: 실제 공 줍는 시각) + 준비 0.5초 + 송구
-  else if(type==='1B'){const D=hd??45+r()*30,tP=(hint&&hint.tp!=null?hint.tp:3.3+D/40)+.5-.15;   // −0.15: 주자 출발 반응if(bs[2])d[2]=4;
+  else if(type==='1B'){const D=hd??45+r()*30,tP=(hint&&hint.tp!=null?hint.tp:3.3+D/40)+.5-.15;if(bs[2])d[2]=4;   // −0.15: 주자 출발 반응
     if(bs[1])d[1]=res2d(sendRun(G.P[bs[1].id],54.86,tP+ofT(D,arm),r),4,3);
     if(bs[0])d[0]=d[1]===3?2:res2d(sendRun(G.P[bs[0].id],54.86,tP+ofT(Math.max(20,D-15),arm),r),3,2);bat=1}
   else if(type==='E'){if(bs[2])d[2]=4;if(bs[1])d[1]=3;if(bs[0])d[0]=2;bat=1}
