@@ -335,7 +335,7 @@ function pitchDone(kind,extra){
     if(gained.some(v=>v>0)){PL.banner2={k:'score',t:performance.now()+(end.type==='HR'?1800:1100)};PL.until+=end.type==='HR'?1000:1500}   // 안타 글자를 1.1초 보여 준 뒤 점수판
   }else{PL.st='res';PL.until=performance.now()+1000;const g=PL.g;
     if(kind!=='foul'&&g.bases.some(x=>x)&&R()<pbP(g)/4){const f0=g.feed.length,sc1=[...g.sc];pbDo(g);   // 패스트볼: 공이 미트를 맞고 뒤로 빠짐
-      PL.ticker.push(...g.feed.slice(f0).map(x=>x.t));PL.ticker=PL.ticker.slice(-3);PL.pb={t:performance.now()};
+      PL.ticker.push(...g.feed.slice(f0).map(x=>x.t).filter(t=>!t.includes("패스트볼")));PL.ticker=PL.ticker.slice(-3);PL.pb={t:performance.now()};
       PL.msg='PASSED BALL';PL.col=C_SAFE;PL.sub='';PL.until+=900;sfx.mitt();
       if(g.sc.some((v,i)=>v>sc1[i]))PL.banner2={k:'score',t:performance.now()+1100};if(g.over){PL.st='paend';PL.until+=600}}}
   paintPlay();
