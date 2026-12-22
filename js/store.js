@@ -1,5 +1,6 @@
 // 결제·광고·동의 창구 St. 아래는 웹용 기본값(앱 전용 기능 막음)이고, 앱에서는 St.init이 실제 구현으로 덮어쓴다
-var RST_MS=3000;   // 구매 복원: 승인 콜백이 늦게 올 수 있어 이만큼 기다린 뒤 '없음'으로 안내
+var RST_MS=3000;
+var INTER_N=3;   // 전면 광고는 경기가 진행된 ⏩ 이만큼에 한 번(횟수는 계정 공통 SAVE+'_ic', 앱을 다시 켜도 이어짐)   // 구매 복원: 승인 콜백이 늦게 올 수 있어 이만큼 기다린 뒤 '없음'으로 안내
 const St={
   native:!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),
   buy(id){toast('앱에서 구매할 수 있어요');render()},
@@ -21,7 +22,9 @@ function adsInit(){
     if(busy())return;busyAt=Date.now();pend=onOk;
     (async()=>{try{await ready();await A.prepareRewardVideoAd({adId:AD_RW,npa:isU14()});await A.showRewardVideoAd()}
       catch(e){pend=null;toast('광고를 불러오지 못했어요');render()}finally{busyAt=0}})()};
-  St.inter=()=>{if(noAds()||busy())return;busyAt=Date.now();
+  St.inter=()=>{if(noAds()||busy())return;
+    const k=SAVE+'_ic',c=(+localStorage.getItem(k)||0)+1;try{localStorage.setItem(k,c%INTER_N)}catch(e){}if(c<INTER_N)return;
+    busyAt=Date.now();
     (async()=>{try{await ready();await A.prepareInterstitial({adId:AD_IN,npa:isU14()});await A.showInterstitial()}catch(e){}finally{busyAt=0}})()};
   St.privacyForm=()=>{Promise.resolve(A.showPrivacyOptionsForm()).catch(()=>{})};
   St.consent=async()=>{await ready();if(isU14())return;
@@ -31,6 +34,7 @@ function adsInit(){
 let stInit=0;   // 두 번 이상 호출돼도 한 번만 실행
 St.init=function(){
   if(!St.native||stInit)return;stInit=1;
+  try{Capacitor.Plugins.App.addListener('backButton',()=>hwBack())}catch(e){}
   adsInit();
   const C=window.CdvPurchase;if(!C){console.log('CdvPurchase 없음');return}
   const {store,ProductType,Platform}=C,GP=Platform.GOOGLE_PLAY;let rst=0;   // 구매 복원 진행 중(결과 토스트는 한 번만)

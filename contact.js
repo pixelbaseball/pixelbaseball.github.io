@@ -1,7 +1,7 @@
 (()=>{
 const SB='https://edbxwmcqjlmstjnunuav.supabase.co',KEY='sb_publishable_DmH7Fs9kcnmO-ETlmQl4JQ_ebudTduc',CD='pxbContactAt',$=i=>document.getElementById(i);
 const ver=(new URLSearchParams(location.search).get('v')||'').slice(0,20),ua=navigator.userAgent.slice(0,300);
-$('info').textContent='함께 보내는 정보: 게임 버전 '+(ver||'알 수 없음')+' · 기기 '+ua.slice(0,60);   // textContent라 버전 문자열은 그대로 글자로만 나옴
+$('info').textContent='함께 보내는 정보: 게임 버전·회원번호 '+(ver||'알 수 없음')+' · 기기 '+ua.slice(0,60);   // textContent라 버전 문자열은 그대로 글자로만 나옴
 const st=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':'ok'};
 $('msg').addEventListener('input',()=>{$('cnt').textContent=$('msg').value.length+' / 2000'});
 $('f').addEventListener('submit',async e=>{

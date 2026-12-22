@@ -97,7 +97,7 @@ function playRound(r,ourG){
   // 관중·수입
   if(our.h===0){const cap=[0,12000,16000,20000,25000,30000][G.fac.stad];const wp=tm.w+tm.l?tm.w/(tm.w+tm.l):.3;
     // 관중 = min(수용, (2500 + 팬×140 + 승률×3000 + 난수×1500) × (1 + 0.15×(구장Lv−1)) × (1.36 − 0.3×티켓값))
-    const tp=TICKET[G.tix??1][0],att=Math.round(Math.min(cap,(2500+G.fans*FAN.att+wp*3000+R()*1500)*(1+STAD_DEM*(G.fac.stad-1))*(1.36-.3*tp)));G.lastAtt=att;G.att=Math.max(G.att||0,att);fin('gate',Math.round(att*tp*SK()));
+    const tp=TICKET[1][0],att=Math.round(Math.min(cap,(2500+G.fans*FAN.att+wp*3000+R()*1500)*(1+STAD_DEM*(G.fac.stad-1))*(1.36-.3*tp)));G.lastAtt=att;G.att=Math.max(G.att||0,att);fin('gate',Math.round(att*tp*SK()));
     fanAdd((tp<=.8?FAN.t08:tp>=2.2?FAN.t22:tp>=1.6?FAN.t16:0)*SK())}
   {let ls=0;for(let i=tm.form.length-1;i>=0&&tm.form[i]==='L';i--)ls++;
    // 팬 변화 = 결과(승 +1.6 / 패 −0.6 / 무 +0.2) − 연패 벌점(4연패부터) min(2, 0.4×(연패−3)) − 대패(5점 차 이상) 0.7 + 슈퍼스타×0.3
@@ -112,7 +112,7 @@ function playRound(r,ourG){
   tm.ids.forEach(id=>{const p=G.P[id];if(p.prom&&G.day>=p.prom){if(!tm.lu.some(x=>x.id===id)){p.mor=cl(p.mor-25,0,100);plog(p,'감독이 출전 약속을 지키지 않았다');mail(p.nm,...pick([['약속하셨잖아요',`감독님, 2주 안에 기회를 주신다고 하셨는데 여전히 벤치네요.\n\n솔직히 실망했습니다.`],['제 자리는 없는 건가요',`2주를 기다렸습니다. 그런데 라인업에 제 이름은 없더군요.\n\n이제 뭘 믿어야 할지 모르겠습니다.`],['약속은 어디 갔나요',`감독님 말씀만 믿고 준비했는데, 결국 오늘도 벤치였습니다.\n\n다른 팀에서 뛰는 게 나을지도 모르겠어요.`]]),'😠')}else plog(p,'약속대로 주전 기회를 얻었다');p.prom=0}});
   milestones();
   const streak=(()=>{let n=0,c=tm.form[tm.form.length-1];for(let i=tm.form.length-1;i>=0&&tm.form[i]===c;i--)n++;return {n,c}})();
-  if(streak.n===3&&streak.c==='W'&&!(G.w3r!=null&&G.w3y===G.year&&G.round-G.w3r<12)){G.w3r=G.round;G.w3y=G.year;const [s,b]=w3Story();mail('미디어',s,b,'📰')}
+  if(streak.n===3&&streak.c==='W'&&!(G.w3r!=null&&G.w3y===G.year&&G.round-G.w3r<12)){G.w3r=G.round;G.w3y=G.year;const [s,b]=w3Story();minfo('미디어',s,b,'📰')}
   if(streak.n===5&&streak.c==='L'&&!(G.l5r!=null&&G.l5y===G.year&&G.round-G.l5r<12)){G.l5r=G.round;G.l5y=G.year;const [f,s,b,ic]=l5Story();mail(f,s,b,ic)}
   roundNews(r);checkGoals();
   if(G.round>=G.sched.length)startPost();
@@ -126,10 +126,10 @@ function milestones(){
     for(const [k,arr,lab] of CM){const b4=(p.car&&p.car[k])||0,tot=b4+(s[k]||0);for(const n of arr){const key='c'+k+n;if(tot<n||p.ms[key])continue;p.ms[key]=1;if(b4>=n)continue;   // 이미 넘긴 기록(예전 시즌)은 조용히 표시만
       plog(p,`통산 ${n}${lab} 달성`);p.mor=cl(p.mor+5,0,100);G.fans=cl(G.fans+1,0,100);
       news(`${p.nm}, 통산 ${n}${lab} 금자탑`,'🏆');
-      mail('홍보팀',`${p.nm}, 통산 ${n}${lab} 달성!`,pick([`${p.nm}${jo(p.nm,'이','가')} 프로 통산 ${n}${lab}${jo(lab,'을','를')} 달성했습니다. 기념 행사를 준비할게요.`,`통산 ${n}${lab}! ${p.nm}${jo(p.nm,'이','가')} 리그 역사에 이름을 새겼습니다. 기념 유니폼을 구단 역사관에 걸어 둘게요.`,`${p.nm}의 통산 ${n}번째 ${lab}${jo(lab,'이','가')} 나왔습니다. 관중석에서 축하 현수막이 올라왔어요.`]),'🏆')}}
+      minfo('홍보팀',`${p.nm}, 통산 ${n}${lab} 달성!`,pick([`${p.nm}${jo(p.nm,'이','가')} 프로 통산 ${n}${lab}${jo(lab,'을','를')} 달성했습니다. 기념 행사를 준비할게요.`,`통산 ${n}${lab}! ${p.nm}${jo(p.nm,'이','가')} 리그 역사에 이름을 새겼습니다. 기념 유니폼을 구단 역사관에 걸어 둘게요.`,`${p.nm}의 통산 ${n}번째 ${lab}${jo(lab,'이','가')} 나왔습니다. 관중석에서 축하 현수막이 올라왔어요.`]),'🏆')}}
     for(const [k,arr,lab] of M){const v=s[k]||0;for(const n of arr){const key=G.year+k+n;if(v>=n&&!p.ms[key]){p.ms[key]=1;
-      if(n===1){if(!(p.car.hr>0)){plog(p,'프로 첫 홈런!');mail('홍보팀',...pick([[`${p.nm}, 프로 데뷔 첫 홈런!`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 프로 첫 홈런을 쏘아 올렸습니다. 기념구는 구단 역사관에 보관할게요.`],[`${p.nm}의 첫 홈런 공, 찾았습니다`,`${p.nm}(${p.age}세)의 프로 첫 홈런! 공을 잡은 팬이 기꺼이 돌려주셨어요. 사인 배트로 답례했습니다.`],[`손맛 본 ${p.nm}, 생애 첫 아치`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 드디어 첫 홈런을 쳤습니다. 더그아웃에서는 물세례 축하가 이어졌어요.`]]),'🎉');p.mor=cl(p.mor+6,0,100);G.fans+=.5}}
-      else{plog(p,`시즌 ${n}${lab} 달성`);mail('홍보팀',`${p.nm}, 시즌 ${n}${lab} 달성`,pick([`${p.nm}${jo(p.nm,'이','가')} ${G.year} 시즌 ${n}${lab}${jo(lab,'을','를')} 기록했습니다.`,`${p.nm}${jo(p.nm,'이','가')} 시즌 ${n}${lab} 고지를 밟았습니다. 관중석에서 기립 박수가 터졌어요.`,`${n}${lab}! ${p.nm}의 ${G.year} 시즌이 뜨겁습니다. 기념 영상을 구단 채널에 올릴게요.`])+(n===arr[arr.length-1]?' 구단 역사에 남을 시즌이에요!':''),'🏅');p.mor=cl(p.mor+4,0,100);G.fans=cl(G.fans+.6,0,100)}}}}
+      if(n===1){if(!(p.car.hr>0)){plog(p,'프로 첫 홈런!');minfo('홍보팀',...pick([[`${p.nm}, 프로 데뷔 첫 홈런!`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 프로 첫 홈런을 쏘아 올렸습니다. 기념구는 구단 역사관에 보관할게요.`],[`${p.nm}의 첫 홈런 공, 찾았습니다`,`${p.nm}(${p.age}세)의 프로 첫 홈런! 공을 잡은 팬이 기꺼이 돌려주셨어요. 사인 배트로 답례했습니다.`],[`손맛 본 ${p.nm}, 생애 첫 아치`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 드디어 첫 홈런을 쳤습니다. 더그아웃에서는 물세례 축하가 이어졌어요.`]]),'🎉');p.mor=cl(p.mor+6,0,100);G.fans+=.5}}
+      else{plog(p,`시즌 ${n}${lab} 달성`);minfo('홍보팀',`${p.nm}, 시즌 ${n}${lab} 달성`,pick([`${p.nm}${jo(p.nm,'이','가')} ${G.year} 시즌 ${n}${lab}${jo(lab,'을','를')} 기록했습니다.`,`${p.nm}${jo(p.nm,'이','가')} 시즌 ${n}${lab} 고지를 밟았습니다. 관중석에서 기립 박수가 터졌어요.`,`${n}${lab}! ${p.nm}의 ${G.year} 시즌이 뜨겁습니다. 기념 영상을 구단 채널에 올릴게요.`])+(n===arr[arr.length-1]?' 구단 역사에 남을 시즌이에요!':''),'🏅');p.mor=cl(p.mor+4,0,100);G.fans=cl(G.fans+.6,0,100)}}}}
   });
 }
 
@@ -195,7 +195,7 @@ function storyEvent(){
     ]),'🤝',
     [{lb:'좋다, 맡겨보겠다',k:'mentorY',pid:yng.id,pid2:vet.id},{lb:'괜찮다, 혼자 크게 둬라',k:'mentorN',pid:yng.id,pid2:vet.id}]);return}
   const hot=ps.filter(p=>!isP(p)&&(p.s.ab||0)>=30).sort((a,b)=>(b.s.h/b.s.ab)-(a.s.h/a.s.ab))[0];
-  if(hot&&hot.s.h/hot.s.ab>=.33&&R()<.4&&!hot.nick&&!Object.keys(hot.ms).some(k=>k.endsWith('hotmail'))){hot.ms[G.year+'hotmail']=1;mail('미디어',`${CK()} ${hot.nm}, 타율 ${(hot.s.h/hot.s.ab).toFixed(3).replace(/^0/,'')}의 맹타`,`${hot.nm}의 방망이가 뜨겁다. 팬들은 벌써 ${hotNick(hot)} 별명을 붙였다.`,'📰');hot.mor=cl(hot.mor+5,0,100);plog(hot,'언론이 맹타를 주목하다')}
+  if(hot&&hot.s.h/hot.s.ab>=.33&&R()<.4&&!hot.nick&&!Object.keys(hot.ms).some(k=>k.endsWith('hotmail'))){hot.ms[G.year+'hotmail']=1;minfo('미디어',`${CK()} ${hot.nm}, 타율 ${(hot.s.h/hot.s.ab).toFixed(3).replace(/^0/,'')}의 맹타`,`${hot.nm}의 방망이가 뜨겁다. 팬들은 벌써 ${hotNick(hot)} 별명을 붙였다.`,'📰');hot.mor=cl(hot.mor+5,0,100);plog(hot,'언론이 맹타를 주목하다')}
 }
 // 3연승 기사: 기대 순위(지난 시즌 순위, 첫 시즌은 전문가 예상 꼴찌)와 지금 순위로 이야기를 고른다
 function w3Story(){const exp=G.hist&&G.hist.length?G.hist[G.hist.length-1].rank:G.teams.length,cur=+rank(0)||G.teams.length,lastY=(G.hist||[]).slice(-3),bot=lastY.length?lastY.every(h=>h.rank>=(h.nt||8)-1):true,k=CK(),n=CN();
@@ -314,7 +314,7 @@ function advDays(){
     G.day++;const before=G.mail.length;dayTick();
     if(dOf(G.day).getDay()===1)weekly();
     if(G.day===3&&G.year===2027)mail('스카우트 팀장 오세영','눈여겨볼 선수들',scoutMail(),'🔭');
-    if(G.day===6)mail('미디어',`${G.year} 시즌 전망`,`야구 전문가들이 예상한 ${CK()}의 순위는 ${G.hist.length?Math.min(8,G.hist[G.hist.length-1].rank+ri(-1,1)):8}위.\n\n새 시즌, ${G.mgr.nm} 감독의 ${CK()}${jo(CK(),'은','는')} 예상을 뒤집을 수 있을까?`,'📰');
+    if(G.day===6)minfo('미디어',`${G.year} 시즌 전망`,`야구 전문가들이 예상한 ${CK()}의 순위는 ${G.hist.length?Math.min(8,G.hist[G.hist.length-1].rank+ri(-1,1)):8}위.\n\n새 시즌, ${G.mgr.nm} 감독의 ${CK()}${jo(CK(),'은','는')} 예상을 뒤집을 수 있을까?`,'📰');
     if(G.mail.length>before||roundOn(G.day)>=0)break;
   }
 }
@@ -385,7 +385,9 @@ function seasonEnd(){
   G.review={y:G.year,rank:pos,w:me.w,l:me.l,d:me.d,rs:me.rs,ra:me.ra,post:G.post?G.post.ours:null,ks:G.post?G.post.champ:null,ksRu:G.post?G.post.runner:null,
     aw:Object.fromEntries(Object.entries(aw).filter(([k,p])=>p).map(([k,p])=>[k,{nm:p.nm,t:p.t,id:p.id,ap:{...p.ap},pos:p.pos,st:awStat(p)}])),gg,ld,fans0:G.fans0??G.fans,fans:G.fans,prize:G.post?G.post.prize:0,pop:1};
   G.hist.push({y:G.year,rank:pos,nt:G.teams.length,w:me.w,l:me.l,champ:t[0].t,ks:G.post?G.post.champ:null,mvp:aw.mvp?{nm:aw.mvp.nm,t:aw.mvp.t}:null});
-  if(!G.hardOk&&!G.hard&&G.hist.filter(h=>h.rank===1).length>=3){G.hardOk=1;mail('픽셀리그 사무국','하드 모드 해금',`정규시즌 1위를 3번 달성했습니다!\n\n이제 구단 탭에서 하드 모드로 옮길 수 있어요. 하드 모드에서는 다른 7개 구단 선수들의 능력치가 오르고, 리그 평균 수준이 높아집니다. 한 번 옮기면 되돌릴 수 없어요.`,'🔥')}
+  if(!G.hardOk&&!G.hard&&G.hist.filter(h=>h.rank===1).length>=3){G.hardOk=1;
+    mail('픽셀리그 총재','[초대장] 하드 모드에 감독님을 모십니다',`${G.mgr.nm} 감독님께.\n\n3년 연속 최하위였던 ${CN()}${jo(CN(),'을','를')} 맡으신 지 ${G.hist.length}시즌. 감독님은 정규시즌 1위를 세 번이나 차지했습니다. 처음 그 빈 관중석을 기억하는 사람이라면 아무도 예상하지 못한 일이었죠.\n\n이제 리그가 감독님께 더 큰 무대를 제안합니다. 하드 모드에 들어오시면 다른 ${G.teams.length-1}개 구단이 감독님을 꺾기 위해 한 단계 강해집니다. 도전을 받아들이시는 날, 리그가 축하금 ${won(HARD_PRIZE)}을 드립니다.\n\n준비가 되셨을 때 구단 → 시설 탭에서 들어오시면 됩니다. 서두르실 필요는 없어요.`,'🔥');
+    G.mail[0].hm=G.hist.filter(h=>h.rank===1).map(h=>({y:h.y,w:h.w,l:h.l}))}
   // 모기업 지원금 = 기본금 5억 + 순위 보너스 + (승률 − 0.5) × 20억 (5할 미만은 0)
   {const wp=me.w/Math.max(1,me.w+me.l),rb=SUP_RANK[pos-1]||0,wb=Math.max(0,Math.round((wp-.5)*SUP_WP)),sup=SUP_BASE+rb+wb;fin('support',sup);G.lastSup={base:SUP_BASE,rb,wb,sup};
     mail('구단주실',`${G.year} 시즌 모기업 지원금`,`한 해 동안 수고 많았습니다.\n\n기본 지원금: ${won(SUP_BASE)}\n순위 보너스 (${pos}위): ${won(rb)}\n승률 보너스 (${wp.toFixed(3).replace(/^0/,'')}): ${won(wb)}\n\n합계 ${won(sup)}${jo(won(sup),'을','를')} 운영 자금으로 입금했습니다.`,'🏢')}
@@ -671,9 +673,12 @@ const fanAdd=d=>{G.fans=cl(G.fans+d,5,100)};
 // 팀 내 OVR 상위 3명인지 (스타 이탈 판정)
 const isStar=p=>G.teams[0].ids.map(i=>G.P[i]).filter(Boolean).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).includes(p);
 const STAD_DEM=.15; // 구장 레벨당 관중 수요 +15%
+// 티켓 가격은 보통(1만 2천원) 고정(v0.99.19, 고르는 칸 없앰. 옛 세이브의 G.tix는 무시)
 const TICKET=[[.8,'8천원','관중↑ 팬↑'],[1.2,'1만 2천원','보통'],[1.6,'1만 6천원','관중↓ 수입↑ 팬 조금↓'],[2.2,'2만 2천원','관중↓↓ 팬↓']];
 
 // ================= 뉴스 =================
+// 결정할 게 없는 소식(기록 달성·연승 기사·시즌 전망)은 메일 대신 뉴스로. 같은 날 같은 제목 뉴스가 이미 있으면 건너뜀
+function minfo(from,sub,body,ic){if((G.news||[]).some(x=>x.t===sub&&x.d===G.day&&x.y===G.year))return;news(sub,ic||'📰',null,body)}
 function news(t,ic,art,b){G.news=G.news||[];G.nid=(G.nid||0)+1;G.news.unshift({id:G.nid,y:G.year,d:G.day,t,ic:ic||'📰',art:art||null,...(b?{b}:{})});if(G.news.length>40)G.news.length=40}
 // ---- 기사: 오버롤 높은 선수(75+) 계약·트레이드는 사진 기사로
 const ART_OVR=75;
@@ -812,7 +817,7 @@ function buyCash(i){shopInit();const k=CASH_PK[i];if(!k)return;if(G.gem<k[0]){to
 const GEM_PK=[[100,'1,500원'],[330,'4,900원'],[550,'7,900원'],[1200,'15,000원'],[3000,'33,000원'],[6500,'66,000원']]; // 다이아 1개 15원 → 큰 묶음일수록 싸게(10.2원)
 // 관리자 코드는 출시 때 없앴다. admHash는 구단 id 계산에만 쓴다
 const admHash=s=>{let x=2166136261;for(const c of s){x^=c.codePointAt(0);x=Math.imul(x,16777619)>>>0}return x.toString(16)};
-function shopInit(){if(G&&!G.inv){G.gem=G.gem||0;G.inv={zone:0,pot:0,draft:0,trait:0}}if(G&&G.inv&&G.inv.trait==null)G.inv.trait=0;if(G&&G.inv&&G.inv.grow==null)G.inv.grow=0;if(G&&G.mail&&!G.mailFix){const seen=new Set();let mx=Date.now();G.mail.forEach(m=>{while(seen.has(m.id))m.id=++mx;seen.add(m.id)});G.mid=Math.max(G.mid||0,mx);G.mailFix=1}
+function shopInit(){gemBind(G);if(G&&!G.inv){G.gem=G.gem||0;G.inv={zone:0,pot:0,draft:0,trait:0}}if(G&&G.inv&&G.inv.trait==null)G.inv.trait=0;if(G&&G.inv&&G.inv.grow==null)G.inv.grow=0;if(G&&G.mail&&!G.mailFix){const seen=new Set();let mx=Date.now();G.mail.forEach(m=>{while(seen.has(m.id))m.id=++mx;seen.add(m.id)});G.mid=Math.max(G.mid||0,mx);G.mailFix=1}
   if(G&&G.gem==null){G.gem=0;G.inv={zone:0,pot:0,draft:0,trait:0}}}
 // 광고 제거: 계정 공통(저장 슬롯과 상관없이 한 번). 광고는 앱 출시 때 넣을 예정이라 지금은 표시만 바뀐다 — 광고 코드는 noAds()를 보고 건너뛸 것
 const NOAD_K=SAVE+'_noad',NOAD_PR='4,900원';
@@ -821,12 +826,24 @@ function noAds(){try{return localStorage.getItem(NOAD_K)==='1'}catch(e){return f
 function buyAsk(id){if(St.native&&isU14()){V.parAsk={id};render()}else St.buy(id)}
 function buyNoAd(){if(noAds())return;buyAsk('no_ads')}
 function noAdGrant(){try{localStorage.setItem(NOAD_K,'1')}catch(e){}toast('🚫 광고 제거 완료');if(G)save()}
-// 결제 지급: 같은 거래 id는 한 번만(재시작 때 미확정 거래 재전달 대비). 슬롯이 안 열렸으면 _gemq에 쌓았다가 load 끝에서 넣는다
+// 결제 지급: 같은 거래 id는 한 번만(재시작 때 미확정 거래 재전달 대비). 다이아는 기기 공통(core.js gemPool)이라 슬롯이 안 열려도 바로 넣는다
 const TX_K=SAVE+'_txids',GQ_K=SAVE+'_gemq';
 function gemGrant(n,tx){let ids=[];try{ids=JSON.parse(localStorage.getItem(TX_K)||'[]')||[]}catch(e){}
   if(tx&&ids.includes(tx))return;if(tx){ids.push(tx);try{localStorage.setItem(TX_K,JSON.stringify(ids.slice(-200)))}catch(e){}}
-  if(G){shopInit();G.gem+=n;toast(`💎 ${n} 지급`);save()}else{try{localStorage.setItem(GQ_K,String((+localStorage.getItem(GQ_K)||0)+n))}catch(e){}}}
-function gemFlush(){let q=0;try{q=+localStorage.getItem(GQ_K)||0}catch(e){}if(!q||!G)return;shopInit();G.gem+=q;save();if(!saveErr)try{localStorage.removeItem(GQ_K)}catch(e){}toast(`💎 ${q} 지급`)}
+  const o=gemPool(),fp=o.fp||[],x2=GEM_PK.some(k=>k[0]===n)&&!fp.includes(n);   // 묶음마다 첫 구매 1번은 2배
+  gemPut(o.n+n*(x2?2:1),x2?[...fp,n]:fp);toast(x2?`💎 ${n}+${n} 지급 · 첫 구매 2배`:`💎 ${n} 지급`);if(G){shopInit();save()}if(typeof render==='function')render()}
+// 출석(계정 공통 SAVE+'_att' {d:마지막 받은 날, k:받은 횟수}): 하루 한 번, 7일째마다 큰 보상. 연속이 아니어도 이어짐
+const ATT_K=SAVE+'_att',ATT_R=[10,10,10,10,10,10,50],today=()=>new Date().toLocaleDateString('sv');
+function attGet(){try{return JSON.parse(localStorage.getItem(ATT_K)||'null')||{d:'',k:0}}catch(e){return {d:'',k:0}}}
+function attCan(){return attGet().d!==today()}
+function attTake(){const a=attGet();if(a.d===today())return 0;const n=ATT_R[a.k%7];try{localStorage.setItem(ATT_K,JSON.stringify({d:today(),k:a.k+1}))}catch(e){}gemPut(gemPool().n+n);if(G)save();return n}
+// 주간 미션(계정 공통 SAVE+'_wk' {w:그 주 월요일, c:{g 경기,w 승,p 직접 플레이}, got:[받은 번호]})
+const WK_K=SAVE+'_wk',WK_M=[['g',10,'경기 10번 하기',10],['w',5,'5번 이기기',15],['p',1,'직접 플레이로 1경기 끝내기',10]];
+function wkKey(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toLocaleDateString('sv')}
+function wkGet(){let o=null;try{o=JSON.parse(localStorage.getItem(WK_K)||'null')}catch(e){}return o&&o.w===wkKey()?o:{w:wkKey(),c:{g:0,w:0,p:0},got:[]}}
+function wkCount(g){const o=wkGet(),me=g.t.indexOf(0);o.c.g++;if(me>=0&&g.sc[me]>g.sc[1-me])o.c.w++;if(typeof PL!=='undefined'&&PL&&PL.g===g)o.c.p++;try{localStorage.setItem(WK_K,JSON.stringify(o))}catch(e){}}
+function wkTake(i){const o=wkGet(),m=WK_M[i];if(!m||o.got.includes(i)||o.c[m[0]]<m[1])return 0;o.got.push(i);try{localStorage.setItem(WK_K,JSON.stringify(o))}catch(e){}gemPut(gemPool().n+m[3]);if(G)save();return m[3]}
+function gemFlush(){let q=0;try{q=+localStorage.getItem(GQ_K)||0}catch(e){}if(!q)return;gemPut(gemPool().n+q);try{localStorage.removeItem(GQ_K)}catch(e){}toast(`💎 ${q} 지급`)}   // 예전 대기열(v0.99.17까지)
 // 보상형 광고: 하루 횟수는 계정 공통(실제 날짜 기준, 저장 슬롯을 바꿔도 같이 줄어듦). 부상 단축은 부상마다 한 번
 const RAD_K=SAVE+'_rad',RADS={gem:{n:5,v:10},grow:{n:1,v:2},inj:{v:7}};
 function radGet(){const d=new Date().toLocaleDateString('sv');let o={};try{o=JSON.parse(localStorage.getItem(RAD_K)||'{}')||{}}catch(e){}return o.d===d?o:{d}}
@@ -968,6 +985,11 @@ function buyCap(){if(capNow()>=CAP_MAX)return `샐러리캡은 최대 ${won(CAP_
 
 // ================= 포스트시즌 (KBO식: 5위까지 진출) =================
 // 와일드카드(4위 1승 어드밴티지, 최대 2경기) → 준PO(5전3선승) → PO(5전3선승) → 한국시리즈(7전4선승)
+// 시즌 끝 예상 잔고 = 지금 잔고 + 경기당 수입(입장+승리 보너스, 올해 평균)×남은 경기 − 연봉 합계(시즌 끝 지급) + 지원금(지금 순위·승률로)
+function finProj(){if(G.phase!=='season')return null;const me=G.teams[0],gp=me.w+me.l+(me.d||0),left=G.sched.filter(x=>!x.done).length;if(gp<1)return null;
+  const f=G.fin||{},inc=Math.round(((f.gate||0)+(f.bonus||0))/gp*left),pay=me.ids.reduce((s,i)=>s+(G.P[i].sal||0),0);
+  const pos=table().findIndex(t=>t.ids===me.ids)+1,wp=me.w/Math.max(1,me.w+me.l),sup=SUP_BASE+(SUP_RANK[pos-1]||0)+Math.max(0,Math.round((wp-.5)*SUP_WP));
+  return {inc,pay,sup,left,v:G.money+inc-pay+sup}}
 const SUP_BASE=50000,SUP_RANK=[100000,70000,50000,30000,20000,0,0,0,0,0],SUP_WP=200000;   // 모기업 지원금 (단위: 만원)
 const POST_PRIZE={champ:300000,runner:100000,po:50000,spo:30000,wc:10000};
 function startPost(){const t=table().slice(0,5).map(x=>x.t);G.phase='post';G.fans0=G.fans;
@@ -982,7 +1004,7 @@ function postMatch(){const S=G.post&&G.post.ser;if(!S)return null;const gi=S.gam
 const postOurs=()=>{const m=G.phase==='post'&&postMatch();return !!m&&(m.h===0||m.a===0)};
 // 우리 경기의 대진·끝난 경기 처리: 정규시즌은 일정, 포스트시즌은 시리즈
 const curM=()=>G.phase==='post'?postMatch():ourM(roundOn(G.day));
-function ourDone(g){if(G.phase==='post')postGame(g);else playRound(roundOn(G.day),g)}
+function ourDone(g){if(typeof liveClear==='function')liveClear();wkCount(g);if(G.phase==='post')postGame(g);else playRound(roundOn(G.day),g)}
 function postNext(){const m=postMatch();if(!m)return;const g=newGameSim(m.h,m.a,false);runSim(g);postGame(g)}
 function postGame(g){const P=G.post,S=P.ser;if(!S)return;const home=g.t[1],away=g.t[0],gi=S.games.length;
   let hs=g.sc[1],as=g.sc[0];if(hs===as){if(R()<.5)hs++;else as++}
@@ -1038,7 +1060,7 @@ function coachLevel(r,lv){staffInit();const c=G.staff[r];if(!c||lv<1||lv>5)retur
 
 // ================= 하드 모드 =================
 // 정규시즌 1위 3회로 해금. 다른 구단 선수 능력치 +4, 이후 AI 선수 생성·신인 품질·AI 샐러리캡 상향
-const HARD_UP=4;
+const HARD_UP=4,HARD_PRIZE=500000;   // 하드 모드로 옮기면 축하금 50억
 function goHard(){if(!G.hardOk||G.hard)return '';G.hard=1;
   for(const p of Object.values(G.P)){if(p.t<1)continue;for(const k in p.a)p.a[k]=Math.min(AMAX,p.a[k]+HARD_UP);if(p.pt)p.pt.forEach(x=>x.v=Math.min(PTMAX,x.v+HARD_UP));p.pot=Math.min(99,Math.max(p.pot+HARD_UP,ovr(p)))}
-  news('픽셀리그, 전체 수준 상승 — 하드 모드 돌입','🔥');save();return '🔥 하드 모드로 옮겼어요. 리그가 한층 강해졌어요.'}
+  fin('hard',HARD_PRIZE);news('픽셀리그, 전체 수준 상승 — 하드 모드 돌입','🔥');save();return `🔥 하드 모드로 옮겼어요. 축하금 ${won(HARD_PRIZE)}을 받았어요.`}

@@ -104,7 +104,7 @@ const ro=w=>{w=joW(w);const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<111
 const rn=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER='v0.99.8';
+const VER='v0.99.19';
 const dOf=i=>new Date(G?G.year:2027,2,20+i);
 const fD=i=>{const d=dOf(i);return `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`};
 const fDs=i=>{const d=dOf(i);return `${d.getMonth()+1}/${d.getDate()} ${'일월화수목금토'[d.getDay()]}`};
@@ -375,8 +375,17 @@ function nextOur(){for(let i=0;i<G.sched.length;i++)if(!G.sched[i].done)return i
 const SLOTS=3,slotKey=n=>n===1?SAVE:SAVE+'_'+n,metaKey=n=>slotKey(n)+'_m';let SLOT=1,saveErr=0;
 const clubNm=c=>{c=Object.assign({},CLUB0,c||{});return c.home+' '+c.nick};
 const slotMeta=d=>{const t=(d.teams||[])[0]||{};return {club:clubNm(d.club),c1:(d.club||CLUB0).c1||CLUB0.c1,mgr:(d.mgr||{}).nm||'',year:d.year,day:d.day||0,phase:d.phase,w:t.w||0,l:t.l||0,dr:t.d||0,at:Date.now()}};
-function save(){try{localStorage.setItem(slotKey(SLOT),JSON.stringify(G));localStorage.setItem(metaKey(SLOT),JSON.stringify(slotMeta(G)));saveErr=0}
-  catch(e){if(!saveErr){saveErr=1;if(typeof toast==='function')toast('⚠️ 저장에 실패했어요. 설정에서 저장 코드로 백업해 주세요')}}}
+// 다이아는 슬롯 밖 기기 공통 {n,at}. 세이브에는 G.gp로 사본을 실어, 다른 기기에서 불러오면 더 최근 값으로 맞춤
+const GEM_K=SAVE+'_gem';
+function gemPool(){try{const o=JSON.parse(localStorage.getItem(GEM_K)||'null');if(o&&typeof o.n==='number')return o}catch(e){}return {n:0,at:0}}
+function gemPut(n,fp){const o=gemPool();try{localStorage.setItem(GEM_K,JSON.stringify({n:Math.max(0,Math.round(n)||0),at:Date.now(),fp:fp||o.fp||[]}))}catch(e){}}   // fp: 첫 구매 2배를 이미 받은 묶음
+function gemBind(g){if(!g)return;const d=Object.getOwnPropertyDescriptor(g,'gem');if(d&&d.get)return;
+  const old=d&&typeof d.value==='number'?d.value:0;delete g.gem;
+  if(old>0&&!g.gemAcc)gemPut(gemPool().n+old);g.gemAcc=1;   // 예전 세이브의 다이아는 한 번만 공통으로 옮김
+  if(g.gp&&g.gp.at>gemPool().at)try{localStorage.setItem(GEM_K,JSON.stringify(g.gp))}catch(e){}
+  Object.defineProperty(g,'gem',{get:()=>gemPool().n,set:v=>gemPut(v),enumerable:false,configurable:true})}
+function save(){try{gemBind(G);G.gp=gemPool();localStorage.setItem(slotKey(SLOT),JSON.stringify(G));localStorage.setItem(metaKey(SLOT),JSON.stringify(slotMeta(G)));saveErr=0;typeof cloudQueue==='function'&&cloudQueue(SLOT)}
+  catch(e){if(!saveErr){saveErr=1;if(typeof toast==='function')toast('⚠️ 저장에 실패했어요. 기기 저장 공간을 확인해 주세요')}}}
 function slotInfo(n){try{const m=localStorage.getItem(metaKey(n));if(m)return JSON.parse(m);const d=localStorage.getItem(slotKey(n));if(!d)return null;const i=slotMeta(JSON.parse(d));i.at=0;return i}catch(e){return null}}
 function delSlot(n){try{localStorage.removeItem(slotKey(n));localStorage.removeItem(metaKey(n))}catch(e){}}
 // v0.97.27: 모든 선수 잠재력 +1(새로 만드는 선수는 genPlayer·makeRookie에서, 예전 세이브는 migrate에서 한 번)
@@ -395,7 +404,7 @@ function migrate(d){
   return d;
 }
 function load(n){if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(SLOT))||'null');if(!d)return false;
-  G=d;migrate(G);applyClub(G.club);
+  G=d;const gm=!d.gemAcc;gemBind(G);if(gm)try{localStorage.setItem(slotKey(SLOT),JSON.stringify(G))}catch(e){}migrate(G);applyClub(G.club);
   // 롱릴리프 2명으로 바뀐 뒤 처음 불러올 때: 기존 불펜 구성에서 추격조 뒤쪽(모자라면 필승조 뒤쪽) 투수를 롱릴리프로 옮김
   // 추격조 최대 3명: 넘치는 투수는 엔트리 제외로
   // 정신·체력 능력치를 실력과 따로 다시 뽑는다(전에는 실력과 같이 높았음)

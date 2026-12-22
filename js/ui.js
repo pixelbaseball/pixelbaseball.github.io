@@ -11,15 +11,16 @@ function render(){
   if(V.v!=='title')stopTitle();
   if(V.v!=='live')stopLive();
   if(V.v!=='play')stopPlay();
-  if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall')V.v='fired';
-  const gate=V.v==='title'&&!(agreeOk()&&ageSet());
-  const f={fired:vFired,title:gate?vAgree:vTitle,slots:vSlots,ach:vAch,hall:vHall,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
+  if(G&&G.fired&&V.v!=='title'&&V.v!=='new1'&&V.v!=='new2'&&V.v!=='new3'&&V.v!=='story'&&V.v!=='ach'&&V.v!=='hall'&&V.v!=='cloud')V.v='fired';
+  const gate=V.v==='title'&&!(agreeOk()&&ageSet()&&lgSet());
+  const f={fired:vFired,title:gate?vAgree:vTitle,slots:vSlots,ach:vAch,hall:vHall,cloud:vCloud,new1:vNew1,story:vStory,new2:vNew2,new3:vNew3,hub:vHub,pre:vPre,live:vLive,post:vPost,play:vPlay}[V.v];
   const ks={};app.querySelectorAll('[data-keep]').forEach(e=>ks[e.dataset.keep]=e.scrollTop);   // 안쪽 스크롤 목록은 다시 그려도 위치 유지
-  const mods=modalHtml()+offModal()+postModal()+faSignModal()+trModal()+trAskModal()+parModal()+ksModal()+revModal()+retModal();
+  const mods=modalHtml()+offModal()+postModal()+faSignModal()+trModal()+trAskModal()+parModal()+gdnModal()+cfModal()+liveModal()+attModal()+ksModal()+revModal()+retModal();
   app.innerHTML=f()+mods+(mods?'':tutBox())+toastHtml();
   tutPos();document.documentElement.classList.toggle('tutlk',!!app.querySelector('.tut'));
   app.querySelectorAll('[data-keep]').forEach(e=>{if(ks[e.dataset.keep])e.scrollTop=ks[e.dataset.keep]});
-  if(V.v==='title'&&!gate)startTitle();
+  if(V.v==='title')startTitle();
+  if(typeof bgmStart==='function')bgmStart();if(typeof ambSync==='function')ambSync();   // 화면이 바뀌면 그 화면 곡으로. 켜자마자 시작하되, 브라우저가 막으면 첫 터치 때 소리가 남
   ksStart();
   if(V.v==='new1')drawPick();
   if(V.v==='new3')drawPros();
@@ -28,7 +29,19 @@ function render(){
   if(V.toast.length)setTimeout(()=>{V.toast=[];const t=document.getElementById('toasts');if(t)t.remove()},2600);
 }
 // ---- 처음 안내(새 커리어 첫 홈, `_tut`): 단계 V.tut 0~4, 끝·건너뛰기 → _tut=1
-const TUT=[['.pn','감독님, 여기서 다음 경기를 시작해요. 누르면 경기 전 화면으로 가요.'],['.pn','경기는 직접 치고 던지거나, 자동으로 맡길 수 있어요. 바쁠 땐 문자 중계나 바로 결과도 돼요.'],['[data-tab=squad]','선수와 라인업은 선수단에서 봐요. 지친 선수는 쉬게 해 주세요.'],['[data-tab=home]','필독 메일은 꼭 읽어 주세요. 트레이드 같은 중요한 결정이 와요.'],['[data-tab=club]','돈, 시설, 코치, 구단 목표는 구단에서 관리해요. 그럼 시즌 시작해 볼까요?']];
+const TUT=[   // [가리킬 곳, 말]. 가리킬 곳이 없으면('#c') 말풍선만 가운데
+  ['[data-a=cont]','감독님, 반가워요! 오른쪽 위 ▶ 버튼으로 하루씩 진행해요. 경기가 있는 날이면 경기 전 화면으로 가요.'],
+  ['.pn','다음 경기 상대예요. 경기 전 화면에서 직접 플레이(내가 치고 던지기), 문자 중계(지켜보기), 바로 결과 중에 골라요. 직접 플레이 조작은 경기 메뉴의 \'조작법\'에서 다시 볼 수 있어요.'],
+  ['[data-tab=squad]','선수단에서는 선수 능력·체력·계약을 봐요. 라인업과 타순, 선발 로테이션과 불펜도 여기서 짜요. 체력이 낮은 선수는 쉬게 해 주세요.'],
+  ['[data-tab=xfer]','이적 센터예요. \'트레이드\'에서 다른 구단 선수를 골라 우리 선수와 바꾸자고 제안해요. 트레이드는 시즌 중반 마감 전까지만 돼요.'],
+  ['[data-tab=xfer]','\'받은 제안\'에는 다른 구단이 보낸 트레이드 제안이 쌓여요. 좋은 조건이면 받아 보세요.'],
+  ['[data-tab=xfer]','\'외국인\'은 스카우트를 보내 후보를 받고 계약해요(최대 3명). \'스카우트\'는 다른 구단 선수의 숨은 능력을 알아봐요.'],
+  ['[data-tab=xfer]','\'FA 시장\'과 \'드래프트\'는 오프시즌에 열려요. FA는 계약이 끝난 선수를 연봉·기간을 제시해 데려오고, 드래프트는 신인을 뽑아요. \'방출\'로 선수를 내보낼 수도 있어요.'],
+  ['[data-tab=xfer]','선수는 26~32명을 지켜야 하고, 모든 선수 연봉 합계는 샐러리캡을 넘을 수 없어요. 영입 전에 꼭 확인해 주세요.'],
+  ['[data-tab=sched]','일정은 달력으로 봐요. ⏩ 표시가 있는 날을 누르면 그날까지 경기를 빠르게 넘겨요(한 번에 5경기까지).'],
+  ['[data-tab=table]','순위에서 리그 순위와 선수 기록을 봐요. 5위 안에 들면 가을야구(포스트시즌)에 나가요.'],
+  ['[data-tab=club]','구단에서는 돈(재정), 구장·훈련 시설, 코치, 구단 목표를 관리해요. 시즌 끝에 잔고가 마이너스면 불이익이 있으니 조심하세요.'],
+  ['[data-tab=home]','홈에는 필독 메일, 출석 보상, 주간 미션이 있어요. 필독 메일은 꼭 읽어 주세요. 그럼 시즌 시작해 볼까요?']];
 function tutEnd(){try{localStorage.setItem(SAVE+'_tut','1')}catch(e){}V.tut=null;if(G){delete G.tutNew;save()}}
 function tutBox(){if(!G||V.v!=='hub'||V.tab!=='home'||G.fired)return '';
   if(V.tut==null){let done=1;try{done=localStorage.getItem(SAVE+'_tut')}catch(e){}if(done||!G.tutNew)return '';   // 새 커리어(newGame의 tutNew)만
@@ -49,16 +62,23 @@ const toastHtml=()=>V.toast.length?`<div id="toasts" class="toasts">${V.toast.sl
 const agreeOk=()=>{try{return JSON.parse(localStorage.getItem(SAVE+'_agree')).v===1}catch(e){return false}};
 const ageSet=()=>{try{const a=localStorage.getItem(SAVE+'_age');return a==='u14'||a==='14p'}catch(e){return false}};
 const isU14=()=>{try{return localStorage.getItem(SAVE+'_age')==='u14'}catch(e){return false}};
-function vAgree(){const s2=agreeOk(),L='https://pixelbaseball.github.io/';
-  return `<div class="title agree"><div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1></div>
-  <div class="agbox">${s2?`<h3>만 14세 이상인가요?</h3><p>만 14세 미만이면 맞춤 광고를 끄고, 결제 전에 보호자 동의를 확인해요.</p>`
-   :`<h3>시작하기 전에</h3><p>게임을 하려면 아래 내용에 동의해 주세요.</p><p><a href="${L}terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="${L}privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></p>`}</div>
-  <div class="tbtns">${s2?'<button class="btn g" data-age="14p">네, 14세 이상</button><button class="btn w" data-age="u14">아니요</button>':'<button class="btn g" data-agr="ok">모두 동의하고 시작</button>'}</div></div></div>`}
+// 처음 동의: 타이틀 위 팝업(흔한 게임 방식) — 전체 동의 + 필수 2개(보기 링크) + 나이(14세 미만은 보호자 동의), 다 골라야 시작. 나이 팝업은 예전에 약관만 동의한 사람용
+// 로그인 고르기(구글/게스트): 로그아웃하면 다시 뜸(clSignOut이 _lg를 지움)
+function lgSet(){try{return typeof clSignedIn!=='function'||clSignedIn()||!!localStorage.getItem(SAVE+'_lg')}catch(e){return true}}
+function vAgree(){const s2=agreeOk(),s3=s2&&ageSet(),L='https://pixelbaseball.github.io/',c=V.agC||{},ck=on=>`<span class="ck${on?' on':''}">${on?'✓':''}</span>`,ok=c.t&&c.p,go=ok&&c.a;
+  const row=(k,t,u)=>`<div class="agr"><button data-agr="${k}">${ck(c[k])}<span><em>[필수]</em> ${t}</span></button><a href="${L}${u}" target="_blank" rel="noopener">보기</a></div>`;
+  return vTitle()+`<div class="agdim"><div class="agbox">${s3?`<h3>로그인</h3><p class="ags">구글 계정으로 로그인하면 세이브가 서버에 저장돼<br>다른 기기에서도 이어 할 수 있어요</p>
+   <div class="aglg"><button class="btn g" data-cl="login">구글로 로그인</button><button class="btn w" data-cl="guest">게스트로 시작</button></div><p class="ags agn">게스트는 이 기기에만 저장돼요<br>나중에 설정 → 계정에서 연결할 수 있어요</p>`:s2?`<h3>나이 확인</h3><p class="ags">만 14세 미만이면 맞춤 광고를 끄고,<br>결제 전에 보호자 동의를 확인해요</p>
+   <div class="ag2"><button class="btn g" data-age="14p">만 14세 이상</button><button class="btn w" data-age="u14">만 14세 미만</button></div>`
+   :`<h3>서비스 이용 동의</h3><p class="ags">게임을 시작하려면 약관에 동의해 주세요</p>
+   <button class="agall" data-agr="all">${ck(ok)}전체 동의</button>${row('t','이용약관 동의','terms.html')}${row('p','개인정보 수집·이용 동의','privacy.html')}
+   <div class="agage"><span><em>[필수]</em> 나이</span><div class="ag2"><button class="btn${c.a==='14p'?' g':' w'}" data-agr="14p">만 14세 이상</button><button class="btn${c.a==='u14'?' g':' w'}" data-agr="u14">만 14세 미만<small>보호자 동의 받음</small></button></div></div>
+   <button class="btn g agok${go?'':' off'}" data-agr="ok">동의하고 시작</button>`}</div></div>`}
 // ---- 타이틀
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?'<button class="btn g" data-a="slots">이어하기</button>':''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">${VER}</div></div></div></div>`;
+  <div class="tbtns">${hasSave()?`<button class="btn g" data-a="cont1">이어하기</button>`:''}<button class="btn" data-a="new">새 커리어</button>${hasSave()?`<button class="tslb" data-a="slots">저장 슬롯 고르기</button>`:''}<div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">${VER}</div></div></div><button class="tgear" data-a="tset" aria-label="설정">⚙️</button>${V.tset?`<div class="tsetm"><div class="tsetb"><button class="btn w" data-a="tsetx" style="float:right;height:32px;padding:0 12px">닫기</button>${setPanel()}</div></div>`:''}</div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -68,8 +88,21 @@ function vSlots(){const nw=V.slotNew,ph={season:'시즌',off:'오프시즌',post
     if(!i)return `<div class="slot empty"><b>슬롯 ${n}</b><span class="muted">비어 있음</span>${nw?`<button class="btn g" data-a="slotnew" data-n="${n}">여기서 새로 시작</button>`:''}</div>`;
     const at=i.at?new Date(i.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
     return `<div class="slot" style="border-left-color:${esc(i.c1)}"><b>슬롯 ${n} · ${esc(i.club)}</b><span>${esc(i.mgr)} 감독 · ${i.year} ${ph[i.phase]||''} · ${i.w}승 ${i.l}패${i.dr?` ${i.dr}무`:''}</span>${at?`<small class="muted">마지막 저장 ${at}</small>`:''}
-      <div class="row">${nw?`<button class="btn" data-a="slotnew" data-n="${n}">${V.ask==='new'+n?'한 번 더!':'덮어쓰기'}</button>`:`<button class="btn g" data-a="slot" data-n="${n}">이어하기</button>`}<button class="btn w" data-a="slotdel" data-n="${n}">${V.ask==='del'+n?'정말 삭제':'삭제'}</button></div></div>`};
+      <div class="row">${nw?`<button class="btn" data-a="slotnew" data-n="${n}">${V.ask==='new'+n?'한 번 더!':'덮어쓰기'}</button>`:`<button class="btn g" data-a="slot" data-n="${n}">이어하기</button>`}<button class="btn w" data-a="slotdel" data-n="${n}">삭제</button></div></div>`};
   return `<div class="slots"><h2>${nw?'새 커리어를 저장할 칸':'저장된 게임'}</h2>${Array.from({length:SLOTS},(_,i)=>card(i+1)).join('')}<button class="btn w" data-a="title">← 처음 화면</button></div>`}
+// 클라우드 세이브(v0.99.16): 슬롯마다 서버 것 ↔ 이 기기 것
+function clOpen(){V.clL=null;render();if(!clSignedIn())return;clList().then(l=>{V.clL=l},()=>{V.clL='err'}).then(()=>{if(V.v==='cloud')render()})}
+function vCloud(){const back=`<button class="btn w" data-cl="back">← 돌아가기</button>`;
+  if(!clSignedIn())return `<div class="slots"><h2>클라우드 세이브</h2><p class="muted">구글 계정을 연결하면 세이브를 서버에 올려 두고 다른 기기에서 이어 할 수 있어요.</p><button class="btn g" data-cl="login">구글 계정 연결</button>${back}</div>`;
+  const L=V.clL,u=clUser()||{},v=clJ(CL_VK,{}),cf=clJ(CL_CK,{}),sm=i=>i?`${esc(i.club)} · ${i.year} · ${i.w}승 ${i.l}패`:'없음',
+    tm=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const card=n=>{const s=Array.isArray(L)&&L.find(r=>r.slot===n),dv=slotInfo(n),bt=(c,l,k,ask)=>`<button class="btn${k||''}" data-cl="${c}" data-n="${n}"${ask?' data-ask="1"':''}>${V.ask==='cl'+c+n?'한 번 더!':l}</button>`;
+    const same=s&&dv&&v[n]===s.updated_at&&!cf[n];
+    return `<div class="slot"><b>슬롯 ${n}</b><span>☁️ 서버: ${s?sm(s.meta):'없음'}${s?` <small class="muted">${tm(s.updated_at)}</small>`:''}</span><span>📱 이 기기: ${sm(dv)}</span>
+      <div class="row">${same?'<span class="muted">같아요 · 저장하면 자동으로 올라가요</span>':s&&dv?bt('pull','서버 것으로','',1)+bt('push','이 기기 것으로',' w',1):s?bt('pull','이 기기로 불러오기',' g'):dv?bt('push','올리기',' g'):''}</div></div>`};
+  return `<div class="slots"><h2>클라우드 세이브</h2><p class="muted" style="margin:0">${esc(u.email||'구글 계정')} 연결됨</p>
+  ${L===null?'<p class="muted">불러오는 중…</p>':L==='err'?'<p class="muted">서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.</p>':Array.from({length:SLOTS},(_,i)=>card(i+1)).join('')}
+  ${back}</div>`}
 // 업적 (계정 공통 · 처음 화면에서 본다)
 // ===== 처음 화면 명예의 전당 =====
 async function hofLoad(){V.hofR={st:'load',list:[]};render();const r=await hofFetch();V.hofR=r;if(V.v==='hall')render()}
@@ -144,7 +177,7 @@ function vHall(){const me=V.hofTab==='me',L=(V.hofL||[]).slice().sort((a,b)=>(b.
   <button class="btn w hall-back" data-a="title">← 처음 화면</button>${sr?hofDetail(sr):''}</div>`}
 function vAch(){const a=achGet(),n=ACH.filter(x=>a[x[0]]).length,got=ACH.reduce((s,x)=>s+(a[x[0]]?x[4]:0),0),all=ACH.reduce((s,x)=>s+x[4],0);
   return `<div class="slots"><h2>업적 <small class="muted" style="font-size:15px">${n}/${ACH.length}</small></h2>
-  <p class="muted" style="margin:0;font-size:13px">달성하면 그때 플레이 중인 저장 파일로 💎 다이아가 들어와요. 업적은 저장 슬롯과 상관없이 한 번씩만 달성돼요. (받은 💎 ${got} / ${all})</p>
+  <p class="muted" style="margin:0;font-size:13px">달성하면 💎 다이아가 들어와요(모든 저장 슬롯이 같이 써요). 업적은 저장 슬롯과 상관없이 한 번씩만 달성돼요. (받은 💎 ${got} / ${all})</p>
   <section class="pn">${ACH.map(([id,nm,ds,,gem])=>{const d=a[id];return `<div class="goal${d?' ok':''}"><span>${d?'✅':'🏅'}</span><div><b>${nm}</b><small>${ds} · ${d?new Date(d).toLocaleDateString('ko-KR')+' 달성':'보상 💎 '+gem}</small></div></div>`}).join('')}</section>
   <button class="btn w" data-a="title">← 처음 화면</button></div>`}
 let tRaf=0;
@@ -402,7 +435,7 @@ const ICON={
  club:'<svg viewBox="0 0 11 11"><path fill="currentColor" d="M2 1h7v5H8v1H7v1H6v1H5V8H4V7H3V6H2zM4 3v2h3V3z"/></svg>'
 };
 function vHub(){
-  const un=G.mail.filter(m=>!m.rd).length,off=G.phase==='off',post=G.phase==='post',r=off||post?-1:roundOn(G.day),gday=r>=0&&!G.sched[r].done;
+  const un=G.mail.filter(m=>(m.acts&&!m.done)||(m.req&&!m.rd)).length,off=G.phase==='off',post=G.phase==='post',r=off||post?-1:roundOn(G.day),gday=r>=0&&!G.sched[r].done;
   shopInit();
   const body={xfer:tXfer,shop:tShop,home:tHome,squad:tSquad,player:tPlayer,sched:tSched,table:tTable,stats:tStats,club:tClub,mail:tMail,team:tTeam,trade:tTrade,records:tRecords,news:tNews}[V.tab]();
   const tabs=[['home',off?'오프시즌':'홈'],['squad','선수단'],['xfer','이적'],['sched','일정'],['table','순위'],['club','구단']];
@@ -425,9 +458,17 @@ function matchCard(r,title){
   <div class="nm">${side(0,1)}<div class="vs px">VS</div>${side(op,0)}</div><p class="mh2h">예고 선발 · 상대 전적 ${hw}승 ${hl}패</p></section>`;
 }
 // 최신 메일이 위(G.mail은 unshift로 최신이 앞)
+// 하드 모드 초대장: 1위 시즌 기록·바뀌는 점·서명을 편지지 모양으로(m.hm = 1위 시즌 목록)
+function hardLetter(m){return `<div class="hml"><div class="hmh"><span class="hms">🔥</span><small>PIXEL LEAGUE</small><b>하드 모드 초대장</b></div>
+  <div class="mbody">${esc(m.body)}</div>
+  <div class="hmy">${m.hm.map(h=>`<div><span>🏆</span><b>${h.y} 시즌</b><small>정규시즌 1위 · ${h.w}승 ${h.l}패</small></div>`).join('')}</div>
+  <h4>하드 모드에서 바뀌는 점</h4><ul><li>다른 구단 선수들의 능력치가 올라감</li><li>새로 들어오는 선수·신인의 수준이 높아짐</li><li>다른 구단 샐러리캡이 늘어남</li></ul><div class="hmp"><span>💰</span><div><b>도전 축하금 ${won(HARD_PRIZE)}</b><small>하드 모드로 옮기는 날 바로 지급</small></div></div>
+  <p class="hmw">한 번 옮기면 되돌릴 수 없어요</p>
+  <div class="hmsig"><small>픽셀리그 총재</small><b>Pixel League</b></div>
+  ${G.hard?'':`<button class="btn g" data-csub="fac" style="width:100%">하드 모드 보러 가기</button>`}</div>`}
 function mailVis(){const l=G.mail.slice();return V.mailUn?l.filter(m=>!m.rd):l}
 function mailList(){const un=G.mail.filter(m=>!m.rd).length,list=mailVis(),n=V.mailN||3;
-  return `<section class="pn"><h3>받은 메일<small data-mf="1" style="cursor:pointer;text-decoration:underline">${V.mailUn?'전체 보기':`${un}개 안 읽음`}</small></h3>${V.mailUn&&!list.length?'<p class="muted" style="margin:0;font-size:14px">안 읽은 메일이 없어요</p>':''}<div class="mail">${list.slice(0,n).map(m=>`<button class="${m.rd?'':'un'}" data-mail="${m.id}"><span class="ic">${mailFace(m)}</span><span><b>${m.req&&!m.rd?'<span class="mtag">필독</span>':''}${esc(m.sub)}${m.acts&&!m.done?'<span class="mtag q">답변</span>':''}</b><small>${esc(m.from)}</small></span><small>${m.y!==G.year?m.y+' ':''}${fDs(m.day)}</small></button>`).join('')}</div>${list.length>n?`<button class="btn w" data-mmore="1" style="width:100%;margin-top:8px">더 보기 (${list.length-n}개)</button>`:''}</section>`}
+  return `<section class="pn"><h3>받은 메일<small data-mf="1" style="cursor:pointer;text-decoration:underline">${V.mailUn?'전체 보기':`${un}개 안 읽음`}</small>${un?'<small data-a="mailall" style="cursor:pointer;text-decoration:underline;margin-left:10px">모두 읽음</small>':''}</h3>${V.mailUn&&!list.length?'<p class="muted" style="margin:0;font-size:14px">안 읽은 메일이 없어요</p>':''}<div class="mail">${list.slice(0,n).map(m=>`<button class="${m.rd?'':'un'}" data-mail="${m.id}"><span class="ic">${mailFace(m)}</span><span><b>${m.req&&!m.rd?'<span class="mtag">필독</span>':''}${esc(m.sub)}${m.acts&&!m.done?'<span class="mtag q">답변</span>':''}</b><small>${esc(m.from)}</small></span><small>${m.y!==G.year?m.y+' ':''}${fDs(m.day)}</small></button>`).join('')}</div>${list.length>n?`<button class="btn w" data-mmore="1" style="width:100%;margin-top:8px">더 보기 (${list.length-n}개)</button>`:''}</section>`}
 function tHome(){
   if(G.phase==='off')return tOff();
   if(G.phase==='post')return tPost();
@@ -443,7 +484,7 @@ function tHome(){
   ${(()=>{const ps=tm.ids.map(i=>G.P[i]),inj=ps.filter(injured),tired=tm.lu.map(x=>G.P[x.id]).filter(p=>p&&!injured(p)&&(p.cond??90)<55);
     return inj.length||tired.length?`<section class="pn"><h3>선수단 상태<small data-tab="squad" style="cursor:pointer;text-decoration:underline">선수단</small></h3>${inj.map(p=>`<div class="goal" data-p="${p.id}" style="cursor:pointer"><span>${pxi('🩹')}</span><div><b>${esc(p.nm)} <small>${PSHORT[p.pos]}</small></b><small>${p.inj.nm} · 복귀까지 ${p.inj.d}일</small></div></div>`).join('')}${tired.map(p=>`<div class="goal" data-p="${p.id}" style="cursor:pointer"><span>${pxi('🔋')}</span><div><b>${esc(p.nm)} <small>${PSHORT[p.pos]}</small></b><small>체력 ${Math.round(p.cond)} · 하루 쉬게 하면 회복돼요</small></div></div>`).join('')}</section>`:''})()}
   ${ng.length?`<section class="pn"><h3>다음 구단 목표<small data-csub="goal" style="cursor:pointer;text-decoration:underline">전체 보기</small></h3>${ng.map(g=>`<div class="goal"><span>${pxi('🎯')}</span><div><b>${g[1]}</b><small>${g[2]} · 보상 ${g[4][0]?won(g[4][0])+' · ':''}팬 +${g[4][1]}</small></div></div>`).join('')}</section>`:''}
-  ${newsPanel(4)}${mailList()}`;
+  ${wkPanel()}${newsPanel(4)}${mailList()}`;
 }
 function mailCmp(m){const a=m.acts&&m.acts.find(x=>x.k==='tradeAcc');if(!a)return '';const ours=G.P[a.pid2],them=G.P[a.pid];if(!ours||!them)return '';
   scInit();const S=G.sc2,job=S.jobs.find(j=>j.id===them.id),seen=them.sc&&them.sc.lv>=S.lv&&them.sc.y===G.year;
@@ -458,19 +499,20 @@ function tMail(){
   const seq=(V.mailSeq||[]).filter(id=>G.mail.some(x=>x.id==id)),ix=seq.findIndex(id=>id==m.id),pv=ix>0?seq[ix-1]:null,nx=ix>=0&&ix<seq.length-1?seq[ix+1]:null;
   return `<div style="display:flex;gap:8px;align-items:center"><button class="btn w" data-tab="home">← 메일함</button><span style="flex:1"></span>${ix>=0?`<button class="btn w" data-mnav="${pv}" ${pv?'':'disabled'}>‹ 이전</button><span class="muted" style="font-size:13px">${ix+1} / ${seq.length}</span><button class="btn w" data-mnav="${nx}" ${nx?'':'disabled'}>다음 ›</button>`:''}</div>
   <section class="pn" id="mailv"><div style="display:flex;gap:10px;align-items:center"><span class="mail"><span class="ic">${mailFace(m)}</span></span><div><b style="font-weight:400;font-size:18px">${esc(m.sub)}</b><div class="muted" style="font-size:13px">${esc(m.from)} · ${m.y} ${fD(m.day)}</div></div></div>
-  <div class="mbody" style="margin-top:12px">${esc(m.body)}</div>${mailCmp(m)}${m.rv?`<div class="mrv">${awardStage(m.rv,AWN)}${ggStage(m.rv)}</div>`:''}${acts}${m.req&&G.phase==='off'&&G.off.step===2?'<button class="btn g" data-tab="home" style="width:100%;margin-top:12px">재계약 화면으로</button>':''}</section>`;
+  ${m.hm?hardLetter(m):`<div class="mbody" style="margin-top:12px">${esc(m.body)}</div>`}${mailCmp(m)}${m.rv?`<div class="mrv">${awardStage(m.rv,AWN)}${ggStage(m.rv)}</div>`:''}${acts}${m.req&&G.phase==='off'&&G.off.step===2?'<button class="btn g" data-tab="home" style="width:100%;margin-top:12px">재계약 화면으로</button>':''}</section>`;
 }
 const posT=p=>`<span class="pos ${PCLS(p)}">${PSHORT[p]}</span>`;
 const avg=s=>s.ab?(s.h/s.ab).toFixed(3).replace(/^0/,''):'.000';
 const era=s=>s.outs?(s.er*27/s.outs).toFixed(2):'-.--';
 const ip=o=>`${Math.floor(o/3)}${o%3?'.'+o%3:''}`;
 function plRow(p,extra){return `<button data-p="${p.id}"><img class="av${tierC(p)}" src="${av(p)}" alt=""><span><b>${esc(p.nm)}</b><span class="ovn" style="color:${acol(ovr(p))}">${ovr(p)}</span>${p.flag?' '+p.flag:''}${p.potRev?` <small style="color:${acol(p.pot)}">🔍${p.pot}</small>`:''}${p.t===0?' <span title="사기 '+moodT(p.mor)+'">'+moodI(p.mor)+'</span>':''}${injured(p)?' 🩹':''}<span class="sub">${posT(p.pos)}${p.age}세${p.num?' · #'+p.num:''}${p.t===0?` · 체력 ${Math.round(p.cond??90)}`:''}${injured(p)?` · ${p.inj.nm} ${p.inj.d}일`:''}${extra?' · '+extra:''}</span></span>${p.t===-1?'':`<span class="r"><span class="sub">${isP(p)?`ERA ${era(p.s)} · ${p.s.w||0}승`:`${avg(p.s)} · ${p.s.hr||0}HR`}</span></span>`}</button>`}   // 드래프트 후보(t=-1)는 기록이 없어 칸을 비움
+// 선수단 정렬: [칩 글자, 비교 함수] — 같으면 종합 능력순
 function tSquad(){
   const seg=`<div class="seg">${[['bat','야수'],['pit','투수'],['lu','라인업']].map(([k,l])=>`<button data-sq="${k}" aria-pressed="${V.sq===k||(k==='lu'&&V.sq==='lued')}">${l}</button>`).join('')}</div>`;
   if(V.sq==='lu')return seg+tLineupField();
   if(V.sq==='lued')return seg+`<button class="btn w" data-sq="lu" style="margin-bottom:8px">← 라인업 보기</button>`+tLineup();
   const ps=G.teams[0].ids.map(i=>G.P[i]).filter(p=>V.sq==='pit'?isP(p):!isP(p)).sort((a,b)=>ovr(b)-ovr(a));
-  return seg+`<section class="pn"><h3>${V.sq==='pit'?'투수':'야수'} ${ps.length}명<small>전체 ${G.teams[0].ids.length}/${ROS_MAX}명 · 종합 능력순 <button class="chip" data-a="torel" style="cursor:pointer;margin-left:4px">방출</button></small></h3><div class="pl">${ps.map(p=>plRow(p)).join('')}</div></section>`;
+  return seg+`<section class="pn"><h3>${V.sq==='pit'?'투수':'야수'} ${ps.length}명<small>전체 ${G.teams[0].ids.length}/${ROS_MAX}명 <button class="chip" data-a="torel" style="cursor:pointer;margin-left:4px">방출</button></small></h3><div class="pl">${ps.map(p=>plRow(p,'')).join('')}</div></section>`;
 }
 // 라인업 필드 보기: 수비 위치에 카드, 후보·투수진은 아래 줄. 카드를 누르면 선수 정보
 const LUPOS={CF:[180,92],LF:[62,162],RF:[298,162],SS:[126,232],'2B':[234,232],'3B':[90,322],'1B':[270,322],C:[180,420],DH:[310,420],SP:[180,330]};   // 야구장(360×470) 좌표: 카드 중심
@@ -525,7 +567,6 @@ function tLineupField(){const tm=G.teams[0],pv=V.luv==='pit';
   document.addEventListener('click',e=>{if(noClick){e.stopPropagation();e.preventDefault()}},true);
   // 인라인 이벤트(oninput 등)는 보안 정책(CSP)에 막혀서 여기서 처리
   document.addEventListener('input',e=>{if(e.target.closest('#chome,#cnick,#cab,#cic'))clubIn()});
-  document.addEventListener('focusin',e=>{if(e.target.matches('textarea[readonly]'))e.target.select()});
   document.addEventListener('contextmenu',e=>{if(e.target.closest('.fcard[data-sk]'))e.preventDefault()});
   document.addEventListener('dragstart',e=>{if(e.target.closest('.fcard'))e.preventDefault()});
 })();
@@ -559,6 +600,8 @@ function swapSel(a,b){
 // 리롤 줄(v0.97.37): 특성·존 칸 안에서 바로 다시 누르고 결과를 그 자리에서 봄
 function rrRow(k,lab){const n=G.inv[k]||0;if(k==='zone'&&V.zonePick===V.pid)return'';
   return `<div class="rrw">${n?`<button class="btn w rrb" data-use="${k}" data-rr="1">${lab} <small>남은 ${n}개</small></button>`:`<button class="btn w rrb" data-tab="shop">${lab} · 상점에서 구매</button>`}</div>`}
+// 선수 화면 ◀▶: 우리 선수만, 선수단 목록과 같은 순서(야수/투수 따로, 고른 정렬)
+function sqSibs(p){if(!p||p.t!==0)return [];const pit=isP(p);return G.teams[0].ids.map(i=>G.P[i]).filter(q=>q&&isP(q)===pit).sort((a,b)=>ovr(b)-ovr(a)).map(q=>q.id)}
 function tPlayer(){
   const p=G.P[V.pid];if(!p)return `<button class="btn w" data-tab="squad">← 뒤로</button><section class="pn">선수 정보가 없어요.</section>`;
   const kn=known(p);
@@ -573,7 +616,8 @@ function tPlayer(){
    :`<table class="tbl"><tr><th>시즌</th><th>경기</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th><th>볼넷</th><th>삼진</th><th>도루</th><th>병살</th></tr>${bRow(G.year,s)}${hist.map(h=>bRow(h.y,h.s)).join('')}${bRow('통산',sumCar(p))}</table>`;
   const back=V.from==='table'||p.t>0?`data-team="${p.t>0?p.t:''}"`:'data-tab="squad"';
   const where=p.t===0?`${CN()}`:p.t>0?TEAMS[p.t].nm:p.t===-1?`아마추어 · ${p.school||''}`:'FA';
-  return `<button class="btn w" ${NAVH.length?'data-a="goback"':p.t>0?`data-team="${p.t}"`:`data-tab="${p.t===0?'squad':'home'}"`} style="align-self:flex-start">← 뒤로</button>
+  const sib=sqSibs(p),si=sib.indexOf(p.id);
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="btn w" ${NAVH.length?'data-a="goback"':p.t>0?`data-team="${p.t}"`:`data-tab="${p.t===0?'squad':'home'}"`}>← 뒤로</button>${si>=0&&sib.length>1?`<span style="display:flex;align-items:center;gap:6px"><button class="btn w" data-pnx="-1" aria-label="이전 선수">◀</button><small class="muted">${si+1}/${sib.length}</small><button class="btn w" data-pnx="1" aria-label="다음 선수">▶</button></span>`:''}</div>
   <section class="pn"><div class="ph">${pCard(p)}<div><span class="num">${p.num?'#'+p.num+' · ':''}${esc(where)}</span><h2>${esc(p.nm)} ${p.flag||''}</h2><p>${posT(p.pos)}${p.age}세 · ${p.bats==='L'?'좌타':p.bats==='S'?'양타':'우타'} ${p.thr==='L'?'좌투':'우투'}</p>
   <p>현재 <b style="font-size:18px;color:${acol(ovr(p))}">${ovr(p)}</b>${!isP(p)&&p.arch&&ARCH[p.arch]?` <span class="atag">${ARCH[p.arch].nm}</span>`:''}${isP(p)&&p.arm?` <span class="atag">${FORM_NM[pForm(p)]}</span>`:''}</p><p>잠재 ${p.potRev?`<b style="font-size:18px;color:${acol(p.pot)}">${p.pot}</b> <small class="muted">🔍 확정</small>`:p.t===0?`${potTxt(p)} <small class="muted">스카우터 추정</small>`:p.sc?`${potTxt(p)} <small class="muted">스카우터 추정</small>`:p.t===-1?`${potTxt(p)} <small class="muted">스카우터 추정</small>`:'<b>?</b> <small class="muted">스카우트를 보내야 알 수 있어요</small>'}</p></div></div>
   <div class="kv" style="margin-top:12px"><div><b>${ovr(p)}</b><small>종합</small></div><div><b>${won(p.sal)}</b><small>연봉</small></div>${p.t===-2?'':`<div><b>${p.t===0?moodI(p.mor)+' '+Math.round(p.mor):p.sc?'✅':'❌'}</b><small>${p.t===0?'사기':'스카우팅'}</small></div>`}</div>${p.t!==0&&p.t!==-2?scoutBtn(p):''}
@@ -691,9 +735,9 @@ function tClub(){
   const slots=[...G.rnum];while(slots.length<RN_MAX)slots.push(null);
   const done=GOALS.filter(g=>G.goals[g[0]]).length;
   const cs=V.csub||'fin',CS=[['fin','재정'],['fac','시설'],['staff','코치진'],['goal','목표'],['set','설정']];
-  const part={fin:()=>`  <section class="pn"><h3>티켓 가격<small>홈경기 관중과 수입</small></h3><div class="seg wrap">${TICKET.map(([v,l,d],i)=>`<button data-tix="${i}" aria-pressed="${(G.tix??1)===i}">${l}<br><small style="font-size:11px">${d}</small></button>`).join('')}</div>
-  ${capBar()}<h3 style="margin-top:12px">재정<small>${G.year} 시즌 누적</small></h3>${finTable(G.fin||{},G.lastFin)}</section>`,
-  fac:()=>`  ${G.hard?`<section class="pn"><h3>🔥 하드 모드<small>진행 중</small></h3><p class="muted" style="margin:0;font-size:13px">리그 전체 수준이 높아진 상태예요.</p></section>`:G.hardOk?`<section class="pn"><h3>🔥 하드 모드<small>해금됨</small></h3><p class="muted" style="margin:0 0 8px;font-size:13px">다른 구단 선수 능력치가 오르고 리그 평균이 높아져요. 한 번 옮기면 되돌릴 수 없어요.</p>${V.hardAsk?`<div style="display:flex;gap:8px"><button class="btn w" data-a="hardno" style="flex:1">취소</button><button class="btn g" data-a="hardok" style="flex:1">정말 옮기기</button></div>`:`<button class="btn g" data-a="hard" style="width:100%">하드 모드로 옮기기</button>`}</section>`:''}<section class="pn"><h3>시설 투자</h3><div class="fac">${Object.entries(FACN).map(([k,[i,n,d]])=>{const lv=G.fac[k],c=FCOST[lv];return `<div><img class="fpic" src="${facPic(k,lv)}" alt=""><div><b>${n} <span class="chip">Lv.${lv}</span></b><small>${d}</small></div>${lv>=5?'<span class="chip">최고</span>':`<button class="btn${G.money>=c?'':' w'}" data-up="${k}" ${G.money>=c?'':'disabled'}>${won(c)}</button>`}</div>`}).join('')}</div></section>`,
+  const part={fin:()=>`  <section class="pn">
+  ${capBar()}${(q=>q?`<p style="margin:10px 0 0;font-size:14px">시즌 끝 예상 잔고 <b style="font-weight:400;color:${q.v<0?'var(--red)':'inherit'}">${won(q.v)}</b><br><small class="muted">남은 ${q.left}경기 수입 +${won(q.inc)} · 연봉 −${won(q.pay)} · 지원금 +${won(q.sup)}</small></p>`:'')(finProj())}<h3 style="margin-top:12px">재정<small>${G.year} 시즌 누적</small></h3>${finTable(G.fin||{},G.lastFin)}</section>`,
+  fac:()=>`  ${G.hard?`<section class="pn"><h3>🔥 하드 모드<small>진행 중</small></h3><p class="muted" style="margin:0;font-size:13px">리그 전체 수준이 높아진 상태예요.</p></section>`:G.hardOk?`<section class="pn"><h3>🔥 하드 모드<small>해금됨</small></h3><p class="muted" style="margin:0 0 8px;font-size:13px">다른 구단 선수 능력치가 오르고 리그 평균이 높아져요. 옮기면 축하금 ${won(HARD_PRIZE)}을 받아요. 한 번 옮기면 되돌릴 수 없어요.</p>${V.hardAsk?`<div style="display:flex;gap:8px"><button class="btn w" data-a="hardno" style="flex:1">취소</button><button class="btn g" data-a="hardok" style="flex:1">정말 옮기기</button></div>`:`<button class="btn g" data-a="hard" style="width:100%">하드 모드로 옮기기</button>`}</section>`:''}<section class="pn"><h3>시설 투자</h3><div class="fac">${Object.entries(FACN).map(([k,[i,n,d]])=>{const lv=G.fac[k],c=FCOST[lv];return `<div><img class="fpic" src="${facPic(k,lv)}" alt=""><div><b>${n} <span class="chip">Lv.${lv}</span></b><small>${d}</small></div>${lv>=5?'<span class="chip">최고</span>':`<button class="btn${G.money>=c?'':' w'}" data-up="${k}" ${G.money>=c?'':'disabled'}>${won(c)}</button>`}</div>`}).join('')}</div></section>`,
   staff:()=>`  <section class="pn"><h3>코치진<small>연봉은 경기마다 나눠서 지급 · 샐러리캡 제외</small></h3>${V.hireMsg?`<p class="chip" style="white-space:normal">${esc(V.hireMsg)}</p>`:''}${(staffInit(),Object.entries(STAFF).map(([r,[i,n,d]])=>{const c=G.staff[r];return `<div style="padding:8px 0;border-top:1px dashed #0002"><div style="display:flex;gap:8px;align-items:center"><span class="fi">${i}</span><div style="display:flex;flex-direction:column"><b>${n} ${esc(c.nm)} <span class="chip">Lv.${c.st}</span></b><small class="muted">${d} · 연봉 ${won(CO_SAL[c.st])}</small></div></div>
     <div class="seg" style="width:100%;margin-top:6px">${[1,2,3,4,5].map(l=>`<button data-colv="${r}:${l}" aria-pressed="${c.st===l}">Lv.${l}<small>${won(CO_SAL[l])}</small></button>`).join('')}</div></div>`}).join(''))}
   <p class="muted" style="font-size:12px;margin:6px 0 0">레벨이 높을수록 실력이 좋아요. 레벨은 연봉을 바꾸면 바로 바뀌어요.</p></section>
@@ -701,19 +745,7 @@ function tClub(){
   goal:()=>`  <section class="pn"><h3>구단 목표<small>${done}/${GOALS.length} 달성</small></h3>${GOALS.map(g=>{const d=G.goals[g[0]];return `<div class="goal${d?' ok':''}"><span>${d?'✅':pxi('🎯')}</span><div><b>${g[1]}</b><small>${g[2]}${d?` · ${d.y} 달성`:` · 보상 ${g[4][0]?won(g[4][0])+' · ':''}팬 +${g[4][1]}`}</small></div></div>`}).join('')}</section>
   <section class="pn"><h3>영구결번<small>구단 레전드의 등번호 · ${G.rnum.length}/${RN_MAX}</small></h3><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${slots.map(jers).join('')}</div>
   <p class="muted" style="margin:8px 0 0;font-size:13px">${CK()}에서 ${RN_MIN}시즌 이상 뛴 선수가 은퇴를 알리면, 그 메일에서 영구결번 여부를 정해요. 최대 ${RN_MAX}명까지예요.</p></section>`,
-  set:()=>`  <section class="pn"><h3>설정</h3><div class="setr"><span>직접 플레이 난이도</span><div class="seg" style="flex:none;white-space:nowrap">${['쉬움','보통','프로'].map((l,i)=>`<button data-diff="${i}" aria-pressed="${(G.diff||0)===i}">${l}</button>`).join('')}</div></div>
-  <div class="setr"><span>배경색</span><div class="bgsw">${BGS.map(([k,l,c])=>`<button data-bg="${k}" aria-label="${l}" title="${l}" aria-pressed="${bgCur()===k}" style="background:${c||'#8fd3ff'}"></button>`).join('')}</div></div>
-  <div class="setr"><span>효과음</span><button class="btn w" data-a="mute">${G.mute?'꺼짐':'켜짐'}</button></div>
-  <div class="setr"><span>문의하기</span><a class="btn w" href="https://pixelbaseball.github.io/contact.html?v=${encodeURIComponent(VER)}" target=_blank rel=noopener>문의하기</a></div>
-  <div class="setr"><span>약관·정책</span><span style="font-size:14px"><a href="https://pixelbaseball.github.io/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="https://pixelbaseball.github.io/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></span></div>
-  ${St.native&&!isU14()?`<div class="setr"><span>광고 동의</span><button class="btn w" data-a="adconsent">다시 고르기</button></div>`:''}
-  ${St.native?`<div class="setr"><span>구매 복원</span><button class="btn w" data-a="restore">복원하기</button></div>`:''}
-  <button class="btn w" data-a="totitle" style="width:100%;margin-top:12px">타이틀로</button><p class="muted" style="font-size:13px;margin:8px 0 0">진행 상황은 이 브라우저에 자동 저장돼요.</p></section>
-  <section class="pn save"><h3>저장 코드<small>다른 기기·브라우저로 옮기기</small></h3>${V.saveMsg?`<p class="chip" style="white-space:normal">${esc(V.saveMsg)}</p>`:''}
-  <div class="ctl"><button class="btn" data-a="copysave">저장 코드 복사</button><button class="btn w" data-a="showcode">${V.showCode?'코드 숨기기':'코드 보기'}</button></div>
-  ${V.showCode?`<textarea readonly>${esc(exportSave())}</textarea>`:''}
-  <p class="muted" style="font-size:13px;margin:10px 0 4px">불러오기: 복사해 둔 코드를 붙여넣고 누르세요. 지금 진행 중인 커리어는 덮어써져요.</p>
-  <textarea id="imp" placeholder="저장 코드 붙여넣기"></textarea><button class="btn w" data-a="importsave" style="width:100%;margin-top:6px">이 코드로 불러오기</button></section>`}[cs]();
+  set:setPanel}[cs]();
   return `<button class="btn g" data-tab="shop" style="width:100%">💎 다이아 상점 · 보유 ${G.gem}</button><section class="pn"><div style="display:flex;gap:12px;align-items:center">${badge(0,1)}<div><b style="font-weight:400;font-size:20px">${CN()}</b><div class="muted" style="font-size:14px">구단주 겸 단장 겸 감독 ${esc(G.mgr.nm)} · ${G.year-2026}년차</div></div></div>
   <div class="kv" style="margin-top:12px"><div><b>${won(G.money)}</b><small>운영 자금</small></div><div><b>${won(pay)}</b><small>연봉 총액</small></div><div><b>${Math.round(G.fans)}</b><small>팬 열기</small></div></div></section>
   <div class="seg scroll csub">${CS.map(([k,l])=>`<button data-csub="${k}" aria-pressed="${cs===k}">${l}</button>`).join('')}</div>
@@ -773,7 +805,7 @@ function vLive(){
 }
 function startLive(){paintLive();clearInterval(lT);lT=setInterval(tick,800)}
 function stopLive(){clearInterval(lT)}
-function tick(){if(!LG||LG.over)return;for(let i=0;i<speed;i++){if(!LG.over)autoPA(LG)}paintLive()}
+function tick(){if(!LG||LG.over)return;for(let i=0;i<speed;i++){if(!LG.over)autoPA(LG)}if(!LG.over)liveSave(LG,'hl',LG.t[1]===0?1:0);paintLive()}
 function paintLive(){
   const g=LG,a=g.t[0],h=g.t[1],n=Math.max(9,g.line[0].length);
   const cells=i=>{let s='';for(let k=0;k<n;k++){const v=g.line[i][k];s+=`<td>${v===undefined?'':v}</td>`}return s};
@@ -782,11 +814,11 @@ function paintLive(){
   <tr><td>${badge(h)} ${TEAMS[h].ab}</td>${cells(1)}<td class="rr">${g.sc[1]}</td><td>${g.hits[1]}</td></tr></table>`;
   const bt=g.half,ft=1-bt,nb=G.P[g.lu[bt][g.bi[bt]%9]],pp=G.P[g.cur[ft].id];
   $('#mu').innerHTML=g.over?`<b style="font-weight:400;font-size:18px">경기 종료</b><span>${g.sc[0]} : ${g.sc[1]}</span>`:
-   `<div class="px" style="font-size:9px">${g.inn}회${g.half?'말':'초'} · ${g.outs}아웃</div>
+   `<div class="px" style="font-size:9px">${g.inn}회${g.half?'말':'초'}</div><div class="lout">OUT <b>${'●'.repeat(g.outs)}<i>${'●'.repeat(3-g.outs)}</i></b></div>
    <div class="who"><img class="av${tierC(pp)}" src="${av(pp)}" alt=""><div><small class="muted">투수</small><br>${esc(pp.nm)}<br><small class="muted">${g.cur[ft].pc}구</small></div></div>
    <div class="who"><img class="av${tierC(nb)}" src="${av(nb)}" alt=""><div><small class="muted">다음 타자</small><br>${esc(nb.nm)}<br><small class="muted">${avg(nb.s)}</small></div></div>`;
   $('#feed').innerHTML=g.feed.slice(-60).reverse().map(x=>`<p class="${x.c||''}${/점!|끝내기/.test(x.t)?' sc':''}">${esc(x.t)}</p>`).join('');
-  $('#ctl').innerHTML=g.over?`<button class="btn g" data-a="post">경기 결과 보기</button>`:`${[1,2,4].map(s=>`<button class="btn ${speed===s?'':'w'}" data-sp="${s}">×${s}</button>`).join('')}<button class="btn w" data-a="skip">끝까지</button>`;
+  $('#ctl').innerHTML=g.over?`<button class="btn g" data-a="post">경기 결과 보기</button>`:`${[1,2,4].map(s=>`<button class="btn ${speed===s?'':'w'}" data-sp="${s}">×${s}</button>`).join('')}<button class="btn w" data-a="skip">끝까지</button><button class="btn g" style="flex-basis:100%" data-a="live2play">직접 하기</button>`;
   drawField(g);
 }
 function drawField(g){
@@ -825,9 +857,22 @@ function vPost(){
 
 // ================= 입력 =================
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-agr],[data-age],[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-calm],[data-cald],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-diff],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-tix],[data-rec],[data-reck],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-trd],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-fsl],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
+  const t=e.target.closest('[data-wk],[data-agr],[data-age],[data-cl],[data-bg],[data-ldp],[data-rvp],[data-shi],[data-stp],[data-stq],[data-stm],[data-sts],[data-rtp],[data-csub],[data-news],[data-luv],[data-simto],[data-calm],[data-cald],[data-a],[data-tab],[data-mail],[data-p],[data-sq],[data-pnx],[data-sel],[data-sp],[data-team],[data-focus],[data-up],[data-act],[data-rn],[data-rs],[data-rl],[data-fa],[data-dp],[data-pm],[data-pt],[data-tf],[data-hire],[data-trade],[data-give],[data-ext],[data-rec],[data-reck],[data-buy],[data-gem],[data-use],[data-rad],[data-cash],[data-zc],[data-mf],[data-mmore],[data-mnav],[data-pc],[data-ppos],[data-pbat],[data-pthr],[data-prnd],[data-trc],[data-trd],[data-xs],[data-xt],[data-fsp],[data-fst],[data-fsg],[data-rel],[data-xpf],[data-scout],[data-fsl],[data-scc],[data-colv],[data-hofon],[data-hofp]');if(!t)return;
   const d=t.dataset;
-  if(d.agr){try{localStorage.setItem(SAVE+'_agree',JSON.stringify({v:1,d:new Date().toISOString().slice(0,10)}))}catch(e){}render();return}
+  if(d.cl){const c=d.cl,n=+d.n;
+    if(c==='open'){if(V.v!=='cloud')V.clBack=V.v;V.v='cloud';clOpen();return}
+    if(c==='back'){V.v=V.clBack||'title';render();return}
+    if(c==='login'){if(isU14()&&!clGdn()){V.gdnAsk=1;render();return}clLogin();return}
+    if(c==='guest'){try{localStorage.setItem(SAVE+'_lg','guest')}catch(e){}render();return}
+    if(c==='gno'){V.gdnAsk=0;render();return}
+    if(c==='gok'){V.gdnAsk=0;clPut(CL_GK,{v:1,d:new Date().toISOString().slice(0,10)});clLogin();return}
+    if(c==='logout'){askCf('로그아웃','아직 서버에 안 올라간 저장을 먼저 올리고 로그아웃해요.<br>이 기기 세이브는 그대로 남아요.','로그아웃',async()=>{try{await clFlush()}catch(e){}clSignOut();toast('로그아웃했어요');if(V.v==='cloud')V.v=V.clBack||'title';render()});return}
+    if(c==='del'){askCf('계정 삭제','서버에 있는 세이브가 모두 지워지고 로그아웃돼요. 되돌릴 수 없어요.<br>이 기기의 세이브와 다이아는 남아요.','계정 삭제',()=>clDeleteMe().then(()=>toast('계정을 삭제했어요. 이 기기 세이브는 그대로예요'),()=>toast('삭제하지 못했어요. 잠시 뒤 다시 해 주세요')).then(render));return}
+    if(c==='pull'||c==='push'){if(d.ask&&!ask2('cl'+c+n))return;
+      clPick(n,c).then(r=>toast({ok:c==='pull'?'서버 세이브를 불러왔어요':'서버에 올렸어요',none:'서버에 세이브가 없어요',bad:'서버 세이브를 읽지 못했어요. 이 기기 세이브는 그대로예요'}[r]||'서버에 연결하지 못했어요')).then(clOpen);return}
+    return}
+  if(d.agr){const c=V.agC=V.agC||{};if(d.agr==='all'){const on=!(c.t&&c.p);c.t=c.p=on}else if(d.agr==='14p'||d.agr==='u14')c.a=d.agr;else if(d.agr!=='ok')c[d.agr]=!c[d.agr];
+    else if(c.t&&c.p&&c.a){const v={v:1,d:new Date().toISOString().slice(0,10)};try{localStorage.setItem(SAVE+'_agree',JSON.stringify(v));localStorage.setItem(SAVE+'_age',c.a);if(c.a==='u14')localStorage.setItem(SAVE+'_gdn',JSON.stringify(v))}catch(e){}St.consent()}render();return}
   if(d.age){try{localStorage.setItem(SAVE+'_age',d.age==='u14'?'u14':'14p')}catch(e){}St.consent();render();return}
   if(d.bg){bgSet(d.bg);render();return}
   if(d.hofon!=null){if(!hofToggle(d.hofon))toast(`명예의 전당에는 ${HOF_MAX}명까지 등록할 수 있어요. 먼저 한 명을 내려 주세요`);V.hofL=hofLocal();render();return}
@@ -838,7 +883,6 @@ app.addEventListener('click',e=>{
   if(d.trade){V.tab='trade';V.tradeT=+d.trade;V.give=[];V.tradeMsg='';render();scrollTo(0,0);return}
   if(d.give){const id=+d.give;V.give=V.give||[];if(G.P[id]&&(G.P[id].foreign||retiring(G.P[id])))return;if(V.give.includes(id))V.give=V.give.filter(x=>x!==id);else if(V.give.length<3)V.give.push(id);V.tradeMsg='';render();return}
   if(d.ext){V.extMsg=extend(V.pid,+d.ext);render();return}
-  if(d.tix!==undefined){G.tix=+d.tix;save();render();return}
   if(d.tf){const p=G.P[V.pid];if(p){p.tf=d.tf;plog(p,`훈련 방침: ${(isP(p)?TF_P:TF_B)[d.tf][0]}`);save()}render();return}
   if(d.hire!==undefined){V.hireMsg=hire(+d.hire)||'';render();return}
   if(d.a&&PL&&V.v==='play'){playAct(d.a,d);return}
@@ -866,12 +910,13 @@ app.addEventListener('click',e=>{
   if(d.p){navPush();V.from=['team','trade','records'].includes(V.tab)?'table':V.tab;V.tab='player';V.pid=+d.p;V.v='hub';render();scrollTo(0,0);return}
   if(d.a==='goback'){navBack();return}
   if(d.luv){V.luv=d.luv;render();return}
+  if(d.wk!==undefined){const n=wkTake(+d.wk);if(n)toast(`💎 ${n} 주간 미션 보상`);render();return}
+  if(d.pnx){const l=sqSibs(G.P[V.pid]),i=l.indexOf(V.pid);if(i>=0){V.pid=l[(i+ +d.pnx+l.length)%l.length];V.trOpen=null;render()}return}
   if(d.sq){if(d.sq==='lu')guide('lineup');V.sq=d.sq;V.sel=null;render();return}
   if(d.sp){speed=+d.sp;paintLive();return}
   if(d.pm){V.pmode=d.pm;render();return}
   if(d.focus!==undefined){guide('scout');G.focus=+d.focus;save();render();return}
-  if(d.up){upgrade(d.up);render();return}
-  if(d.diff!==undefined){G.diff=+d.diff;save();render();return}
+  if(d.up){const k=d.up,c=FCOST[G.fac[k]];if(c==null)return;askCf(`${FACN[k][1]} Lv.${G.fac[k]+1}`,`운영 자금 <b>${won(c)}</b>을 써서 시설을 올려요.<br>남는 돈 ${won(G.money-c)}`,'투자하기',()=>{upgrade(k);render()});return}
   if(d.rn){retireNum(G.P[+d.rn]);save();render();return}
   if(d.rs){resign(+d.rs,true);save();render();return}
   if(d.rl){resign(+d.rl,false);save();render();return}
@@ -916,7 +961,7 @@ app.addEventListener('click',e=>{
   if(a==='tutskip'){tutEnd();render();return}
   if(a==='relno'){V.relAsk=null;render();return}
   if(a==='relok'){const id=V.relAsk;V.relAsk=null;V.xMsg=releaseP(id);toast(V.xMsg);render();return}
-  if(a==='capup'){V.xMsg=buyCap();toast(V.xMsg);render();return}
+  if(a==='capup'){const c=capCost();askCf(`샐러리캡 +${won(CAP_STEP)}`,`운영 자금 <b>${won(c)}</b>을 써서 샐러리캡을 ${won(capNow())} → ${won(capNow()+CAP_STEP)}${ro(won(capNow()+CAP_STEP))} 늘려요.<br>남는 돈 ${won(G.money-c)}`,'늘리기',()=>{V.xMsg=buyCap();toast(V.xMsg);render()});return}
   if(a==='torel'){V.tab='xfer';V.xsub='mine';render();scrollTo(0,0);return}
   if(a==='scauto'){V.xMsg=scAutoStart();toast(V.xMsg);render();return}
   if(a==='hard'){V.hardAsk=1;render();return}
@@ -929,7 +974,10 @@ app.addEventListener('click',e=>{
   if(a==='ksx'){G.ksPop=0;save();render();return}
   if(a==='fsgo'){V.xMsg=fsRequest(V.fsPos||'SP',V.fsTier||'mid',V.fsLv||3);render();return}
   if(a==='new'){let n=0;for(let i=1;i<=SLOTS&&!n;i++)if(!slotInfo(i))n=i;if(n){SLOT=n;V.v='new1'}else{V.slotNew=1;V.v='slots'}render();return}
+  if(a==='tset'||a==='tsetx'){V.tset=a==='tset';render();return}
   if(a==='slots'){V.slotNew=0;V.v='slots';render();return}
+  if(a==='cont1'){let b=0,bt=-1;for(let n=1;n<=SLOTS;n++){const i=slotInfo(n);if(i&&(i.at||0)>bt){b=n;bt=i.at||0}}   // 마지막으로 저장한 슬롯
+    if(b&&load(b)){V.v='hub';V.tab='home'}else{V.slotNew=0;V.v='slots'}render();scrollTo(0,0);return}
   if(a==='ach'){V.v='ach';render();scrollTo(0,0);return}
   if(a==='hof'){V.v='hall';V.hofTab=V.hofTab||'all';V.hofSel=null;V.hofL=hofScan();render();scrollTo(0,0);if(V.hofTab==='all')hofLoad();return}
   if(a==='hofme'||a==='hofall'){V.hofTab=a==='hofme'?'me':'all';V.hofSel=null;render();if(V.hofTab==='all'&&(!V.hofR||V.hofR.st!=='ok'))hofLoad();return}
@@ -937,13 +985,18 @@ app.addEventListener('click',e=>{
   if(a==='hofx'){if(e.target.closest('.hofx-in')&&!e.target.closest('.hofx-x'))return;V.hofSel=null;render();return}
   if(a==='slot'){if(load(+d.n)){V.v='hub';V.tab='home'}else toast('❌ 이 저장을 읽지 못했어요');render();return}
   if(a==='slotnew'){const n=+d.n;if(slotInfo(n)&&!ask2('new'+n))return;SLOT=n;V.slotNew=0;V.v='new1';render();return}
-  if(a==='slotdel'){const n=+d.n;if(!ask2('del'+n))return;delSlot(n);if(!hasSave()){V.v='title'}render();return}
+  if(a==='cfno'){V.cf=null;render();return}
+  if(a==='attok'){const n=attTake();if(n)toast(`💎 ${n} 출석 보상`);render();return}
+  if(a==='mailall'){G.mail.forEach(m=>{if(!m.req)m.rd=true});save();render();return}
+  if(a==='lvgo'||a==='lvauto'){const o=liveGet();if(!o){liveClear();render();return}if(a==='lvgo'){resumePlay(o);return}liveAuto(o);V.tab='home';render();scrollTo(0,0);return}
+  if(a==='cfok'){const f=V.cf&&V.cf.go;V.cf=null;if(f)f();else render();return}
+  if(a==='slotdel'){const n=+d.n,m=slotInfo(n)||{};askCf(`저장 ${n} 삭제`,`<b>${esc(m.club||'이 세이브')}</b>의 진행이 모두 사라지고 되돌릴 수 없어요.${typeof clSignedIn==='function'&&clSignedIn()?' 서버에 백업된 이 슬롯도 함께 지워져요.':''}<br>다이아는 남아서 다른 슬롯에서 쓸 수 있어요.`,'삭제',()=>{delSlot(n);if(typeof clDelSlot==='function')clDelSlot(n);if(!hasSave()){V.v='title'}render()});return}
   if(a==='ftitle'){V.v='title';render();return}
   if(a==='title'||a==='totitle'){V.v='title';render();return}
   if(a==='hair'){V.mgr.nm=($('#mnm')||{}).value||V.mgr.nm;V.mgr.ap=Object.fromEntries(MF.map(([k,,n])=>[k,Math.floor(Math.random()*n)]));render();return}
   if(a==='mf'){V.mgr.nm=($('#mnm')||{}).value||V.mgr.nm;const f=mgrFace0(),n=MF.find(x=>x[0]===t.dataset.k)[2];f[t.dataset.k]=((f[t.dataset.k]||0)+(+t.dataset.d)+n)%n;render();return}
-  if(a==='n1'){const nm=($('#mnm').value||'').trim();if(!nm){$('#mnm').focus();$('#mnm').placeholder='이름을 적어주세요';return}V.mgr.nm=nm;V.v='story';V.storyI=0;render();scrollTo(0,0);return}
-  if(a==='snext'){if((V.storyI||0)<STORY.length-1){V.storyI++;render()}else{V.v='new2';render();scrollTo(0,0)}return}
+  if(a==='n1'){const nm=($('#mnm').value||'').trim();if(!nm){$('#mnm').focus();$('#mnm').placeholder='이름을 적어주세요';return}V.mgr.nm=nm;let sk=0;try{sk=localStorage.getItem(SAVE+'_story')}catch(e){}V.v=sk?'new2':'story';V.storyI=0;render();scrollTo(0,0);return}   // 이야기는 처음 커리어에서만, 두 번째부터 바로 구단 계약
+  if(a==='snext'||a==='sskip'){if(a==='snext'&&(V.storyI||0)<STORY.length-1){V.storyI++;render()}else{try{localStorage.setItem(SAVE+'_story','1')}catch(e){}V.v='new2';render();scrollTo(0,0)}return}
   if(a==='sprev'){if(V.storyI>0){V.storyI--;render()}else{V.v='new1';render()}return}
   if(a==='story0'){V.v='story';V.storyI=STORY.length-1;render();return}
   if(a==='club'){clubRead();V.club[d.k]=d.k==='sh'?+d.v:d.v;applyClub(V.club);const y=scrollY;render();scrollTo(0,y);return}
@@ -963,15 +1016,15 @@ app.addEventListener('click',e=>{
   if(a==='golu'){guide('lineup');V.v='hub';V.tab='squad';V.sq='lu';render();scrollTo(0,0);return}
   if(a==='adconsent'){St.privacyForm();return}
   if(a==='restore'){St.restore();return}
-  if(a==='mute'){G.mute=!G.mute;save();render();return}
+  if(a==='mute'){doptSet('m',!isMute());render();return}
+  if(a==='bgmt'){doptSet('b',bgmOn());if(bgmOn())bgmStart();else bgmStop();render();return}
+  if(a==='vibt'){doptSet('v',!noVib());render();if(!noVib())vib(30);return}
   if(a==='cheap'){V.chMsg=cheapSign(+d.v);render();return}
-  if(a==='tradego'){V.tradeMsg=doTrade(V.tradeT,V.give||[]);if(V.tradeMsg.startsWith('✅')){V.give=[];V.pid=V.tradeT;V.tab='player'}render();return}
+  if(a==='tradego'){askCf('트레이드 제안','상대가 받아들이면 바로 성사되고 되돌릴 수 없어요.','제안하기',()=>{V.tradeMsg=doTrade(V.tradeT,V.give||[]);if(V.tradeMsg.startsWith('✅')){V.give=[];V.pid=V.tradeT;V.tab='player'}render()});return}
   if(a==='guideoff'){G.guide=G.guide||{};G.guide.off=1;save();render();return}
-  if(a==='copysave'){const t=exportSave();try{navigator.clipboard.writeText(t).then(()=>{V.saveMsg='📋 저장 코드를 복사했어요. 메모장 등에 붙여넣어 보관하세요.';render()},()=>{V.saveMsg='복사가 막혀 있어요. 아래 칸의 코드를 직접 길게 눌러 복사하세요.';V.showCode=1;render()})}catch(e){V.saveMsg='아래 칸의 코드를 직접 복사하세요.';V.showCode=1;render()}return}
-  if(a==='showcode'){V.showCode=!V.showCode;render();return}
-  if(a==='importsave'){const ta=document.getElementById('imp');V.saveMsg=importSave(ta?ta.value:'');render();return}
   if(a==='dauto'){draftAuto();save();render();return}
   if(a==='play'){guide('play');ac();startPlay(V.pmode||'hl');return}
+  if(a==='live2play'){if(LG&&!LG.over){ac();liveToPlay()}return}
   if(a==='watch'||a==='quick'){
     const m=curM();LG=newGameSim(m.h,m.a,true);say(LG,`— 1회초 ${TEAMS[m.a].ab} 공격 —`,'h');
     if(a==='quick'){runSim(LG);ourDone(LG);V.v='post'}else{speed=1;V.v='live'}
@@ -1026,7 +1079,7 @@ function tNews(){const ns=G.news||[];ns.forEach(x=>x.rd=1);
   const top=ns[0],front=top?`<section class="pn paper" data-news="0" style="cursor:pointer"><div class="mast"><b>픽셀리그 일보</b><small>${top.y} · ${fDs(top.d)}</small></div><h2>${esc(top.t)}</h2><img class="press" src="${top.art?pressPhoto(top.art,'n'+(top.id||top.t)):newsPhoto(top)}" alt=""><p class="muted" style="margin:6px 0 0;font-size:12px">${top.art?'사진 기사 · 눌러서 전문 보기':'1면 기사'}</p></section>`:'';
   return `<button class="btn w" data-tab="home" style="align-self:flex-start">← 홈</button>${front}<section class="pn"><h3>지난 기사<small>${Math.max(0,ns.length-1)}개</small></h3>${ns.map((x,i)=>i===0?'':`<button class="goal nwi" data-news="${i}"><span>${pxi(x.ic)}</span><div><b style="font-size:14px">${esc(x.t)}</b><small>${x.y} · ${fDs(x.d)}${x.art?' · 📸 사진 기사':''}</small></div></button>`).join('')||'<p class="muted" style="margin:0">지난 기사가 없어요.</p>'}</section>`}
 
-function finTable(f,last){const rows=[['gate','입장 수입'],['bonus','승리 보너스·중계'],['sponsor','스폰서'],['support','모기업 지원금'],['salary','선수 연봉'],['staff','코치 연봉·영입'],['facility','시설 투자'],['fa','FA 계약금'],['gem','다이아 환전'],['goal','구단 목표 보상']];
+function finTable(f,last){const rows=[['gate','입장 수입'],['bonus','승리 보너스·중계'],['sponsor','스폰서'],['support','모기업 지원금'],['salary','선수 연봉'],['staff','코치 연봉·영입'],['facility','시설 투자'],['fa','FA 계약금'],['gem','다이아 환전'],['goal','구단 목표 보상'],['hard','하드 모드 축하금']];
   const v=(o,k)=>o&&o[k]?won(o[k]):'-',tot=o=>o?Object.entries(o).filter(([k])=>k!=='y').reduce((a,[,x])=>a+x,0):0;
   return `<div class="scroll"><table class="tbl"><tr><th>항목</th><th>올해</th><th>${last?last.y:'지난'} 시즌</th></tr>${rows.map(([k,l])=>`<tr><td>${l}</td><td>${v(f,k)}</td><td>${v(last,k)}</td></tr>`).join('')}<tr><td><b style="font-weight:400">합계</b></td><td>${won(tot(f))}</td><td>${last?won(tot(last)):'-'}</td></tr></table></div>`}
 
@@ -1058,10 +1111,6 @@ function cmpGrid(a,b,extra){const keys=isP(a)&&isP(b)?PA:!isP(a)&&!isP(b)?BA:nul
   const info=extra?`<div class="lb">오버롤</div><div class="cv">${Math.round(ovrView(a))}</div><div class="cv">${Math.round(ovrView(b))}</div><div class="lb">연봉</div><div class="cv">${won(a.sal)}</div><div class="cv">${won(b.sal)}</div><div class="lb">남은 계약</div><div class="cv">${a.yrs}년</div><div class="cv">${b.yrs}년</div>`:'';
   return `<div class="cmpg"><div></div>${head(a)}${head(b)}${info}${Object.entries(all).map(([k,l])=>`<div class="lb">${l}</div>${bar(a,k)}${bar(b,k)}`).join('')}</div>${keys?'':'<p class="muted" style="font-size:13px">타자와 투수라 세부 능력치는 비교하지 않아요.</p>'}`}
 function guide(k){if(!G)return;G.guide=G.guide||{};if(!G.guide[k]){G.guide[k]=1;save()}}
-function exportSave(){const j=JSON.stringify(G);return 'PXB1:'+btoa(unescape(encodeURIComponent(j)))}
-function importSave(t){t=(t||'').trim();if(!t.startsWith('PXB1:'))return '올바른 저장 코드가 아니에요 (PXB1:로 시작해야 해요).';
-  try{const d=JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))));if(!d.P||!d.teams)throw 0;const k=slotKey(SLOT),bak=localStorage.getItem(k);localStorage.setItem(k,JSON.stringify(d));if(!load()){if(bak)localStorage.setItem(k,bak);load();throw 0}save();for(const k in avc)delete avc[k];clearSprites();V.tab='home';return `✅ ${G.mgr.nm} 감독의 ${G.year} 시즌을 불러왔어요.`}
-  catch(e){return '코드를 읽지 못했어요. 끝까지 다 복사했는지 확인해 주세요.'}}
 
 function draftRerollBtn(){if(!canDraftReroll())return '';return `<button class="btn w" data-use="draft" style="width:100%;margin:0 0 8px" ${G.inv.draft<1?'disabled':''}>🔄 드래프트 후보 다시 뽑기 <small>(보유 ${G.inv.draft}개)</small></button>`}
 // 확률형 아이템 확률 표시 (특성 뽑기: core.js pickTrait / useTrait, 존: useZone, 드래프트: DRAFT_PROB)
@@ -1080,7 +1129,7 @@ function shopProb(k){const T=(h,r)=>`<table class="ptab"><tr>${h.map(x=>`<th>${x
 function tShop(){
   return `<button class="btn w" data-tab="club" style="align-self:flex-start">← 구단</button>
   <section class="pn"><h3>💎 다이아 상점<small>보유 💎 ${G.gem}</small></h3>
-  <div class="gems">${GEM_PK.map(([n,pr],i)=>`<button class="gemb" data-gem="${i}"><b>💎 ${n.toLocaleString()}</b><small>${St.price('gem_'+n)||pr}</small></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:12px;line-height:1.5">결제한 다이아는 지금 연 저장 슬롯에 들어가요. 앱을 지우면 저장과 남은 다이아가 사라져요(광고 제거는 구매 복원으로 되살릴 수 있어요). 사용하지 않은 다이아는 구매 후 7일 안에 구글 플레이에서 환불을 요청할 수 있어요.</p></section>
+  <div class="gems">${GEM_PK.map(([n,pr],i)=>`<button class="gemb" data-gem="${i}">${(gemPool().fp||[]).includes(n)?'':'<em class="gx2">첫 구매 2배</em>'}<b>💎 ${n.toLocaleString()}</b>${gemBonus(i)>=5?`<i class="gbo">+${gemBonus(i)}% 더</i>`:''}<small>${St.price('gem_'+n)||pr}</small></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:12px;line-height:1.5">다이아는 모든 저장 슬롯이 같이 써요. 게스트로 하다 앱을 지우면 남은 다이아가 사라져요 — 구글 로그인하면 세이브와 함께 서버에 보관돼요(광고 제거는 구매 복원으로 되살릴 수 있어요). 사용하지 않은 다이아는 구매 후 7일 안에 구글 플레이에서 환불을 요청할 수 있어요.</p></section>
   <section class="pn"><h3>🚫 광고 제거<small>${noAds()?'구매 완료':NOAD_PR}</small></h3><div class="shopit"><span class="ic">🚫</span><div><b>광고 없이 플레이</b><small>일정 건너뛰기 광고가 영원히 사라져요. 저장 슬롯 3칸 모두 적용돼요.</small></div><button class="btn g" data-a="noad" ${noAds()?'disabled':''} >${noAds()?'✅ 적용 중':St.price('no_ads')||NOAD_PR}</button></div></section>
   ${radOn()?`<section class="pn"><h3>🎬 광고 보고 받기<small>오늘 ${radLeft('gem')}/${RADS.gem.n}회 남음</small></h3><div class="shopit"><span class="ic">💎</span><div><b>다이아 ${RADS.gem.v}개</b><small>${noAds()?'광고 제거 구매자: 광고 없이 바로 받아요.':'짧은 광고를 보면 다이아를 드려요. 하루 '+RADS.gem.n+'번까지.'}</small></div><button class="btn g" data-rad="gem" ${radCan('gem')?'':'disabled'}>🎬 받기</button></div></section>`:''}
   <section class="pn"><h3>💰 구단 자금<small>보유 ${won(G.money)}</small></h3><div class="gems" style="grid-template-columns:1fr 1fr 1fr">${CASH_PK.map(([g,m,bo],i)=>`<button class="gemb" data-cash="${i}" ${G.gem<g?'disabled':''}><b>${won(m)}</b>${bo?`<small style="color:#d9480f;font-weight:700">+보너스 ${won(bo)}</small>`:''}<small>💎 ${g}</small></button>`).join('')}</div></section>
@@ -1099,8 +1148,27 @@ const STORY=[
  ['그래도 남은 사람들','관중석엔 빈자리가 더 많았지만, 매 경기 낡은 팀 모자를 쓰고 오는 사람들이 있었어요. "언젠가 다시 가을야구를 보고 싶다." 이 도시 사람들의 오래된 소원이에요.'],
  ['그리고 당신','단돈 1원, 빚을 모두 떠안는 조건으로 당신이 구단을 인수했어요. 오늘부터 감독이자 단장이자 구단주. 이 팀의 모든 결정은 당신 몫이에요.'],
  ['남은 것들','10년째 팀을 지킨 35세 원클럽맨 1루수, 이름 없는 선수들, 그리고 전 구단주가 떠나기 전 마지막으로 계약해 둔 고교 유망주 두 명. 이 둘이 새 구단의 미래가 될 거예요. 팀 이름과 엠블럼은 이제 당신이 정해요.']];
+// 다이아 묶음 보너스 % = (개수÷원가 15원 기준 개수) − 100. 예: 6,500개 66,000원 → 66,000÷15=4,400개 대비 +48%
+function gemBonus(i){const w=s=>+s.replace(/\D/g,''),[n,pr]=GEM_PK[i],[n0,p0]=GEM_PK[0];return Math.round(n/(w(pr)*n0/w(p0))*100-100)}
+// 회원번호: 기기 id(hofDev)를 해시해 8자리로(원래 id는 안 보여 줌). 문의 폼의 버전 칸에 같이 보냄
+const memNo=()=>admHash(hofDev()).padStart(8,'0').toUpperCase();
+// 설정 화면(구단 → 설정, 처음 화면 ⚙️ 창 둘 다)
+function setPanel(){return `  <section class="pn"><h3>설정</h3>
+  <div class="setr"><span>배경색</span><div class="bgsw">${BGS.map(([k,l,c])=>`<button data-bg="${k}" aria-label="${l}" title="${l}" aria-pressed="${bgCur()===k}" style="background:${c||'#8fd3ff'}"></button>`).join('')}</div></div>
+  <div class="setr"><span>효과음</span><button class="btn w" data-a="mute">${isMute()?'꺼짐':'켜짐'}</button></div>
+  <div class="setr"><span>배경음악</span><button class="btn w" data-a="bgmt">${bgmOn()?'켜짐':'꺼짐'}</button></div>
+  <div class="setr"><span>진동</span><button class="btn w" data-a="vibt">${noVib()?'꺼짐':'켜짐'}</button></div>
+  <div class="setr"><span>회원번호</span><b class="px" style="font-size:12px">${memNo()}</b></div>
+  <div class="setr"><span>문의하기</span><a class="btn w" href="https://pixelbaseball.github.io/contact.html?v=${encodeURIComponent(VER+' #'+memNo())}" target=_blank rel=noopener>문의하기</a></div>
+  <div class="setr"><span>약관·정책</span><span style="font-size:14px"><a href="https://pixelbaseball.github.io/terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="https://pixelbaseball.github.io/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></span></div>
+  ${St.native&&!isU14()?`<div class="setr"><span>광고 동의</span><button class="btn w" data-a="adconsent">다시 고르기</button></div>`:''}
+  ${St.native?`<div class="setr"><span>구매 복원</span><button class="btn w" data-a="restore">복원하기</button></div>`:''}
+  ${G&&V.v==='hub'?`<button class="btn w" data-a="totitle" style="width:100%;margin-top:12px">타이틀로</button>`:''}<p class="muted" style="font-size:13px;margin:8px 0 0">진행 상황은 이 기기에 자동 저장돼요.</p></section>
+  ${`<section class="pn"><h3>계정<small>구글 계정 · 클라우드 세이브</small></h3>${clSignedIn()?`<div class="setr"><span>${esc((clUser()||{}).email||'구글 계정')}</span><button class="btn w" data-cl="logout">로그아웃</button></div>
+  <button class="btn g" data-cl="open" style="width:100%">☁️ 클라우드 세이브</button><button class="btn w" data-cl="del" style="width:100%;margin-top:8px">계정 삭제</button>`
+  :`<p class="muted" style="font-size:13px;margin:0 0 8px">연결하면 세이브를 서버에 백업하고 다른 기기에서 이어 할 수 있어요.</p><button class="btn g" data-cl="login" style="width:100%">구글 계정 연결</button>`}</section>`}`}
 function vStory(){const i=V.storyI||0,[h,t]=STORY[i];
-  return `<div class="wiz"><div class="pn story"><div style="display:flex;justify-content:center;margin:4px 0 12px"><span class="bd l" style="background:#fff" aria-hidden="true">⚾</span></div>
+  return `<div class="wiz"><div class="pn story" style="position:relative">${i<STORY.length-1?'<button class="btn w sskip" data-a="sskip">건너뛰기</button>':''}<div style="display:flex;justify-content:center;margin:4px 0 12px"><span class="bd l" style="background:#fff" aria-hidden="true">⚾</span></div>
   <h2 style="text-align:center">${h}</h2><p style="font-size:16px;line-height:1.7;margin:10px 0 16px">${t}</p>
   <div style="display:flex;justify-content:center;gap:6px;margin-bottom:14px">${STORY.map((_,k)=>`<span style="width:8px;height:8px;border-radius:2px;background:${k===i?'#3fbf6b':'#0002'}"></span>`).join('')}</div>
   <button class="btn g" style="width:100%" data-a="snext">${i<STORY.length-1?'다음':'구단 인수 계약서 보기'}</button>
@@ -1166,7 +1234,7 @@ function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
 function capBar(){const pr=payroll(),cap=capNow(),pct=Math.min(100,Math.round(pr/cap*100));
   return `<div style="margin:8px 0 4px"><div style="display:flex;justify-content:space-between;font-size:13px"><span class="muted">샐러리캡 <small>(전체 선수 연봉)</small></span><span>${won(pr)} / ${won(cap)}</span></div>
   <div class="meter"><i style="width:${pct}%;background:${pct>=95?'#e5483e':pct>=80?'#e0a12a':'#2ea55a'}"></i></div>
-  ${cap>=CAP_MAX?`<p class="muted" style="font-size:13px;margin:6px 0 0">샐러리캡 최대치(${won(CAP_MAX)})에 도달했어요.</p>`:`<button class="btn w" data-a="capup" style="width:100%;margin-top:6px" ${G.money<capCost()?'disabled':''}>캡 +${won(CAP_STEP)} 늘리기 · ${won(capCost())} <small>(최대 ${won(CAP_MAX)})</small></button>`}</div>`}
+  ${cap>=CAP_MAX?`<p class="muted" style="font-size:13px;margin:6px 0 0">샐러리캡 최대치(${won(CAP_MAX)})에 도달했어요.</p>`:`<button class="btn ${pct>=80?'g':'w'}" data-a="capup" style="width:100%;margin-top:8px;font-size:14px" ${G.money<capCost()?'disabled':''}>캡 +${won(CAP_STEP)} 늘리기 · 비용 ${won(capCost())}</button>`}</div>`}
 
 function vFired(){const h=G.hist,w=h.reduce((a,x)=>a+x.w,0),l=h.reduce((a,x)=>a+x.l,0),best=Math.min(...h.map(x=>x.rank));
   return `<div class="wiz"><div class="pn" style="text-align:center"><div style="font-size:48px">⛔</div><h2>게임 오버</h2>
@@ -1369,6 +1437,25 @@ function trModal(){const t=V.trCard;if(!t||V.tab!=='player'||!TRAITS[t]){V.trCar
   return `<div class="modal tcm" data-a="trclose"><div class="tcd ${k}"><div class="tci"><div class="tct"><i>${lab}</i></div><div class="tr ${k} tcchip">${TR_ICON[k]} ${t}</div><div class="tcds">${TRAITS[t][1]}</div></div></div><div class="tcx">아무 곳이나 누르면 닫혀요</div></div>`}
 // 전설 특성이 있는 선수 특성 리롤 확인
 // 14세 미만 앱 결제 전 보호자 확인
+// 14세 미만 구글 계정 연결 전 보호자 동의(v0.99.17, 한 번 받으면 `SAVE+'_gdn'`)
+// 확인 창(되돌릴 수 없는 일·큰돈): askCf(제목, 설명 HTML, 확인 글자, 실행 함수)
+function askCf(t,b,ok,go){V.cf={t,b,ok,go};render()}
+function cfModal(){const c=V.cf;if(!c)return '';
+  return `<div class="modal" data-a="cfno"><div class="mbox" data-a="noop"><h3 style="margin:0 0 10px">${c.t}</h3><p style="margin:0 0 12px;font-size:14px;line-height:1.5">${c.b}</p>
+  <div style="display:flex;gap:8px"><button class="btn w" style="flex:1" data-a="cfno">취소</button><button class="btn g" style="flex:1" data-a="cfok">${c.ok}</button></div></div></div>`}
+// 경기 중 앱이 꺼졌을 때(play.js liveGet): 이어하기 / 자동으로 끝내기 중 하나는 꼭 고른다(바깥을 눌러도 안 닫힘)
+function wkPanel(){const o=wkGet();return `<section class="pn"><h3>주간 미션<small>월요일마다 새로</small></h3>${WK_M.map(([k,n,t,gm],i)=>{const v=Math.min(o.c[k],n),got=o.got.includes(i);
+  return `<div class="wkr"><div style="flex:1"><b>${t}</b><div class="meter"><i style="width:${v/n*100}%"></i></div></div><small>${v}/${n}</small>${got?'<span class="muted" style="font-size:13px">받음</span>':`<button class="btn ${v>=n?'g':'w'}" data-wk="${i}" ${v>=n?'':'disabled'}>💎 ${gm}</button>`}</div>`}).join('')}</section>`}
+// 출석 팝업: 홈에서 하루 한 번(다른 창·처음 안내가 없을 때)
+function attModal(){if(V.v!=='hub'||V.tab!=='home'||!attCan()||(typeof liveGet==='function'&&!PL&&liveGet())||(G&&G.tutNew&&!localStorage.getItem(SAVE+'_tut')))return '';const k=attGet().k%7;
+  return `<div class="modal"><div class="mbox"><h3 style="margin:0 0 10px">출석 보상</h3><div class="attg">${ATT_R.map((n,i)=>`<div class="${i<k?'on':i===k?'now':''}"><small>${i+1}일</small><b>💎${n}</b></div>`).join('')}</div><button class="btn g" style="width:100%;margin-top:12px" data-a="attok">💎 ${ATT_R[k]} 받기</button></div></div>`}
+function liveModal(){if(V.v!=='hub'||typeof liveGet!=='function'||PL)return '';const o=liveGet();if(!o)return '';const g=o.g,h=g.t[1],a=g.t[0];
+  return `<div class="modal"><div class="mbox"><h3 style="margin:0 0 10px">진행 중이던 경기</h3><p style="margin:0 0 12px;font-size:14px;line-height:1.5">${esc(TEAMS[a].ab)} ${g.sc[0]} : ${g.sc[1]} ${esc(TEAMS[h].ab)} · ${g.inn}회${g.half?'말':'초'}에서 멈췄어요.</p>
+  <div style="display:flex;gap:8px"><button class="btn w" style="flex:1" data-a="lvauto">자동으로 끝내기</button><button class="btn g" style="flex:1" data-a="lvgo">이어하기</button></div></div></div>`}
+function gdnModal(){if(!V.gdnAsk)return '';
+  return `<div class="modal" data-cl="gno"><div class="mbox" data-a="noop"><h3 style="margin:0 0 10px">보호자 동의가 필요해요</h3>
+  <p style="margin:0 0 12px;font-size:14px">만 14세 미만은 보호자의 동의를 받아야 구글 계정을 연결할 수 있어요. 연결하면 이메일 주소와 게임 세이브가 서버에 저장돼요.</p>
+  <div style="display:flex;gap:8px"><button class="btn w" style="flex:1" data-cl="gno">취소</button><button class="btn g" style="flex:1" data-cl="gok">동의받았어요</button></div></div></div>`}
 function parModal(){if(!V.parAsk)return '';
   return `<div class="modal" data-a="parno"><div class="mbox" data-a="noop"><h3 style="margin:0 0 10px">보호자 동의를 받았나요?</h3>
   <p style="margin:0 0 12px;font-size:14px">만 14세 미만은 보호자의 동의를 받은 뒤에 결제할 수 있어요.</p>
@@ -1397,3 +1484,13 @@ function modalHtml(){if(!G||V.relAsk==null)return '';const p=G.P[V.relAsk];if(!p
 const NAVH=[];
 function navPush(){const s={};for(const k in V)if(k!=='toast')s[k]=V[k];NAVH.push({s,y:window.scrollY});if(NAVH.length>20)NAVH.shift()}
 function navBack(){const h=NAVH.pop();if(!h){V.tab=V.from||'squad';render();scrollTo(0,0);return}Object.assign(V,h.s);render();requestAnimationFrame(()=>scrollTo(0,h.y))}
+// 안드로이드 뒤로 버튼(store.js가 앱에서만 연결): 열린 창 닫기 → 경기 중이면 메뉴 → 화면의 뒤로 버튼 → 홈 탭 → 두 번 누르면 종료
+let hwBackAt=0;
+function hwBack(){const q=s=>[...document.querySelectorAll(s)].pop(),
+  m=q('.modal[data-a],.modal[data-cl],.pmod[data-a],.agdim [data-cl=gno]');if(m){m.click();return}
+  if(V.tset){V.tset=0;render();return}
+  if(V.v==='play'){const b=document.querySelector('[data-a=pmenu]');if(b){b.click();return}}
+  const bk=document.querySelector('#app [data-a=goback],#app [data-a=back],#app [data-a=title],#app [data-cl=back]');if(bk){bk.click();return}
+  if(V.v==='hub'&&V.tab!=='home'){V.tab='home';render();scrollTo(0,0);return}
+  if(Date.now()-hwBackAt<2000){try{Capacitor.Plugins.App.exitApp()}catch(e){}return}
+  hwBackAt=Date.now();toast('뒤로 버튼을 한 번 더 누르면 종료돼요');render()}
