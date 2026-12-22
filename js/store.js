@@ -8,7 +8,7 @@ const St={
   init(){},restore(){},consent(){},reward(onOk){},inter(){},privacyForm(){}
 };
 // 광고 단위 ID: 지금은 구글 테스트 ID. 출시 직전에 진짜 ID로 바꾼다
-const AD_APP='ca-app-pub-3940256099942544~3347511713',AD_RW='ca-app-pub-3940256099942544/5224354917',AD_IN='ca-app-pub-3940256099942544/1033173712';
+const AD_APP='ca-app-pub-4899095473412586~3990678752',AD_RW='ca-app-pub-4899095473412586/7163637007',AD_IN='ca-app-pub-4899095473412586/4887818299';
 // 앱: deviceready 뒤 St.init이 구글 결제 플러그인(cordova-plugin-purchase)을 연결해 St의 웹 기본값을 덮어쓴다
 // 광고: 나이를 알기 전에는 AdMob을 초기화하지 않는다(미성년 태그가 초기화 때 정해지므로). deviceready에 나이가 있으면 바로, 없으면 나이 답(d.age → St.consent) 때 초기화한다
 function adsInit(){
