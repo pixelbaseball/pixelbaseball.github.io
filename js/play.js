@@ -219,8 +219,8 @@ function startPlay(mode){V.toast=[];{const t=document.getElementById("toasts");i
   if(!G.tutPlay){PL.st='tut';paintPlay()}else setTimeout(()=>nextPA(true),300);
 }
 // 경기 시계: 다른 앱에 갔다 오면 멈춤(PL.paused, 화면을 눌러 계속), 2배속(기기 공통 dopt f)은 직접 조작하지 않는 연출 동안만 빠르게
-const PIN=['await','wind','flight','select','gauge','sugg','pick','bpick','idle','tut'];let pcR=0,pcV=0;
-function pNow(){const r=performance.now();if(!pcR){pcR=r;pcV=r}const dt=r-pcR;pcR=r;if(!(PL&&PL.paused))pcV+=dt*(PL&&dopt().f&&!PIN.includes(PL.st)?2:1);return pcV}
+let pcR=0,pcV=0;
+function pNow(){const r=performance.now();if(!pcR){pcR=r;pcV=r}const dt=r-pcR;pcR=r;if(!(PL&&PL.paused))pcV+=dt;return pcV}
 document.addEventListener('visibilitychange',()=>{if(typeof ambSync==='function')ambSync();if(document.hidden&&PL&&V.v==='play'&&PL.st!=='over'){pNow();PL.paused=1;PL.menu=0;try{paintPlay()}catch(e){}}});
 function plNew(g,mode,me){return {g,mode,me,st:'idle',cur:{x:PCX,y:(ZTy+ZBy)/2},tgt:{x:PCX,y:(ZTy+ZBy)/2},pt:null,cnt:{b:0,s:0,n:0},msg:'',sub:'',ticker:[],sw:null,hit:null,fx:null,shake:0,ft:0,res:null}}
 // 경기 중 앱이 꺼져도 이어서(또는 자동으로 끝내게): 타석마다 경기 상태를 기기에 둔다. 세이브 G는 경기 끝(ourDone)에만 바뀌므로 다시 시작해 결과를 바꿀 수 없다
@@ -553,7 +553,7 @@ function paintPlay(){
    if(mn){const g=PL.g,ob=PL.bat&&g.t[g.half]===0,as=!(G.opt&&G.opt.autoSub===false),nv=noVib();
     const it=ob?`<button class="btn w" data-a="phit">대타</button>${g.bases.some(Boolean)?'<button class="btn w" data-a="prun">대주자</button>':''}`
       :`<button class="btn w" data-a="asub">자동교체 ${as?'ON':'OFF'}</button>${!PL.bat&&g.t[PL.ft]===0?'<button class="btn w" data-a="pchg">투수 교체</button>':''}`;
-    mn.innerHTML=on?`<div class="pmrow"><button class="pmb" data-a="autopa" aria-label="타석 자동"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="2.5" height="12" fill="currentColor"/><path d="M6.5 2l8 6-8 6z" fill="currentColor"/></svg><span>타석 자동</span></button><button class="pmb" data-a="pfast" aria-pressed="${!!dopt().f}">${dopt().f?'2배속':'1배속'}</button><button class="pmb" data-a="pmenu" aria-label="메뉴" aria-expanded="${!!PL.menu}">${PL.menu?'✕':'☰'}<span>${PL.menu?'닫기':'메뉴'}</span></button></div>${PL.menu?`<div class="pmp"><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${it}<hr><button class="btn w" data-a="phelp">조작법</button><button class="btn w" data-a="pmute">효과음 ${isMute()?'꺼짐':'켜짐'}</button><button class="btn w" data-a="pvib">진동 ${nv?'꺼짐':'켜짐'}</button><hr><button class="btn w pmh" data-a="phome">${PL.askHome?'한 번 더 누르면 홈으로':'홈으로 가기'}</button>${PL.askHome?'<small>남은 경기는 자동으로 끝내요</small>':''}</div>`:''}`:''}}
+    mn.innerHTML=on?`<div class="pmrow"><button class="pmb" data-a="autopa" aria-label="타석 자동"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="2.5" height="12" fill="currentColor"/><path d="M6.5 2l8 6-8 6z" fill="currentColor"/></svg><span>타석 자동</span></button><button class="pmb" data-a="pmenu" aria-label="메뉴" aria-expanded="${!!PL.menu}">${PL.menu?'✕':'☰'}<span>${PL.menu?'닫기':'메뉴'}</span></button></div>${PL.menu?`<div class="pmp"><button class="btn w" data-a="autoall">${PL.askAll?'한 번 더!':'끝까지 자동'}</button>${it}<hr><button class="btn w" data-a="phelp">조작법</button><button class="btn w" data-a="pmute">효과음 ${isMute()?'꺼짐':'켜짐'}</button><button class="btn w" data-a="pvib">진동 ${nv?'꺼짐':'켜짐'}</button><hr><button class="btn w pmh" data-a="phome">${PL.askHome?'한 번 더 누르면 홈으로':'홈으로 가기'}</button>${PL.askHome?'<small>남은 경기는 자동으로 끝내요</small>':''}</div>`:''}`:''}}
   if(!b||PL.st==='over'||PL.st==='tut'){ctl.innerHTML='';bar.innerHTML='';return}
   if(PL.st==='sugg'&&PL.g.sugg){const sg=PL.g.sugg,np=G.P[sg.nid],cp=G.P[PL.g.cur[PL.ft].id],tm=G.teams[0],P3=penGroups(tm),role=sg.nid===tm.cl?'마무리':P3.W.includes(sg.nid)?'필승조':P3.L.includes(sg.nid)?'롱릴리프':'추격조';
     bar.innerHTML='';ctl.innerHTML=`<div class="pmod" data-a="noop"><div class="psug" data-a="noop"><b>🧢 코치 제안</b><div class="sgv"><div class="sgp out"><img class="av${tierC(cp)}" src="${av(cp)}" alt=""><b>${esc(cp.nm)}</b><small>오버롤 ${ovr(cp)} · 오늘 ${PL.g.cur[PL.ft].pc||0}구</small></div><div class="sga">▶</div><div class="sgp"><img class="av${tierC(np)}" src="${av(np)}" alt=""><b>${esc(np.nm)}</b><small>${role} · 오버롤 ${ovr(np)} · 체력 ${Math.round(np.cond??90)}</small></div></div><p>${sg.why}. 바꿀까요?<br><small style="color:#ffd23f">그대로 두면 더 지치거나 흔들려서 많이 맞고, 부상 위험과 사기 저하가 생길 수 있어요.</small></p><div class="ctl"><button class="btn g" data-a="sgok">교체</button><button class="btn w" data-a="sgno">그대로</button></div></div></div>`;return}
@@ -605,7 +605,6 @@ function playAct(a,d){
     const g=PL.g;clearTimeout(PL.halfT);g.fullAuto=true;g.sugg=null;g.halfFlag=0;runSim(g);stopPlay();ourDone(g);LG=g;PL=null;V.v='hub';V.tab='home';render();scrollTo(0,0);return}
   if(a==='halfgo'){halfGo();return}
   if(a==='presume'){pNow();PL.paused=0;paintPlay();return}
-  if(a==='pfast'){doptSet('f',!dopt().f);paintPlay();return}
   if(a==='phelp'){PL.help=1;PL.menu=0;paintPlay();return}
   if(a==='phelpx'){PL.help=0;paintPlay();return}
   if(a==='tutok'){G.tutPlay=1;save();PL.st='idle';paintPlay();setTimeout(()=>nextPA(true),200);return}

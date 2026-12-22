@@ -1211,7 +1211,7 @@ function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
   if(sub==='trade'){const tt=V.xteam||1,pf=V.xpf||'all',tm=G.teams[tt];
     const ps=tm.ids.map(i=>G.P[i]).filter(p=>pf==='all'||(pf==='p')===isP(p)).sort((a,b)=>ovr(b)-ovr(a));
     body=`<section class="pn"><h3>트레이드<small>${tradeOpen()?(off?'오프시즌 진행 중':'마감: 30라운드'):'지금은 마감'}</small></h3>
-    <div class="seg wrap">${G.teams.slice(1).map(x=>x.t).map(t=>`<button data-xt="${t}" aria-pressed="${t===tt}">${TEAMS[t].ab}</button>`).join('')}</div>
+    <div class="seg wrap tt3">${G.teams.slice(1).map(x=>x.t).map(t=>`<button data-xt="${t}" aria-pressed="${t===tt}">${TEAMS[t].ab}</button>`).join('')}</div>
     <div class="seg" style="margin-top:6px">${[['all','전체'],['b','타자'],['p','투수']].map(([k,l])=>`<button data-xpf="${k}" aria-pressed="${pf===k}">${l}</button>`).join('')}</div>
     <div class="pl">${ps.map(p=>`<div class="dp">${plRow(p,'')}${p.foreign?'<span class="nott">외국인<br>트레이드 불가</span>':`<button class="btn g" data-trade="${p.id}" ${tradeOpen()?'':'disabled'}>협상</button>`}</div>`).join('')}</div></section>`}
   if(sub==='scout')body=scoutCenter();
