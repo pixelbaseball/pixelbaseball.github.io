@@ -78,7 +78,7 @@ function vAgree(){const s2=agreeOk(),s3=s2&&ageSet(),L='https://pixelbaseball.gi
 function vTitle(){
   return `<div class="title"><canvas id="tc" width="180" height="320"></canvas>
   <div class="tmenu"><div><h1 class="logo">픽셀 <span>야구단</span></h1><div class="tsub">꼴찌 구단을 사서, 왕조를 만들자</div></div>
-  <div class="tbtns">${hasSave()?`<button class="btn g" data-a="cont1">이어하기</button>`:''}<button class="btn" data-a="new">새 커리어</button>${hasSave()?`<button class="tslb" data-a="slots">저장 슬롯 고르기</button>`:''}<div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">${VER}</div></div></div><button class="tgear" data-a="tset" aria-label="설정">⚙️</button>${V.tset?`<div class="tsetm"><div class="tsetb"><button class="btn w" data-a="tsetx" style="float:right;height:32px;padding:0 12px">닫기</button>${setPanel()}</div></div>`:''}</div>`;
+  <div class="tbtns">${hasSave()?`<button class="btn g" data-a="slots">이어하기</button>`:''}<button class="btn" data-a="new">새 커리어</button><div class="trow"><button class="btn hofb" data-a="hof">🏛️ 명예의 전당</button><button class="btn w" data-a="ach">🏅 업적</button></div><div class="tver px">${VER}</div></div></div><button class="tgear" data-a="tset" aria-label="설정">⚙️</button>${V.tset?`<div class="tsetm"><div class="tsetb"><button class="btn w" data-a="tsetx" style="float:right;height:32px;padding:0 12px">닫기</button>${setPanel()}</div></div>`:''}</div>`;
 }
 // 확인: 앱 속 화면(iframe)에서는 confirm()이 막혀 바로 취소되므로 같은 버튼을 3초 안에 한 번 더 누르게 한다
 function ask2(k){if(V.ask===k&&Date.now()-V.askT<3000){V.ask=null;return true}V.ask=k;V.askT=Date.now();render();setTimeout(()=>{if(V.ask===k){V.ask=null;render()}},3000);return false}
@@ -976,8 +976,6 @@ app.addEventListener('click',e=>{
   if(a==='new'){let n=0;for(let i=1;i<=SLOTS&&!n;i++)if(!slotInfo(i))n=i;if(n){SLOT=n;V.v='new1'}else{V.slotNew=1;V.v='slots'}render();return}
   if(a==='tset'||a==='tsetx'){V.tset=a==='tset';render();return}
   if(a==='slots'){V.slotNew=0;V.v='slots';render();return}
-  if(a==='cont1'){let b=0,bt=-1;for(let n=1;n<=SLOTS;n++){const i=slotInfo(n);if(i&&(i.at||0)>bt){b=n;bt=i.at||0}}   // 마지막으로 저장한 슬롯
-    if(b&&load(b)){V.v='hub';V.tab='home'}else{V.slotNew=0;V.v='slots'}render();scrollTo(0,0);return}
   if(a==='ach'){V.v='ach';render();scrollTo(0,0);return}
   if(a==='hof'){V.v='hall';V.hofTab=V.hofTab||'all';V.hofSel=null;V.hofL=hofScan();render();scrollTo(0,0);if(V.hofTab==='all')hofLoad();return}
   if(a==='hofme'||a==='hofall'){V.hofTab=a==='hofme'?'me':'all';V.hofSel=null;render();if(V.hofTab==='all'&&(!V.hofR||V.hofR.st!=='ok'))hofLoad();return}
