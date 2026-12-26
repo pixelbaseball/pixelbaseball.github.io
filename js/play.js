@@ -309,9 +309,11 @@ function aiPitch(){
   const sd=(.025+(100-p.a.ctl)*.0007)*(has(p,'황금 글러브')?.4:1);X+=rn()*sd;Y=Math.max(.04,Y+rn()*sd*ZK);
   return makePitch(p,nm,X,Y,1);
 }
+// 직접 투구 난이도(v0.99.24): ms=링이 줄어드는 시간, ok=초록 구간(반지름 5에서 ±px), w=정확도가 0이 되는 거리(px), 흔들림 배수=s0-정확도×s1
+const PTG={ms:650,ok:1.6,w:7,s0:4.4,s1:3.1};
 function throwPitch(acc){
   const {p}=PL,[tx,ty]=scrToMB(PL.tgt.x,PL.tgt.y);
-  const sd=(.02+(100-p.a.ctl+pFat(p)*5)*.0007)*(2-acc*1.2)*(has(p,'황금 글러브')?.4:1)+Math.max(0,(PL.g.cur[PL.ft].pc-curLim(PL.g.cur[PL.ft],p))/400);
+  const sd=(.02+(100-p.a.ctl+pFat(p)*5)*.0007)*(PTG.s0-acc*PTG.s1)*(has(p,'황금 글러브')?.4:1)+Math.max(0,(PL.g.cur[PL.ft].pc-curLim(PL.g.cur[PL.ft],p))/400);
   const X=tx+rn()*sd,Y=Math.max(.04,ty+rn()*sd*ZK);
   const pc=makePitch(p,PL.sel,X,Y,acc);PL.pt=pc;PL.acc=acc;
   PL.ai=aiSwing(pc,acc);PL.st='wind';PL.tw=pNow();
@@ -425,7 +427,7 @@ function pUpdate(now){
   }
   if(PL.st==='replay'&&now>PL.until){PL.fv=null;PL.hit=null;PL.st='gap';nextPA();return}
   if(PL.st==='contact'&&now>PL.until){PL.aiSwung=false;const h=PL.hit;pitchDone(h.type==='FOUL'?'foul':'inplay',{type:h.type})}
-  if(PL.st==='gauge'){const k=(now-PL.gt)/850;PL.gr=26*(1-k);if(PL.gr<=0){PL.gr=0;throwPitch(0);paintPlay()}}
+  if(PL.st==='gauge'){const k=(now-PL.gt)/PTG.ms;PL.gr=26*(1-k);if(PL.gr<=0){PL.gr=0;throwPitch(0);paintPlay()}}
   if((PL.st==='res')&&now>PL.until)beginPitch();
   if(PL.st==='paend'&&now>PL.until){if(PL.g.over){PL.st='over';paintPlay()}else nextPA()}
   if(PL.shake>0)PL.shake=Math.max(0,PL.shake-.35);
@@ -467,7 +469,7 @@ function pDraw(now){
   // 커서
   if(PL.bat&&['gap','await','wind','flight','res'].includes(st)){const r=curR();ring(PL.cur.x,PL.cur.y,r,'#ffe066',1);ring(PL.cur.x,PL.cur.y,r+1,'#3b2a1a80',1);fr(PL.cur.x-1,PL.cur.y,3,1,'#ffe066');fr(PL.cur.x,PL.cur.y-1,1,3,'#ffe066')}
   if(!PL.bat&&(st==='select'||st==='gauge')){const x=PL.tgt.x,y=PL.tgt.y;ring(x,y,6,'#fff',1);fr(x-9,y,5,1,'#fff');fr(x+5,y,5,1,'#fff');fr(x,y-9,1,5,'#fff');fr(x,y+5,1,5,'#fff');
-    if(st==='gauge'){const ok=Math.abs(PL.gr-5)<2.2;ring(x,y,Math.max(1,PL.gr),ok?'#4ade80':'#ff5a4f',2)}}
+    if(st==='gauge'){const ok=Math.abs(PL.gr-5)<PTG.ok;ring(x,y,Math.max(1,PL.gr),ok?'#4ade80':'#ff5a4f',2)}}
   pg.restore();
 }
 function pLoop(){ambSync();if(!PL||V.v!=='play')return;const now=pNow();pUpdate(now);pDraw(now);pRaf=requestAnimationFrame(pLoop)}
@@ -510,7 +512,7 @@ function tapPlay(tap){
   if(!PL.bat&&PL.st==='select'&&tap){PL.tgt.x=cl(tap[0],QZL-14,QZR+14);PL.tgt.y=cl(tap[1],QZT-14,QZB+14);return}
   if(!PL.bat&&PL.st==='gauge')gaugeStop();
 }
-function gaugeStop(){if(PL.st!=='gauge')return;const acc=cl(1-Math.abs(PL.gr-5)/10,0,1);sfx.tick();throwPitch(acc);
+function gaugeStop(){if(PL.st!=='gauge')return;const acc=cl(1-Math.abs(PL.gr-5)/PTG.w,0,1);sfx.tick();throwPitch(acc);
   PL.sub=acc>.85?'완벽한 제구!':acc>.55?'좋은 공':'실투…';paintPlay()}
 function ops(st){const ab=st.ab||0,h=st.h||0,bb=st.bb||0;if(!ab)return '.000';const obp=(h+bb)/(ab+bb),slg=(h+(st.d2||0)+2*(st.d3||0)+3*(st.hr||0))/ab;return (obp+slg).toFixed(3).replace(/^0/,'')}
 function cardB(b,g,side){const today=g.bx[b.id]||{ab:0,h:0},o=ovr(b),kn=true/*종합 능력치·별은 항상 공개*/,order=g.lu[side].indexOf(b.id)+1;
@@ -886,7 +888,7 @@ function drawPitchCam(now){
   else if((st==='res'||st==='paend')&&PL.pt&&!PL.hit){const mx=qzx(PL.pt.X),my=qzy(PL.pt.Y);disc(mx,my,3,'#ffd23f');ballD(mx,my,2)}
   // 목표 커서 + 게이지
   if(st==='select'||st==='gauge'){const x=PL.tgt.x,y=PL.tgt.y;ring(x,y,5,'#fff',1);fr(x-8,y,4,1,'#fff');fr(x+5,y,4,1,'#fff');fr(x,y-8,1,4,'#fff');fr(x,y+5,1,4,'#fff');
-    if(st==='gauge'){const ok=Math.abs(PL.gr-5)<2.2;ring(x,y,Math.max(1,PL.gr),ok?'#4ade80':'#ff5a4f',2)}}
+    if(st==='gauge'){const ok=Math.abs(PL.gr-5)<PTG.ok;ring(x,y,Math.max(1,PL.gr),ok?'#4ade80':'#ff5a4f',2)}}
   // 투수(뒷모습, 크게)
   const ms=st==='wind'?now-PL.tw:(st==='flight'||st==='contact'||st==='res'||st==='paend')&&PL.t0?REL_MS+(now-PL.t0):0;
   const img=pitcherAnim(p,ms,true);
