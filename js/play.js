@@ -310,7 +310,7 @@ function aiPitch(){
   return makePitch(p,nm,X,Y,1);
 }
 // 직접 투구 난이도(v0.99.24): ms=링이 줄어드는 시간, ok=초록 구간(반지름 5에서 ±px), w=정확도가 0이 되는 거리(px), 흔들림 배수=s0-정확도×s1
-const PTG={ms:650,ok:1.6,w:7,s0:4.4,s1:3.1};
+const PTG={ms:650,ok:1.6,w:7,s0:3.7,s1:2.6};
 function throwPitch(acc){
   const {p}=PL,[tx,ty]=scrToMB(PL.tgt.x,PL.tgt.y);
   const sd=(.02+(100-p.a.ctl+pFat(p)*5)*.0007)*(PTG.s0-acc*PTG.s1)*(has(p,'황금 글러브')?.4:1)+Math.max(0,(PL.g.cur[PL.ft].pc-curLim(PL.g.cur[PL.ft],p))/400);
@@ -363,7 +363,7 @@ function confetti(n){const col=['#ffd23f','#ff5a4f','#4ade80','#7fe0ff','#fff'];
 function curR(){const b=PL.b,[cxm,cym]=scrToM(PL.cur.x,PL.cur.y);const heat=inZ(cxm,cym)&&b.z?b.z[cellOf(cxm,cym)]:-1;return Math.max(3,(3.5+A(b,'con')*.22+heat*1.4+2)*.8)}   // 커서 크기: 예전 파워형과 같은 ×0.8
 function doContact(now,q,o){
   const fl=flight(o.ev,o.la,o.spray),type=o.spray>45||o.spray<-45||q<.12?'FOUL':classify(o.ev,o.la,o.spray,fl,PL.b);
-  const pc=PL.pt;PL.hit={fl,start:now+130,o,q,type};PL.st='contact';if(!PL.bat){PL.sub='';paintPlay()}   // 맞으면 '완벽한 제구!' 같은 투구 평가는 지운다
+  const pc=PL.pt;PL.hit={fl,start:now+130,o,q,type};PL.st='contact';if(!PL.bat){PL.sub='';paintPlay()}   // 맞으면 'PERFECT!' 같은 투구 평가는 지운다
   if(type!=='FOUL')setupFieldView(now+230,fl,type,o);PL.fx={x:zx(pc.X),y:zy(pc.Y),t:now+60,q};PL.shake=q>.6?3+5*q:2;
   vib(q>.75?[45]:q>.4?[25]:[10,40,10]);   // 정타는 길게, 빗맞으면 두 번 짧게
   setTimeout(()=>sfx.crack(q),60);
@@ -484,7 +484,7 @@ function vPlay(){
   <div class="pctl" id="pctl"></div><div class="pmenu" id="pmenu"></div></div>`;
 }
 // 경기 화면이 스크롤 없이 한 화면에 들어오도록: 아래 조작부 실제 높이를 빼고 남은 높이에 맞춘다
-function fitPlay(){const c=document.getElementById('pc');if(!c)return;const k=document.getElementById('pctl'),k2=document.getElementById('pmenu'),kh=(k?k.offsetHeight:150)+(k2?k2.offsetHeight+6:0),avail=Math.min(innerWidth,520)-22,hAvail=innerHeight-kh-30;
+function fitPlay(){const c=document.getElementById('pc');if(!c)return;const k=document.getElementById('pctl'),k2=document.getElementById('pmenu'),kh=(k?k.offsetHeight:150)+(k2?k2.offsetHeight+6:0),pv=getComputedStyle(c.closest('.pv')),avail=Math.min(innerWidth,520)-22,hAvail=innerHeight-kh-18-parseFloat(pv.paddingTop)-parseFloat(pv.paddingBottom);
   const s=Math.max(1.2,Math.min(avail/PW,hAvail/PH));c.style.width=Math.round(PW*s)+'px';c.style.height=Math.round(PH*s)+'px'}
 let pctlRO=null;
 function initPlay(){fitPlay();{const k=document.getElementById('pctl');if(k&&window.ResizeObserver){if(pctlRO)pctlRO.disconnect();pctlRO=new ResizeObserver(()=>fitPlay());pctlRO.observe(k)}}paintPlay();cancelAnimationFrame(pRaf);pRaf=requestAnimationFrame(pLoop);
@@ -513,7 +513,7 @@ function tapPlay(tap){
   if(!PL.bat&&PL.st==='gauge')gaugeStop();
 }
 function gaugeStop(){if(PL.st!=='gauge')return;const acc=cl(1-Math.abs(PL.gr-5)/PTG.w,0,1);sfx.tick();throwPitch(acc);
-  PL.sub=acc>.85?'완벽한 제구!':acc>.55?'좋은 공':'실투…';paintPlay()}
+  PL.sub=acc>.85?'PERFECT!':acc>.55?'GREAT!':'BAD…';paintPlay()}
 function ops(st){const ab=st.ab||0,h=st.h||0,bb=st.bb||0;if(!ab)return '.000';const obp=(h+bb)/(ab+bb),slg=(h+(st.d2||0)+2*(st.d3||0)+3*(st.hr||0))/ab;return (obp+slg).toFixed(3).replace(/^0/,'')}
 function cardB(b,g,side){const today=g.bx[b.id]||{ab:0,h:0},o=ovr(b),kn=true/*종합 능력치·별은 항상 공개*/,order=g.lu[side].indexOf(b.id)+1;
   return `<div class="ch"><img class="av${tierC(b)}" src="${av(b)}" alt=""><div><b class="ov" style="color:${kn?acol(o):'#ccc'}">${kn?o:'?'}</b><span class="ps">${PSHORT[b.pos]}</span><div class="nm">${esc(b.nm)}</div></div></div>

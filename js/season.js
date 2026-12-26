@@ -524,8 +524,14 @@ function hofLocal(){try{const a=JSON.parse(localStorage.getItem(HOF_K)||'[]');re
 function hofSaveL(a){try{localStorage.setItem(HOF_K,JSON.stringify(a))}catch(e){}}
 // 서버에서 내 줄을 지울 때 쓰는 비밀값: 서버에 같이 저장되지만 누구도 읽을 수 없다(docs/supabase_hof_v2.sql)
 function hofSec(){try{let k=localStorage.getItem(SAVE+'_sec');if(!k){k=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(SAVE+'_sec',k)}return k}catch(e){return ''}}
-// 명예의 전당 등록(랭킹에 올림)은 최대 HOF_MAX명. 꽉 찼으면 false
+// 랭킹 이름 거르기(욕설·음란·혐오, 애플 심사 지침 1.2). 숫자·기호를 빼고 비교. 번개새즈·제일베스트·Yamashita처럼 우연히 겹치는 이름은 피해서 적는다
+const BAD_RE=/[시씨쉬씌쓰][이ㅣ]*[발벌팔빨펄]|[ㅅㅆ]ㅂ|ㄱㅅㄲ|ㅗ|[병븅]신|지랄|좆|존나|씹|개[새색세쉐][끼기]|미친[놈년새]|[썅쌍][년놈]|썅|창녀|보지|자지|[섹쎅]스|야동|강간|매춘|성매매|느금|니[애에]미|엠창|일베(?![스이])|짱깨|쪽바리|깜둥이|히틀러|fuck|fck|shit(?!a)|bitch|nigg[ae]|cunt|porn|pussy|penis|vagina|whore|slut|faggot|asshole|dildo|hitler/;
+const badNm=s=>BAD_RE.test(String(s||'').normalize('NFC').toLowerCase().replace(/[^a-zㄱ-ㅎㅏ-ㅣ가-힣]/g,''));
+// 연고지와 팀 이름은 따로 본다('인천시 발키리즈')
+const hofBad=r=>{const c=String(r.club||''),n=String(r.nick||'');return [r.nm,r.mgr,r.ic,r.pos,n,n&&c.endsWith(n)?c.slice(0,-n.length):c].some(badNm)};
+// 명예의 전당 등록(랭킹에 올림)은 최대 HOF_MAX명. 꽉 찼으면 false, 이름이 걸리면 'bad'
 function hofToggle(lid){const L=hofLocal(),r=L.find(x=>x.lid===lid);if(!r)return true;
+  if(!r.on&&hofBad(r))return 'bad';
   if(!r.on&&L.filter(x=>x.on).length>=HOF_MAX)return false;r.on=r.on?0:1;hofSaveL(L);hofUpload();return true}
 const hofPick=(o,ks)=>{const r={};for(const k of ks)if(o&&+o[k])r[k]=Math.round(+o[k]);return r};
 // 랭킹 점수 = 최고 OVR×10 + 핫/콜드 존 합×10 + 특성 점수 + 통산 기록 점수(그 구단에서)
@@ -549,12 +555,13 @@ function hofFromSave(d){const out=[];if(!d||!Array.isArray(d.rnum)||!d.rnum.leng
       ovr:Math.max(r.ovr|0,live?Math.max(live.pk||0,ovr(live)):0),zone:hofZone(r.zone||(live&&(isP(live)?live.pz:live.z))),tr:hofTr(r.tr||(live&&live.tr))});out[out.length-1].score=hofScore(out[out.length-1]).tot});
   return out}
 // 지금 게임 + 모든 저장 슬롯을 훑어 새 레전드를 계정 명예의 전당에 넣는다 (이미 있는 기록은 그대로: 은퇴 순간의 기록이 남도록)
-function hofScan(){const L=hofLocal(),have=new Set(L.map(x=>x.lid));let add=0;
-  const push=d=>hofFromSave(d).forEach(r=>{const i=L.findIndex(x=>x.lid===r.lid);if(i>=0&&L[i].score==null){L[i]=Object.assign(r,{at:L[i].at||Date.now(),on:L[i].on,up:L[i].up});add++}else if(!have.has(r.lid)){have.add(r.lid);L.push(Object.assign(r,{at:Date.now(),on:L.filter(x=>x.on).length<HOF_MAX?1:0}));add++}});
+function hofScan(){const L=hofLocal(),have=new Set(L.map(x=>x.lid)),room=r=>!hofBad(r)&&L.filter(x=>x.on).length<HOF_MAX?1:0;let add=0;
+  L.forEach(r=>{if(r.on&&hofBad(r)){r.on=0;add++}});
+  const push=d=>hofFromSave(d).forEach(r=>{const i=L.findIndex(x=>x.lid===r.lid);if(i>=0&&L[i].score==null){L[i]=Object.assign(r,{at:L[i].at||Date.now(),on:L[i].on,up:L[i].up});add++}else if(!have.has(r.lid)){have.add(r.lid);L.push(Object.assign(r,{at:Date.now(),on:room(r)}));add++}});
   if(G)push(G);
   for(let n=1;n<=SLOTS;n++){try{const raw=localStorage.getItem(slotKey(n));if(raw)push(JSON.parse(raw))}catch(e){}}
   // 등록 칸이 생기기 전 기록: 오래된 순으로 HOF_MAX명까지 등록
-  L.slice().sort((a,b)=>(a.at||0)-(b.at||0)).forEach(r=>{if(r.on==null){r.on=L.filter(x=>x.on).length<HOF_MAX?1:0;add++}});
+  L.slice().sort((a,b)=>(a.at||0)-(b.at||0)).forEach(r=>{if(r.on==null){r.on=room(r);add++}});
   if(add)hofSaveL(L);hofUpload();return L}
 let hofUping=0;
 // 서버를 등록 상태에 맞춘다: 등록했는데 안 올라간 선수는 올리고, 등록을 내린 선수는 지운다
@@ -575,7 +582,7 @@ const hofClean=r=>{const t=(x,n)=>String(x==null?'':x).slice(0,n),c=x=>/^#[0-9a-
 const HOF_RK_K=SAVE+'_hofrk',hofToday=()=>{const t=new Date();return t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate()};
 async function hofFetch(){if(!HOF_SV.url)return {st:'off',list:[]};
   let c=null;try{c=JSON.parse(localStorage.getItem(HOF_RK_K)||'null')}catch(e){}
-  const ok=c&&Array.isArray(c.list),mk=(list,d)=>({st:'ok',d,list:list.map(hofClean).filter(r=>r.nm)});
+  const ok=c&&Array.isArray(c.list),mk=(list,d)=>({st:'ok',d,list:list.map(hofClean).filter(r=>r.nm&&!hofBad(r))});
   if(ok&&c.d===hofToday())return mk(c.list,c.d);
   const r=await hofFetchNet();
   if(r.st==='ok'){try{localStorage.setItem(HOF_RK_K,JSON.stringify({d:hofToday(),list:r.list}))}catch(e){}return mk(r.list,hofToday())}
@@ -583,6 +590,13 @@ async function hofFetch(){if(!HOF_SV.url)return {st:'off',list:[]};
 async function hofFetchNet(){
   try{const res=await fetch(HOF_SV.url+'/rest/v1/hof?select=lid,dev,nm,num,pos,club,nick,ic,c1,c2,mgr,y,sea,ap,car,aw,ovr,zone,tr,score&order=score.desc.nullslast,created_at.asc&limit=100',{headers:hofHd()});
     if(!res.ok)return {st:'err',list:[]};const a=await res.json();return {st:'ok',list:Array.isArray(a)?a.slice(0,100):[]}}catch(e){return {st:'err',list:[]}}}
+// 다른 감독 신고·차단: 신고는 문의 표(contact)로 가고 운영자가 확인해 서버에서 지운다. 차단은 이 기기에만 저장(기기 id 목록)
+const HOF_BL_K=SAVE+'_hofbl';
+function hofBl(){try{const a=JSON.parse(localStorage.getItem(HOF_BL_K)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function hofBlock(dev){try{localStorage.setItem(HOF_BL_K,JSON.stringify([...new Set(hofBl().concat(dev))]))}catch(e){}}
+async function hofReport(r,why){
+  try{const res=await fetch(HOF_SV.url+'/rest/v1/contact',{method:'POST',headers:hofHd({'Content-Type':'application/json',Prefer:'return=minimal'}),
+    body:JSON.stringify({cat:'etc',msg:`[명예의 전당 신고] ${why}\n선수: ${r.nm} #${r.num}\n구단: ${r.club}\n감독: ${r.mgr}\nlid: ${r.lid}\ndev: ${r.dev}`,ver:VER+' #'+memNo()})});return res.ok}catch(e){return false}}
 function draftAI(){
   const d=G.off.draft;
   while(d.idx<d.order.length&&d.order[d.idx]!==0){

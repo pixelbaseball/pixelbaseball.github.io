@@ -63,8 +63,8 @@ const agreeOk=()=>{try{return JSON.parse(localStorage.getItem(SAVE+'_agree')).v=
 const ageSet=()=>{try{const a=localStorage.getItem(SAVE+'_age');return a==='u14'||a==='14p'}catch(e){return false}};
 const isU14=()=>{try{return localStorage.getItem(SAVE+'_age')==='u14'}catch(e){return false}};
 // 처음 동의: 타이틀 위 팝업(흔한 게임 방식) — 전체 동의 + 필수 2개(보기 링크) + 나이(14세 미만은 보호자 동의), 다 골라야 시작. 나이 팝업은 예전에 약관만 동의한 사람용
-// 로그인 고르기(구글/게스트): 로그아웃하면 다시 뜸(clSignOut이 _lg를 지움)
-function lgSet(){try{return typeof clSignedIn!=='function'||clSignedIn()||!!localStorage.getItem(SAVE+'_lg')}catch(e){return true}}
+// 로그인 고르기(구글/게스트): 로그아웃하면 다시 뜸(clSignOut이 _lg를 지움). 아이폰은 로그인 없음(구글 로그인만 넣으면 애플 심사 지침 4.8 위반)
+function lgSet(){try{return typeof clSignedIn!=='function'||St.ios||clSignedIn()||!!localStorage.getItem(SAVE+'_lg')}catch(e){return true}}
 function vAgree(){const s2=agreeOk(),s3=s2&&ageSet(),L='https://pixelbaseball.github.io/',c=V.agC||{},ck=on=>`<span class="ck${on?' on':''}">${on?'✓':''}</span>`,ok=c.t&&c.p,go=ok&&c.a;
   const row=(k,t,u)=>`<div class="agr"><button data-agr="${k}">${ck(c[k])}<span><em>[필수]</em> ${t}</span></button><a href="${L}${u}" target="_blank" rel="noopener">보기</a></div>`;
   return vTitle()+`<div class="agdim"><div class="agbox">${s3?`<h3>로그인</h3><p class="ags">구글 계정으로 로그인하면 세이브가 서버에 저장돼<br>다른 기기에서도 이어 할 수 있어요</p>
@@ -132,17 +132,22 @@ function hofRow(r,rk,id){const s=hofScore(r);
   <span class="hrow-av">${hofAv(r)?`<img src="${hofAv(r)}" alt="">`:''}</span>
   <span class="hrow-nm"><b>${esc(r.nm)} <small>#${r.num} ${PNAME[r.pos]||esc(r.pos)}</small>${r.me?'<em>내 선수</em>':''}</b><small>${esc(r.club)}${r.mgr?' · '+esc(r.mgr)+' 감독':''}</small></span>
   <span class="hrow-sc">${s.tot.toLocaleString()}</span></button>`}
-function hofDetail(r){const s=hofScore(r),pit=['SP','RP','CL'].includes(r.pos),c=r.car||{},z=r.zone||[],zs=z.reduce((a,v)=>a+v,0);
+const HOF_WHY=['욕설·비하','음란·혐오','개인정보·사칭','조작된 기록'];
+// 다른 감독 기록(ot)에만 신고·차단. 신고하면 그 감독도 같이 차단
+function hofAskRep(r){askCf('신고하기',`${esc(r.nm)} · ${esc(r.club)}${r.mgr?` · ${esc(r.mgr)} 감독`:''}${HOF_WHY.map((w,i)=>`<label class="rwhy"><input type="radio" name="hofwhy" value="${w}"${i?'':' checked'}>${w}</label>`).join('')}운영자가 확인하고 문제가 있으면 랭킹에서 지워요. 신고한 감독은 자동으로 차단돼요.`,'신고하기',async()=>{
+  const why=$('[name=hofwhy]:checked').value;render();const ok=await hofReport(r,why);
+  if(ok){hofBlock(r.dev);V.hofSel=null}toast(ok?'신고했어요. 확인 뒤 처리할게요':'신고를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요');if(V.v==='hall')render()})}
+function hofDetail(r,ot){const s=hofScore(r),pit=['SP','RP','CL'].includes(r.pos),c=r.car||{},z=r.zone||[],zs=z.reduce((a,v)=>a+v,0);
   const rows=[['최고 OVR',`${r.ovr||0} × 10`,s.o],['핫·콜드 존',`합계 ${zs>0?'+':''}${zs} × 10`,s.z],['특성',`${(r.tr||[]).length}개`,s.t],
     ['통산 기록',pit?`${c.w||0}승 · ${c.sv||0}세이브 · ${c.kp||0}탈삼진`:`${c.h||0}안타 · ${c.hr||0}홈런 · ${c.rbi||0}타점 · ${c.sb||0}도루`,s.k]];
-  return `<div class="hofx" data-a="hofx"><div class="hofx-in" role="dialog" aria-label="${esc(r.nm)} 점수">
+  return `<div class="hofx" data-a="hofx" data-keep="hofx"><div class="hofx-in" role="dialog" aria-label="${esc(r.nm)} 점수">
   <button class="hofx-x" data-a="hofx" aria-label="닫기">✕</button>
   ${hofCard(r,0)}
   <section class="hofx-sc"><h4>랭킹 점수 <b>${s.tot.toLocaleString()}</b></h4>
   <table>${rows.map(([k,f,v])=>`<tr><th>${k}</th><td>${f}</td><td class="${v<0?'neg':''}">${v>0?'+':''}${v.toLocaleString()}</td></tr>`).join('')}</table></section>
   <div class="hofx-two"><section><h5>${pit?'투구 코스':'핫·콜드 존'}</h5>${z.length?`<div class="zg">${z.map(v=>`<span class="z${v}" title="${HOF_ZT(v)}">${v>0?'+'+v:v}</span>`).join('')}</div>`:'<p class="muted">기록 없음</p>'}</section>
   <section><h5>특성</h5>${(r.tr||[]).length?`<div class="trs">${r.tr.map(t=>`<span class="tr ${trTier(t)}">${esc(t)}</span>`).join('')}</div>`:'<p class="muted">없음</p>'}</section></div>
-  </div></div>`}
+  ${ot?`<div class="hofx-act"><button class="btn w" data-a="hofrep" data-lid="${esc(r.lid)}">신고하기</button><button class="btn w" data-a="hofblk" data-lid="${esc(r.lid)}">이 감독 차단하기</button></div>`:''}</div></div>`}
 // 영구결번 선수 작은 칸(저장 슬롯 3개 × 여러 명이라 많을 수 있음)
 function hofPickRow(r,i){
   return `<div class="rt${r.on?' on':''}" data-hofp="me:${i}" style="--c1:${r.c1};--c2:${r.c2}"><span class="rt-av">${hofAv(r)?`<img src="${hofAv(r)}" alt="">`:''}</span>
@@ -150,9 +155,9 @@ function hofPickRow(r,i){
   <button class="rt-pk" data-hofon="${esc(r.lid)}" aria-pressed="${!!r.on}" aria-label="${esc(r.nm)} ${r.on?'등록 내리기':'등록'}">${r.on?'✓':'+'}</button></div>`}
 function vHall(){const me=V.hofTab==='me',L=(V.hofL||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)),R=V.hofR||{st:'',list:[]};
   // 서버가 안 되면(오프라인·미리보기) 내 레전드만으로 순위를 보여 준다
-  const off=R.st==='err'||R.st==='off'||!HOF_SV.url,dev=hofDev(),mine=L.filter(r=>r.on).map(r=>Object.assign({},r,{me:true})),
+  const off=R.st==='err'||R.st==='off'||!HOF_SV.url,dev=hofDev(),bl=hofBl(),mine=L.filter(r=>r.on).map(r=>Object.assign({},r,{me:true})),
     // 서버 랭킹은 하루 한 번 받은 것. 내 선수는 지금 등록 상태로 바로 바꿔 끼운다
-    rk=(R.st==='ok'?R.list.filter(r=>r.dev!==dev).concat(mine):off?mine:[]).slice().sort((a,b)=>hofScore(b).tot-hofScore(a).tot);
+    rk=(R.st==='ok'?R.list.filter(r=>r.dev!==dev&&!bl.includes(r.dev)).concat(mine):off?mine:[]).slice().sort((a,b)=>hofScore(b).tot-hofScore(a).tot);
   let body;
   const on=L.map((r,i)=>[r,i]).filter(([r])=>r.on);
   if(me)body=L.length?`<section class="hall-sec"><h3 class="hof-ttl">명예의 전당 <small>${on.length}/${HOF_MAX}</small></h3>
@@ -174,7 +179,8 @@ function vHall(){const me=V.hofTab==='me',L=(V.hofL||[]).slice().sort((a,b)=>(b.
   return `<div class="hall"><header class="hall-hd"><div class="hall-crest" aria-hidden="true"></div><h2>명예의 전당</h2><p>${me?'영원히 남을 등번호들':'모든 감독의 레전드 순위'}</p></header>
   <nav class="hall-tabs"><button data-a="hofall" aria-current="${!me}">🏆 랭킹</button><button data-a="hofme" aria-current="${me}">내 레전드 <small>${L.length}</small></button></nav>
   ${body}
-  <button class="btn w hall-back" data-a="title">← 처음 화면</button>${sr?hofDetail(sr):''}</div>`}
+  ${!me&&bl.length?`<p class="hall-note">차단한 감독 ${bl.length}명 <button class="lnk" data-a="hofunblk">모두 해제</button></p>`:''}
+  <button class="btn w hall-back" data-a="title">← 처음 화면</button>${sr?hofDetail(sr,sk==='rk'&&!sr.me):''}</div>`}
 function vAch(){const a=achGet(),n=ACH.filter(x=>a[x[0]]).length,got=ACH.reduce((s,x)=>s+(a[x[0]]?x[4]:0),0),all=ACH.reduce((s,x)=>s+x[4],0);
   return `<div class="slots"><h2>업적 <small class="muted" style="font-size:15px">${n}/${ACH.length}</small></h2>
   <p class="muted" style="margin:0;font-size:13px">달성하면 💎 다이아가 들어와요(모든 저장 슬롯이 같이 써요). 업적은 저장 슬롯과 상관없이 한 번씩만 달성돼요. (받은 💎 ${got} / ${all})</p>
@@ -875,7 +881,7 @@ app.addEventListener('click',e=>{
     else if(c.t&&c.p&&c.a){const v={v:1,d:new Date().toISOString().slice(0,10)};try{localStorage.setItem(SAVE+'_agree',JSON.stringify(v));localStorage.setItem(SAVE+'_age',c.a);if(c.a==='u14')localStorage.setItem(SAVE+'_gdn',JSON.stringify(v))}catch(e){}St.consent()}render();return}
   if(d.age){try{localStorage.setItem(SAVE+'_age',d.age==='u14'?'u14':'14p')}catch(e){}St.consent();render();return}
   if(d.bg){bgSet(d.bg);render();return}
-  if(d.hofon!=null){if(!hofToggle(d.hofon))toast(`명예의 전당에는 ${HOF_MAX}명까지 등록할 수 있어요. 먼저 한 명을 내려 주세요`);V.hofL=hofLocal();render();return}
+  if(d.hofon!=null){const h=hofToggle(d.hofon);if(h!==true)toast(h?'이름에 쓸 수 없는 말이 있어 랭킹에 올릴 수 없어요':`명예의 전당에는 ${HOF_MAX}명까지 등록할 수 있어요. 먼저 한 명을 내려 주세요`);V.hofL=hofLocal();render();return}
   if(d.hofp){V.hofSel=d.hofp;render();return}
   if(d.pt!==undefined){if(PL&&PL.st==='select'){PL.sel=d.pt;paintPlay()}return}
   if(d.news!==undefined){V.tab='news';if(d.news==='all')V.nid=null;else{const n=(G.news||[])[+d.news];V.nid=n?(n.id??+d.news):null}render();scrollTo(0,0);return}
@@ -980,6 +986,8 @@ app.addEventListener('click',e=>{
   if(a==='hof'){V.v='hall';V.hofTab=V.hofTab||'all';V.hofSel=null;V.hofL=hofScan();render();scrollTo(0,0);if(V.hofTab==='all')hofLoad();return}
   if(a==='hofme'||a==='hofall'){V.hofTab=a==='hofme'?'me':'all';V.hofSel=null;render();if(V.hofTab==='all'&&(!V.hofR||V.hofR.st!=='ok'))hofLoad();return}
   if(a==='hofre'){hofLoad();return}
+  if(a==='hofrep'||a==='hofblk'){const r=((V.hofR||{}).list||[]).find(x=>x.lid===d.lid);if(!r)return;if(a==='hofrep'){hofAskRep(r);return}hofBlock(r.dev);V.hofSel=null;toast('이 감독을 차단했어요');render();return}
+  if(a==='hofunblk'){try{localStorage.removeItem(HOF_BL_K)}catch(e){}render();return}
   if(a==='hofx'){if(e.target.closest('.hofx-in')&&!e.target.closest('.hofx-x'))return;V.hofSel=null;render();return}
   if(a==='slot'){if(load(+d.n)){V.v='hub';V.tab='home'}else toast('❌ 이 저장을 읽지 못했어요');render();return}
   if(a==='slotnew'){const n=+d.n;if(slotInfo(n)&&!ask2('new'+n))return;SLOT=n;V.slotNew=0;V.v='new1';render();return}
@@ -1127,7 +1135,7 @@ function shopProb(k){const T=(h,r)=>`<table class="ptab"><tr>${h.map(x=>`<th>${x
 function tShop(){
   return `<button class="btn w" data-tab="club" style="align-self:flex-start">← 구단</button>
   <section class="pn"><h3>💎 다이아 상점<small>보유 💎 ${G.gem}</small></h3>
-  <div class="gems">${GEM_PK.map(([n,pr],i)=>`<button class="gemb" data-gem="${i}">${(gemPool().fp||[]).includes(n)?'':'<em class="gx2">첫 구매 2배</em>'}<b>💎 ${n.toLocaleString()}</b>${gemBonus(i)>=5?`<i class="gbo">+${gemBonus(i)}% 더</i>`:''}<small>${St.price('gem_'+n)||pr}</small></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:12px;line-height:1.5">다이아는 모든 저장 슬롯이 같이 써요. 게스트로 하다 앱을 지우면 남은 다이아가 사라져요 — 구글 로그인하면 세이브와 함께 서버에 보관돼요(광고 제거는 구매 복원으로 되살릴 수 있어요). 사용하지 않은 다이아는 구매 후 7일 안에 구글 플레이에서 환불을 요청할 수 있어요.</p></section>
+  <div class="gems">${GEM_PK.map(([n,pr],i)=>`<button class="gemb" data-gem="${i}">${(gemPool().fp||[]).includes(n)?'':'<em class="gx2">첫 구매 2배</em>'}<b>💎 ${n.toLocaleString()}</b>${gemBonus(i)>=5?`<i class="gbo">+${gemBonus(i)}% 더</i>`:''}<small>${St.price('gem_'+n)||pr}</small></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:12px;line-height:1.5">다이아는 모든 저장 슬롯이 같이 써요. ${St.ios?'앱을 지우면 남은 다이아가 사라져요':'게스트로 하다 앱을 지우면 남은 다이아가 사라져요 — 구글 로그인하면 세이브와 함께 서버에 보관돼요'}(광고 제거는 구매 복원으로 되살릴 수 있어요). 사용하지 않은 다이아는 구매 후 7일 안에 ${St.ios?'애플에':'구글 플레이에서'} 환불을 요청할 수 있어요.</p></section>
   <section class="pn"><h3>🚫 광고 제거<small>${noAds()?'구매 완료':NOAD_PR}</small></h3><div class="shopit"><span class="ic">🚫</span><div><b>광고 없이 플레이</b><small>일정 건너뛰기 광고가 영원히 사라져요. 저장 슬롯 3칸 모두 적용돼요.</small></div><button class="btn g" data-a="noad" ${noAds()?'disabled':''} >${noAds()?'✅ 적용 중':St.price('no_ads')||NOAD_PR}</button></div></section>
   ${radOn()?`<section class="pn"><h3>🎬 광고 보고 받기<small>오늘 ${radLeft('gem')}/${RADS.gem.n}회 남음</small></h3><div class="shopit"><span class="ic">💎</span><div><b>다이아 ${RADS.gem.v}개</b><small>${noAds()?'광고 제거 구매자: 광고 없이 바로 받아요.':'짧은 광고를 보면 다이아를 드려요. 하루 '+RADS.gem.n+'번까지.'}</small></div><button class="btn g" data-rad="gem" ${radCan('gem')?'':'disabled'}>🎬 받기</button></div></section>`:''}
   <section class="pn"><h3>💰 구단 자금<small>보유 ${won(G.money)}</small></h3><div class="gems" style="grid-template-columns:1fr 1fr 1fr">${CASH_PK.map(([g,m,bo],i)=>`<button class="gemb" data-cash="${i}" ${G.gem<g?'disabled':''}><b>${won(m)}</b>${bo?`<small style="color:#d9480f;font-weight:700">+보너스 ${won(bo)}</small>`:''}<small>💎 ${g}</small></button>`).join('')}</div></section>
@@ -1162,7 +1170,7 @@ function setPanel(){return `  <section class="pn"><h3>설정</h3>
   ${St.native&&!isU14()?`<div class="setr"><span>광고 동의</span><button class="btn w" data-a="adconsent">다시 고르기</button></div>`:''}
   ${St.native?`<div class="setr"><span>구매 복원</span><button class="btn w" data-a="restore">복원하기</button></div>`:''}
   ${G&&V.v==='hub'?`<button class="btn w" data-a="totitle" style="width:100%;margin-top:12px">타이틀로</button>`:''}<p class="muted" style="font-size:13px;margin:8px 0 0">진행 상황은 이 기기에 자동 저장돼요.</p></section>
-  ${`<section class="pn"><h3>계정<small>구글 계정 · 클라우드 세이브</small></h3>${clSignedIn()?`<div class="setr"><span>${esc((clUser()||{}).email||'구글 계정')}</span><button class="btn w" data-cl="logout">로그아웃</button></div>
+  ${St.ios?'':`<section class="pn"><h3>계정<small>구글 계정 · 클라우드 세이브</small></h3>${clSignedIn()?`<div class="setr"><span>${esc((clUser()||{}).email||'구글 계정')}</span><button class="btn w" data-cl="logout">로그아웃</button></div>
   <button class="btn g" data-cl="open" style="width:100%">☁️ 클라우드 세이브</button><button class="btn w" data-cl="del" style="width:100%;margin-top:8px">계정 삭제</button>`
   :`<p class="muted" style="font-size:13px;margin:0 0 8px">연결하면 세이브를 서버에 백업하고 다른 기기에서 이어 할 수 있어요.</p><button class="btn g" data-cl="login" style="width:100%">구글 계정 연결</button>`}</section>`}`}
 function vStory(){const i=V.storyI||0,[h,t]=STORY[i];
