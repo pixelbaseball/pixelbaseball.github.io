@@ -1,8 +1,11 @@
 // ================= 새 게임 =================
 // AI 국내 스타: 시작 OVR 88~92, 잠재력 최대 97 (첫 시즌에 98 이상이 나오지 않게)
 const STAR_LO=88,STAR_HI=92,STAR_POT=97+POT_UP;
+// 외국인은 포수·불펜으로 만들지 않는다(v0.99.23). fgnSlots = 시작 로스터에서 외국인이 들어갈 자리 n개(선발은 두 배 확률: 불펜 몫까지 맡아 투수·타자 비율이 예전처럼 반반)
+const fgnOk=pos=>!['C','RP','CL'].includes(pos);
+function fgnSlots(n){const ok=[...BAT_POS,...PIT_POS].flatMap((p,i)=>!fgnOk(p)?[]:p==='SP'?[i,i]:[i]),fs=new Set();while(fs.size<n)fs.add(pick(ok));return fs}
 // AI 구단 로스터: 외국인 FLIM명(A 1·B 나머지) + 국내 선수(스타 후보 22~30세, v0.97.62), 팀당 평균 0.8명꼴로 현재 85+ 스타 (자연 발생 포함 약 0.9명)
-function aiRoster(tm,t){const P=G.P,fs=new Set();while(fs.size<FLIM)fs.add(ri(0,25));const fA=[...fs].sort((a,b)=>a-b)[0];
+function aiRoster(tm,t){const P=G.P,fs=fgnSlots(FLIM);const fA=[...fs].sort((a,b)=>a-b)[0];
   [...BAT_POS,...PIT_POS].forEach((pos,i)=>{const p=fs.has(i)?aiFgnInit(t,pos,i===fA?'A':'B'):genPlayer(t,pos,{foreign:false});P[p.id]=p;tm.ids.push(p.id)});
   const n=(R()<.75?1:0)+(R()<.05?1:0);const cand=tm.ids.map(id=>P[id]).filter(p=>!p.foreign&&p.age>=22&&p.age<=30&&p.pos!=='RP'&&p.pos!=='CL').sort(()=>R()-.5).slice(0,n);
   cand.forEach(p=>{for(let k=0;k<60&&(ovr(p)<STAR_LO||ovr(p)>STAR_HI);k++){const q=genPlayer(t,p.pos,{age:p.age,q:15.4+R()*1.2,arch:p.arch});p.a=q.a;if(q.pt){p.pt=q.pt;p.arm=q.arm}}p.pot=Math.min(STAR_POT,Math.max(p.pot,ovr(p)+ri(0,4)));p.sal=askSal(p)})}
@@ -18,7 +21,7 @@ function newGame(nm,hair,pros,club){
   G.teams=TEAMS.map((T,t)=>({t,w:0,l:0,d:0,form:[],rot:0,lu:[],rotn:[],pen:[],cl:null,ids:[],rs:0,ra:0}));
   G.teams.forEach((tm,t)=>{
     if(t>0)aiRoster(tm,t);
-    else{const fs=new Set();while(fs.size<2)fs.add(ri(0,25));
+    else{const fs=fgnSlots(2);
     // 개구리즈: 망한 구단을 인수한 신생 구단 컨셉 — 기존 선수는 현재 71 이하, 잠재 81 이하로 제한
     [...BAT_POS,...PIT_POS].forEach((pos,i)=>{let p=fs.has(i)?userFgnInit(pos):genPlayer(t,pos,{foreign:false});
       if(!fs.has(i))for(let k=0;k<30&&(ovr(p)>74||p.pot>84+POT_UP);k++){NID--;p=genPlayer(t,pos,{foreign:false})}
@@ -446,7 +449,7 @@ function offNext(){purgeOld();debtWarn();
   }
   else if(o.step===2){
     for(const e of o.exp){const p=G.P[e.id];if(p&&p.yrs<=0)toFA(p)}
-    for(let i=0;i<3;i++){const pos=pick([...BAT_POS.slice(0,9),'SP','SP','RP']);const p=genPlayer(-2,pos,{foreign:true,age:ri(26,31),q:12.4});p.kn=30;G.P[p.id]=p;G.fa.push(p.id)}
+    for(let i=0;i<3;i++){const pos=pick([...BAT_POS.slice(2,9),'SP','SP']);const p=genPlayer(-2,pos,{foreign:true,age:ri(26,31),q:12.4});p.kn=30;G.P[p.id]=p;G.fa.push(p.id)}
     G.fa.forEach(id=>{const p=G.P[id];p.ask=askSal(p)});o.step=3;
   }
   else if(o.step===3){
@@ -891,7 +894,7 @@ function aiFgnOvr(k='A'){const d=AIF[k];for(let j=0;j<50;j++){const v=Math.round
 function genAt(t,pos,target,o){let q=target/5,p=null,best=null;
   for(let k=0;k<25;k++){p=genPlayer(t,pos,{...o,q});const d=target-ovr(p);if(!best||Math.abs(d)<Math.abs(target-ovr(best)))best=p;if(Math.abs(d)<=1)break;q+=d/5}
   return best}
-function genFgn(t,pos,k){const d=AIF[k];let p;for(let j=0;j<6;j++){p=genAt(t,pos,aiFgnOvr(k)+(pos==='SP'?1.5:pos==='RP'||pos==='CL'?-1.5:0),{foreign:true,age:ri(25,32)});if(ovr(p)>=d.lo&&ovr(p)<=d.hi)break}p.fgT=k;p.sal=askSal(p);return p}
+function genFgn(t,pos,k){const d=AIF[k];let p;for(let j=0;j<6;j++){p=genAt(t,pos,aiFgnOvr(k)+(pos==='SP'?1.5:0),{foreign:true,age:ri(25,32)});if(ovr(p)>=d.lo&&ovr(p)<=d.hi)break}p.fgT=k;p.sal=askSal(p);return p}
 // 우리 팀 시작 외국인 2명: 실속형(스카우터 Lv.3) 기준 평균 74 · 표준편차 3.5 · 66~84
 function userFgnInit(pos){const d=FS_DIST.low;let tg=d.mu;for(let k=0;k<50;k++){const v=Math.round(d.mu+d.sd*rn());if(v>=d.lo&&v<=d.hi){tg=v;break}}
   let p;for(let j=0;j<6;j++){p=genAt(0,pos,tg,{foreign:true,age:ri(25,31)});if(ovr(p)>=d.lo&&ovr(p)<=d.hi)break}p.pot=Math.max(p.pot||0,ovr(p));p.sal=askSal(p);return p}
@@ -922,7 +925,7 @@ function rosterCheck(){
   if(av>=AVAIL_MIN)continue;
   if(t>0){if(tm.ids.length<ROS_MAX)aiSignCheap(t,'부상 공백을 메우려 임시로',1)}
   else if(!G.cheapAlert||G.day-G.cheapAlert>=7){G.cheapAlert=G.day;cheapGen(0,true);mail('단장실',pick(['뛸 수 있는 선수가 부족해요','엔트리가 비어 갑니다']),`부상자를 빼면 출전 가능한 선수가 ${av}명뿐이에요 (최소 ${AVAIL_MIN}명 권장).\n\n이적 센터 → FA 탭에서 최저 연봉(${won(3000)}, 1년) 선수 3명을 바로 영입할 수 있어요.`,'🩹')}}}
-function aiNeedPos(t){const ps=G.teams[t].ids.map(i=>G.P[i]).filter(Boolean),cand=[...BAT_POS.slice(0,9),'SP','SP','RP'];
+function aiNeedPos(t){const ps=G.teams[t].ids.map(i=>G.P[i]).filter(Boolean),cand=[...BAT_POS.slice(2,9),'SP','SP'];
   const sc=pos=>{const m=ps.filter(p=>p.pos===pos||(pos==='SP'&&p.pos==='SP')).map(ovr).sort((a,b)=>b-a);return pos==='SP'?(m[3]??40):(m[0]??40)};
   return [...cand].sort((a,b)=>sc(a)-sc(b)+(R()-.5)*6)[0]}
 // v0.97.63: A등급은 꼬리표(fgT)가 아니라 지금 OVR로 판단(`AIF_AQ` 이상). 에이스급이 없고 외국인이 꽉 찼으면 가장 약한 외국인을 내보내고 A등급을 새로 뽑음

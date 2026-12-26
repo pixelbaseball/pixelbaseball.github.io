@@ -1217,7 +1217,7 @@ function tXfer(){fsInit();const sub=V.xsub||'trade',off=G.phase==='off';
   if(sub==='foreign'){const r=G.fs.req,cands=G.fs.cands.map(i=>G.P[i]).filter(p=>p&&p.t===-3),pos=V.fsPos||'SP',tier=V.fsTier||'mid';
     body=`<section class="pn"><h3>해외 스카우트 파견<small>${off?'즉시':FS_DAYS+'일 소요'}</small></h3>
     ${r?`<p class="chip" style="white-space:normal;margin:0">🔭 ${FS_POS[r.pos]} (${FS_TIER[r.tier][0]}, ${fsLv(r.lv)[2]}) 찾는 중… ${Math.max(0,r.ready-G.day)}일 뒤 도착</p>`:`
-    <p class="muted" style="font-size:13px;margin:0 0 6px">원하는 포지션</p><div class="seg wrap">${Object.entries(FS_POS).map(([k,l])=>`<button data-fsp="${k}" aria-pressed="${pos===k}">${l}</button>`).join('')}</div>
+    <p class="muted" style="font-size:13px;margin:0 0 6px">원하는 포지션</p><div class="seg wrap">${Object.entries(FS_POS).filter(([k])=>fgnOk(k)).map(([k,l])=>`<button data-fsp="${k}" aria-pressed="${pos===k}">${l}</button>`).join('')}</div>
     <p class="muted" style="font-size:13px;margin:10px 0 6px">찾을 수준</p><div class="seg wrap">${Object.entries(FS_TIER).map(([k,[l,d]])=>`<button data-fst="${k}" aria-pressed="${tier===k}">${l}<small>${d}</small></button>`).join('')}</div>
     <p class="muted" style="font-size:13px;margin:10px 0 6px">파견 규모 <small>비쌀수록 더 좋은 선수를 찾고 잠재력도 정확히 봐요</small></p><div class="seg">${FS_LV.map(([l,f,n])=>`<button data-fsl="${l}" aria-pressed="${(V.fsLv||3)===l}">${n}<small>${won(f)} · Lv.${l}</small></button>`).join('')}</div>
     <button class="btn g" style="width:100%;margin-top:10px" data-a="fsgo">스카우트 보내기</button>`}
