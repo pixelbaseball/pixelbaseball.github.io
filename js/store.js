@@ -10,10 +10,9 @@ const St={
 };
 // 아이폰 앱은 화면 끝까지 쓰고, 카메라 구멍·홈 막대 자리는 index.html의 env(safe-area-inset-*) 여백으로 비운다
 if(St.ios)document.querySelector('meta[name=viewport]').content+=',viewport-fit=cover';
-// 광고 ID: 안드로이드는 법인 AdMob 계정의 진짜 ID
+// 광고 ID: 모두 법인 AdMob 계정의 진짜 ID (APP 앱 · RW 보상형 · IN 전면)
 const AD_APP='ca-app-pub-2453797707827134~9661554246',AD_RW='ca-app-pub-2453797707827134/9984667070',AD_IN='ca-app-pub-2453797707827134/5722309233';
-// 아이폰은 AdMob에 앱을 따로 등록해야 함. 지금은 구글 테스트 ID — 출시 전에 진짜 ID로 바꾼다
-const IOS_APP='ca-app-pub-3940256099942544~1458002511',IOS_RW='ca-app-pub-3940256099942544/1712485313',IOS_IN='ca-app-pub-3940256099942544/4411468910';
+const IOS_APP='ca-app-pub-2453797707827134~8792673204',IOS_RW='ca-app-pub-2453797707827134/7663745163',IOS_IN='ca-app-pub-2453797707827134/8601101517';
 // 앱: deviceready 뒤 St.init이 결제 플러그인(cordova-plugin-purchase, 구글 결제·애플 인앱결제)을 연결해 St의 웹 기본값을 덮어쓴다
 // 광고: 나이를 알기 전에는 AdMob을 초기화하지 않는다(미성년 태그가 초기화 때 정해지므로). deviceready에 나이가 있으면 바로, 없으면 나이 답(d.age → St.consent) 때 초기화한다
 function adsInit(){
