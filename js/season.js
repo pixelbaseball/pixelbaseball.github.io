@@ -25,7 +25,7 @@ function newGame(nm,hair,pros,club){
       p.pot=Math.max(ovr(p),Math.min(p.pot,84+POT_UP));P[p.id]=p;tm.ids.push(p.id)});
     }
     if(t===0){
-      const fit=(p,lo,hi,mk)=>{for(let k=0;k<60&&(ovr(p)<lo||ovr(p)>hi);k++){const q=mk();Object.assign(p,{a:q.a,pt:q.pt,arm:q.arm,arch:q.arch})}if(p.pot<ovr(p))p.pot=ovr(p);return p};
+      const fit=(p,lo,hi,mk)=>{for(let k=0;k<999&&(ovr(p)<lo||ovr(p)>hi);k++){const q=mk();Object.assign(p,{a:q.a,pt:q.pt,arm:q.arm,arch:q.arch})}if(p.pot<ovr(p))p.pot=ovr(p);return p};
       // 유망주 2명: 감독이 직접 만든 이름·포지션·외형, 현재 41~55, 잠재 78~90 (평균 84 정규분포)
       const PR=(G.newPros&&G.newPros.length===2)?G.newPros:[{pos:'SS'},{pos:'SP'}];
       const [gem1,gem2]=PR.map((c,i)=>{const pos=c.pos||(i?'SP':'SS'),age=i?20:19,pot=cl(Math.round(87+rn()*2.6),81,93);
@@ -33,7 +33,7 @@ function newGame(nm,hair,pros,club){
         if(c.nm)p.nm=c.nm;if(c.ap)p.ap={...c.ap};if(c.bats)p.bats=c.bats;if(c.thr)p.thr=['C','SS','2B','3B'].includes(pos)?'R':c.thr;if(isP(p))p.bats=p.thr;
         p.tr=i?['노력파',isP(p)?'탈삼진 머신':'클러치 히터']:['천재형',isP(p)?'위기관리':'분위기 메이커'];if(i)p.a.wrk=85;p.custom=1;return p});
       delete G.newPros;
-      // 프랜차이즈 베테랑: 현재 79~82
+      // 프랜차이즈 베테랑: 현재 82~85 (한 번에 맞을 확률이 약 6%라 fit 반복을 넉넉히 둔다)
       const vet=genPlayer(0,'1B',{age:35,q:13.6,yrs:1});vet.tr=['리더','클러치 히터'];vet.z=[1,2,0,1,2,1,-1,0,-2];vet.cy=9;
       fit(vet,82,85,()=>genPlayer(0,'1B',{age:35,q:13.6}));vet.pot=ovr(vet);vet.a.ldr=90;
       [gem1,gem2,vet].forEach(p=>{P[p.id]=p;tm.ids.push(p.id)});
