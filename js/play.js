@@ -252,7 +252,7 @@ function startReplay(lp){const g=PL.g,b=G.P[lp.bid];if(!b)return false;const wan
   const now=pNow();PL.noInf=lp.PP&&lp.PP.d?lp.PP:1;PL.hit={fl,start:now+60,o,q:.6,type:want};setupFieldView(now+120,fl,want,o);PL.noInf=0;
   PL.plan=null;g.bases=sb;g.outs=so;g.half=sh;
   PL.st='replay';PL.until=PL.fv.t0+PL.fv.dur*1000;PL.msg='';PL.sub='';if(want==='HR'){hrBanner(b,{ev:o.ev,la:o.la,d:Math.round(fl.land?fl.land.d:Math.hypot(fl.pts[fl.pts.length-1][0],fl.pts[fl.pts.length-1][2]))});PL.until+=1200}paintPlay();return true}
-function nextPA(first){
+function nextPA(first){if(!PL)return;   // 0.3초 뒤에 부르는 곳이 있어, 그새 나갔으면 그만
   const g=PL.g;let auto=0;liveSave();
   if(!first&&g.t[g.half]===0&&R()<.4)sfx.chant();   // 우리 공격 타석 사이 가끔 응원 박수
   let rep=null;
@@ -923,7 +923,7 @@ function paintOverlays(force){
   const fb=PL.fb;
   if(fbOn){const k=fb.dt==null?null:cl(fb.dt/fb.win,-1,1),lab=k==null?'':Math.abs(k)<.18?'좋음':k<-.55?'빠름':k<0?'조금 빠름':k>.55?'늦음':'조금 늦음';
     const ang=k==null?0:k*70,mx=cl(20+(fb.X/.4)*16,4,36),my=cl(22-((fb.Y-ZMID)/ZK/.45)*16,4,40);
-    $$('pfb').innerHTML=`<div class="g">${k==null?'<div class="na">스윙 없음</div>':`<svg viewBox="0 0 60 36" width="66" height="40"><defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#ff5a4f"/><stop offset=".3" stop-color="#ffd23f"/><stop offset=".5" stop-color="#4ade80"/><stop offset=".7" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff5a4f"/></linearGradient></defs><path d="M6 32 A24 24 0 0 1 54 32" fill="none" stroke="url(#rb)" stroke-width="7"/><line x1="30" y1="32" x2="30" y2="8" stroke="#fff" stroke-width="2" transform="rotate(${ang} 30 32)"/></svg><div class="lb">${lab}</div>`}</div>
+    $$('pfb').innerHTML=`<div class="g"${PL.bat?'':' style="display:none"'}>${k==null?'<div class="na">스윙 없음</div>':`<svg viewBox="0 0 60 36" width="66" height="40"><defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#ff5a4f"/><stop offset=".3" stop-color="#ffd23f"/><stop offset=".5" stop-color="#4ade80"/><stop offset=".7" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff5a4f"/></linearGradient></defs><path d="M6 32 A24 24 0 0 1 54 32" fill="none" stroke="url(#rb)" stroke-width="7"/><line x1="30" y1="32" x2="30" y2="8" stroke="#fff" stroke-width="2" transform="rotate(${ang} 30 32)"/></svg><div class="lb">${lab}</div>`}</div>
       <div class="z"><svg viewBox="0 0 40 44" width="40" height="44"><rect x="8" y="6" width="24" height="32" fill="none" stroke="#fff" stroke-width="1"/><path d="M16 6v32M24 6v32M8 16.7h24M8 27.3h24" stroke="#fff6" stroke-width=".7"/><circle cx="${mx}" cy="${my}" r="3" fill="${fb.inZ?'#ffd23f':'#7fb0ff'}" stroke="#000" stroke-width=".6"/></svg><small>${abbr(fb.nm)} ${fb.kmh}km/h</small></div>
       ${fb.bb?`<div class="s"><span>타구 속도</span><b>${fb.bb.ev}<i>km/h</i></b><span>타구 각도</span><b>${fb.bb.la}<i>°</i></b><span>타구 거리</span><b>${fb.bb.d}<i>m</i></b></div>`:''}`;
     $$('pfb').classList.toggle('top',!!PL.fv);$$('pfb').style.display='flex'}else $$('pfb').style.display='none';

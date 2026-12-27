@@ -12,7 +12,7 @@ function aiRoster(tm,t){const P=G.P,fs=fgnSlots(FLIM);const fA=[...fs].sort((a,b
 // 리그 확장(v0.97.55): 8팀 세이브는 새 시즌 시작(makeSchedule 앞)에서 TEAMS 수까지 신생 구단을 만든다
 function expandLeague(){const n0=G.teams.length;if(n0>=TEAMS.length)return;const nm=[];
   for(let t=n0;t<TEAMS.length;t++){const tm={t,w:0,l:0,d:0,form:[],rot:0,lu:[],rotn:[],pen:[],cl:null,ids:[],rs:0,ra:0};G.teams.push(tm);aiRoster(tm,t);
-    tm.ids.forEach(id=>{const p=G.P[id];if(p.cy===0)p.cy=ri(0,4);p.num=freeNum(tm);p.cond=90;p.tf='bal';plog(p,`${G.year} 신생 구단 ${TEAMS[t].nm} 창단 멤버`)});autoTeam(tm);nm.push(TEAMS[t].nm)}
+    tm.ids.forEach(id=>{const p=G.P[id];if(p.cy===0&&!p.custom)p.cy=ri(0,cl(p.age-19,0,4));p.num=freeNum(tm);p.cond=90;p.tf='bal';plog(p,`${G.year} 신생 구단 ${TEAMS[t].nm} 창단 멤버`)});autoTeam(tm);nm.push(TEAMS[t].nm)}
   news(`픽셀리그 ${TEAMS.length}구단 시대! ${nm.join('·')} 창단`,'🎉');
   mail('픽셀리그 사무국',`${G.year} 시즌부터 ${TEAMS.length}구단 체제`,`이번 시즌부터 신생 구단 ${nm.join(', ')}가 리그에 합류합니다.\n\n팀당 ${(TEAMS.length-1)*SCYC}경기를 치르고, 포스트시즌은 그대로 5위까지 진출합니다.`,'🎉')}
 function newGame(nm,hair,pros,club){
@@ -34,7 +34,7 @@ function newGame(nm,hair,pros,club){
       const [gem1,gem2]=PR.map((c,i)=>{const pos=c.pos||(i?'SP':'SS'),age=i?20:19,pot=cl(Math.round(87+rn()*2.6),81,93);
         const p=fit(genPlayer(0,pos,{age,q:11.8,pot}),44,58,()=>genPlayer(0,pos,{age,q:11.8}));p.pot=Math.max(pot+POT_UP,ovr(p));
         if(c.nm)p.nm=c.nm;if(c.ap)p.ap={...c.ap};if(c.bats)p.bats=c.bats;if(c.thr)p.thr=['C','SS','2B','3B'].includes(pos)?'R':c.thr;if(isP(p))p.bats=p.thr;
-        p.tr=i?['노력파',isP(p)?'탈삼진 머신':'클러치 히터']:['천재형',isP(p)?'위기관리':'분위기 메이커'];if(i)p.a.wrk=85;p.custom=1;return p});
+        p.tr=i?['노력파',isP(p)?'탈삼진 머신':'클러치 히터']:['천재형',isP(p)?'위기관리':'분위기 메이커'];if(i)p.a.wrk=85;p.custom=1;P[p.id]=p;return p});
       delete G.newPros;
       // 프랜차이즈 베테랑: 현재 82~85 (한 번에 맞을 확률이 약 6%라 fit 반복을 넉넉히 둔다)
       const vet=genPlayer(0,'1B',{age:35,q:13.6,yrs:1});vet.tr=['리더','클러치 히터'];vet.z=[1,2,0,1,2,1,-1,0,-2];vet.cy=9;
@@ -42,7 +42,7 @@ function newGame(nm,hair,pros,club){
       [gem1,gem2,vet].forEach(p=>{P[p.id]=p;tm.ids.push(p.id)});
       plog(vet,`${CK()} 원클럽맨, 10번째 시즌 시작`);
     }
-    tm.ids.forEach(id=>{const p=P[id];if(p.cy===0)p.cy=ri(0,4);p.num=freeNum(tm);plog(p,'2027 시즌 개막 로스터 합류')});
+    tm.ids.forEach(id=>{const p=P[id];if(p.cy===0&&!p.custom)p.cy=ri(0,cl(p.age-19,0,4));p.num=freeNum(tm);plog(p,'2027 시즌 개막 로스터 합류')});
   });
   G.staff={bat:genCoach('bat',1),pit:genCoach('pit',1),fld:genCoach('fld',1),trn:genCoach('trn',1)};genStaffPool();
   Object.values(G.P).forEach(p=>{p.cond=90;p.tf='bal'});
@@ -58,7 +58,7 @@ function squadReport(){
   const best=[...ps].sort((a,b)=>ovr(b)-ovr(a))[0],yng=[...ps].filter(p=>p.age<=21).sort((a,b)=>b.pot-a.pot)[0];
   const bats=ps.filter(p=>!isP(p)),pits=ps.filter(isP);
   const bv=bats.reduce((s,p)=>s+ovr(p),0)/bats.length,pv=pits.reduce((s,p)=>s+ovr(p),0)/pits.length;
-  return `감독님, 선수단을 훑어봤습니다.\n\n· 팀의 기둥은 ${best.nm}(${PNAME[best.pos]}, ${best.age}세)입니다. 다만 나이가 많아 언제 기량이 꺾일지 몰라요.\n· 가장 기대되는 유망주는 ${yng.nm}(${PNAME[yng.pos]}, ${yng.age}세)입니다. 지금은 거칠지만 잠재력은 리그 최상급이에요.\n· 타선 평균 ${Math.round(bv)}점, 마운드 평균 ${Math.round(pv)}점으로 ${bv>pv?'마운드가':'타선이'} 더 약합니다.\n\n다른 구단 선수들의 능력치는 아직 대략적으로만 보여요. 구단 탭에서 스카우트를 파견하면 정보가 빨리 쌓입니다.`;
+  return `감독님, 선수단을 훑어봤습니다.\n\n· 팀의 기둥은 ${best.nm}(${PNAME[best.pos]}, ${best.age}세)입니다.${best.age>=32?' 다만 나이가 많아 언제 기량이 꺾일지 몰라요.':''}\n· 가장 기대되는 유망주는 ${yng.nm}(${PNAME[yng.pos]}, ${yng.age}세)입니다. 지금은 거칠지만 잠재력은 리그 최상급이에요.\n· 타선 평균 ${Math.round(bv)}점, 마운드 평균 ${Math.round(pv)}점으로 ${bv>pv?'마운드가':'타선이'} 더 약합니다.\n\n다른 구단 선수들의 능력치는 아직 대략적으로만 보여요. 이적 → 스카우트에서 사람을 보내면 정보가 빨리 쌓입니다.`;
 }
 function mail(from,sub,body,ic,acts){G.mid=Math.max((G.mid||0)+1,Date.now());G.mail.unshift({id:G.mid,from,sub,body,ic:ic||'✉️',day:G.day,y:G.year,rd:false,acts:acts||null,done:false});if(G.mail.length>80){const i=G.mail.map(m=>!(m.acts&&!m.done)).lastIndexOf(true);if(i>=0)G.mail.splice(i,1)}}
 function toast(t){V.toast.push(t)}
@@ -123,15 +123,14 @@ function playRound(r,ourG){
 }
 function milestones(){
   const tm=G.teams[0];
-  const M=[['hr',[1,30,40,50],'홈런'],['h',[150,200],'안타'],['w',[15,20],'승'],['sv',[30,40],'세이브'],['kp',[150,200],'탈삼진']];   // 84경기 시즌 기준
+  const M=[['hr',[1,30,40,50],'홈런'],['h',[150,200],'안타'],['w',[10,15],'승'],['sv',[20,30],'세이브'],['kp',[150,200],'탈삼진']];   // 90경기 시즌 기준
   const CM=[['hr',[100,200,300],'홈런'],['h',[500,1000,1500,2000],'안타'],['w',[50,100,150],'승'],['sv',[100,200],'세이브'],['kp',[500,1000,1500],'탈삼진']];   // 통산(이전 시즌 car + 이번 시즌 s)
   tm.ids.forEach(id=>{const p=G.P[id],s=p.s;
     for(const [k,arr,lab] of CM){const b4=(p.car&&p.car[k])||0,tot=b4+(s[k]||0);for(const n of arr){const key='c'+k+n;if(tot<n||p.ms[key])continue;p.ms[key]=1;if(b4>=n)continue;   // 이미 넘긴 기록(예전 시즌)은 조용히 표시만
       plog(p,`통산 ${n}${lab} 달성`);p.mor=cl(p.mor+5,0,100);G.fans=cl(G.fans+1,0,100);
-      news(`${p.nm}, 통산 ${n}${lab} 금자탑`,'🏆');
       minfo('홍보팀',`${p.nm}, 통산 ${n}${lab} 달성!`,pick([`${p.nm}${jo(p.nm,'이','가')} 프로 통산 ${n}${lab}${jo(lab,'을','를')} 달성했습니다. 기념 행사를 준비할게요.`,`통산 ${n}${lab}! ${p.nm}${jo(p.nm,'이','가')} 리그 역사에 이름을 새겼습니다. 기념 유니폼을 구단 역사관에 걸어 둘게요.`,`${p.nm}의 통산 ${n}번째 ${lab}${jo(lab,'이','가')} 나왔습니다. 관중석에서 축하 현수막이 올라왔어요.`]),'🏆')}}
     for(const [k,arr,lab] of M){const v=s[k]||0;for(const n of arr){const key=G.year+k+n;if(v>=n&&!p.ms[key]){p.ms[key]=1;
-      if(n===1){if(!(p.car.hr>0)){plog(p,'프로 첫 홈런!');minfo('홍보팀',...pick([[`${p.nm}, 프로 데뷔 첫 홈런!`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 프로 첫 홈런을 쏘아 올렸습니다. 기념구는 구단 역사관에 보관할게요.`],[`${p.nm}의 첫 홈런 공, 찾았습니다`,`${p.nm}(${p.age}세)의 프로 첫 홈런! 공을 잡은 팬이 기꺼이 돌려주셨어요. 사인 배트로 답례했습니다.`],[`손맛 본 ${p.nm}, 생애 첫 아치`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 드디어 첫 홈런을 쳤습니다. 더그아웃에서는 물세례 축하가 이어졌어요.`]]),'🎉');p.mor=cl(p.mor+6,0,100);G.fans+=.5}}
+      if(n===1){if(!(p.car.hr>0)){const F=p.foreign?'픽셀리그':'프로';plog(p,`${F} 첫 홈런!`);minfo('홍보팀',...pick([[`${p.nm}, ${F}${p.foreign?'':' 데뷔'} 첫 홈런!`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} ${F} 첫 홈런을 쏘아 올렸습니다. 기념구는 구단 역사관에 보관할게요.`],[`${p.nm}의 첫 홈런 공, 찾았습니다`,`${p.nm}(${p.age}세)의 ${F} 첫 홈런! 공을 잡은 팬이 기꺼이 돌려주셨어요. 사인 배트로 답례했습니다.`],[`손맛 본 ${p.nm}, ${p.foreign?F:'생애'} 첫 아치`,`${p.nm}(${p.age}세)${jo(p.nm,'이','가')} 드디어 첫 홈런을 쳤습니다. 더그아웃에서는 물세례 축하가 이어졌어요.`]]),'🎉');p.mor=cl(p.mor+6,0,100);G.fans+=.5}}
       else{plog(p,`시즌 ${n}${lab} 달성`);minfo('홍보팀',`${p.nm}, 시즌 ${n}${lab} 달성`,pick([`${p.nm}${jo(p.nm,'이','가')} ${G.year} 시즌 ${n}${lab}${jo(lab,'을','를')} 기록했습니다.`,`${p.nm}${jo(p.nm,'이','가')} 시즌 ${n}${lab} 고지를 밟았습니다. 관중석에서 기립 박수가 터졌어요.`,`${n}${lab}! ${p.nm}의 ${G.year} 시즌이 뜨겁습니다. 기념 영상을 구단 채널에 올릴게요.`])+(n===arr[arr.length-1]?' 구단 역사에 남을 시즌이에요!':''),'🏅');p.mor=cl(p.mor+4,0,100);G.fans=cl(G.fans+.6,0,100)}}}}
   });
 }
@@ -200,17 +199,18 @@ function storyEvent(){
   const hot=ps.filter(p=>!isP(p)&&(p.s.ab||0)>=30).sort((a,b)=>(b.s.h/b.s.ab)-(a.s.h/a.s.ab))[0];
   if(hot&&hot.s.h/hot.s.ab>=.33&&R()<.4&&!hot.nick&&!Object.keys(hot.ms).some(k=>k.endsWith('hotmail'))){hot.ms[G.year+'hotmail']=1;minfo('미디어',`${CK()} ${hot.nm}, 타율 ${(hot.s.h/hot.s.ab).toFixed(3).replace(/^0/,'')}의 맹타`,`${hot.nm}의 방망이가 뜨겁다. 팬들은 벌써 ${hotNick(hot)} 별명을 붙였다.`,'📰');hot.mor=cl(hot.mor+5,0,100);plog(hot,'언론이 맹타를 주목하다')}
 }
-// 3연승 기사: 기대 순위(지난 시즌 순위, 첫 시즌은 전문가 예상 꼴찌)와 지금 순위로 이야기를 고른다
-function w3Story(){const exp=G.hist&&G.hist.length?G.hist[G.hist.length-1].rank:G.teams.length,cur=+rank(0)||G.teams.length,lastY=(G.hist||[]).slice(-3),bot=lastY.length?lastY.every(h=>h.rank>=(h.nt||8)-1):true,k=CK(),n=CN();
+// 3연승 기사: 예상 순위(expRank)와 지금 순위로 이야기를 고른다
+function w3Story(){const exp=expRank(),cur=+rank(0)||G.teams.length,lastY=(G.hist||[]).slice(-3),bot=lastY.length?lastY.every(h=>h.rank>=(h.nt||8)-1):true,k=CK(),n=CN();
   const S=cur===1?[[`${k}, 3연승으로 선두 굳히기`,`선두 ${n}${jo(n,'이','가')} 3연승을 달리며 2위와의 격차를 벌렸다. 이대로라면 정규시즌 우승도 꿈이 아니다.`],[`1위 ${k}, 멈출 줄 모른다`,`3연승. 리그 1위 ${n}의 기세가 무섭다. 상대 팀들은 "빈틈이 안 보인다"고 혀를 내둘렀다.`]]
    :exp>=G.teams.length-2&&cur<=3?[[`예상 ${exp}위 ${k}, 3연승 돌풍`,`시즌 전 하위권으로 꼽혔던 ${n}${jo(n,'이','가')} 3연승으로 ${cur}위까지 올라섰다. 전문가들의 예상이 빗나가고 있다.`],[`${k}의 반란, 3연승으로 ${cur}위`,`아무도 기대하지 않았던 ${n}${jo(n,'이','가')} 3연승을 달렸다. 팬들은 "올해는 진짜 다르다"며 들떠 있다.`]]
    :bot&&exp>=G.teams.length-1?[[`${k}, 3연승! 이변의 시작?`,`최근 몇 년 하위권을 맴돌던 ${n}${jo(n,'이','가')} 3연승을 달렸다. 팬들 사이에서 이번엔 다르다는 이야기가 조금씩 나오고 있다.`],[`하위권 ${k}, 모처럼 3연승`,`오랜만에 웃은 ${n}. ${cur>=G.teams.length-1?`순위는 아직 ${cur}위지만 3연승으로 분위기를 바꿨다`:`3연승으로 ${cur}위까지 올라왔다`}. 이 흐름이 이어질지 관심이 쏠린다.`]]
    :exp<=3&&cur>=G.teams.length-3?[[`강팀 ${k}, 3연승으로 반등 신호`,`시즌 전 상위권 후보였지만 ${cur}위에 머물던 ${n}${jo(n,'이','가')} 3연승으로 살아나고 있다. 본래 전력이 나오기 시작했다는 평가다.`],[`${k}, 드디어 3연승`,`부진하던 ${n}${jo(n,'이','가')} 3연승을 달렸다. "이제부터가 진짜"라는 선수단 목소리가 나온다.`]]
    :exp<=3?[[`${k}, 강팀다운 3연승`,`우승 후보 ${n}${jo(n,'이','가')} 3연승으로 ${cur}위를 지켰다. 투타 균형이 돋보인다는 평가다.`],[`${k} 3연승, 상위권 경쟁 불붙어`,`${n}${jo(n,'이','가')} 3연승을 달리며 ${cur}위. 선두 다툼이 점점 뜨거워지고 있다.`]]
+   :cur>=G.teams.length-2?[[`${k}, 3연승으로 분위기 반전`,`순위는 아직 ${cur}위지만 ${n}의 더그아웃 분위기가 확 달라졌다. 3연승으로 중위권과의 거리도 조금씩 좁히고 있다.`],[`${k} 3연승, 반등 신호탄 될까`,`${cur}위에 머물던 ${n}${jo(n,'이','가')} 3연승을 달렸다. 팬들은 이 기세가 이어지길 바라고 있다.`]]
    :[[`${k}, 3연승으로 ${cur}위`,`${n}${jo(n,'이','가')} 3연승을 달렸다. 중위권 싸움에서 한 발 앞서 나가는 모양새다.`],[`상승세 ${k}, 3연승`,`${n}의 분위기가 좋다. 3연승으로 ${cur}위, 가을야구 경쟁에 다시 불이 붙었다.`]];
   return S[Math.floor(R()*S.length)]}
 // 5연패 메일: 순위·부상·기대 순위에 따라 보내는 사람과 이야기를 고른다
-function l5Story(){const tm=G.teams[0],cur=+rank(0)||G.teams.length,exp=G.hist&&G.hist.length?G.hist[G.hist.length-1].rank:8,inj=tm.ids.map(i=>G.P[i]).filter(injured),tired=tm.lu.map(x=>G.P[x.id]).filter(p=>p&&!injured(p)&&(p.cond??90)<55),cap=tm.ids.map(i=>G.P[i]).filter(p=>!isP(p)).sort((a,b)=>b.age-a.age)[0],L='선수단 → 라인업에서 바꿀 수 있어요.';
+function l5Story(){const tm=G.teams[0],cur=+rank(0)||G.teams.length,exp=expRank(),inj=tm.ids.map(i=>G.P[i]).filter(injured),tired=tm.lu.map(x=>G.P[x.id]).filter(p=>p&&!injured(p)&&(p.cond??90)<55),cap=tm.ids.map(i=>G.P[i]).filter(p=>!isP(p)).sort((a,b)=>b.age-a.age)[0],L='선수단 → 라인업에서 바꿀 수 있어요.';
   const S=[];
   if(inj.length>=3)S.push(['수석코치 박정훈','부상 공백이 큽니다',`5연패입니다. ${inj.slice(0,3).map(p=>p.nm).join('·')} 등 ${inj.length}명이 빠져 있어서 버티기가 쉽지 않네요. 복귀 전까지는 대체 선수로 버텨야 합니다. 이적 센터에서 임시 전력을 알아보는 것도 방법이에요.`,'🩹']);
   if(tired.length>=2)S.push(['컨디셔닝 코치','선수들이 지쳐 있어요',`5연패 동안 ${tired.slice(0,2).map(p=>p.nm).join('·')} 선수의 체력이 많이 떨어졌어요. 한두 경기 쉬게 하면 금방 회복됩니다. ${L}`,'🔋']);
@@ -232,11 +232,15 @@ function mailAct(m,a){
   if(a.k==='retnum'){retireNum(p)}
   if(a.k==='rnY'){if(rnFree()<=0){toast(`🎽 영구결번 자리(최대 ${RN_MAX}명)가 다 찼어요. '하지 않는다'를 골라 주세요`);return}p.rnWant=1;plog(p,`은퇴 후 ${p.num}번 영구결번 확정`)}
   if(a.k==='rnN'){p.rnWant=0}
-  if(a.k==='tradeAcc'){const ours=G.P[a.pid2];if(!ours||ours.t!==0||p.t<1){m.done='무효(선수 이동됨)';save();return}
-    if(retiring(ours)){m.done='무효(은퇴 예정 선수)';toast(`👋 ${ours.nm}${jo(ours.nm,'은','는')} 은퇴 예정이라 트레이드할 수 없어요`);save();return}
+  if(a.k==='tradeAcc'){const ours=G.P[a.pid2],no=(why,msg)=>{m.done=`무효(${why})`;if(msg)toast(msg);save()};
+    if(!ours||ours.t!==0||p.t<1)return no('선수 이동됨');
+    if(retiring(ours))return no('은퇴 예정 선수',`👋 ${ours.nm}${jo(ours.nm,'은','는')} 은퇴 예정이라 트레이드할 수 없어요`);
+    if(ours.foreign||p.foreign)return no('외국인 선수','외국인 선수는 트레이드할 수 없어요');
+    if(!tradeOpen())return no('트레이드 마감','트레이드 마감이 지났어요');
+    if(!capOk(p.sal,[ours.id])){toast('⚠ '+capMsg(p.sal-ours.sal));return}   // 캡을 늘리고 다시 수락할 수 있게 메일은 그대로 둔다
     const ot=p.t,ot2=G.teams[ot],us=G.teams[0];us.ids=us.ids.filter(i=>i!==ours.id);ot2.ids=ot2.ids.filter(i=>i!==p.id);
     ours.t=ot;ours.num=freeNum(ot2);ot2.ids.push(ours.id);plog(ours,`${TEAMS[ot].nm}로 트레이드`);
-    p.t=0;p.num=freeNum(us);us.ids.push(p.id);p.kn=100;p.cy=0;plog(p,`트레이드로 ${CK()} 합류`);autoTeam(ot2);fixLineups();{const art=tradeArt(0,ot,[ours.id],[p.id]);news(`[트레이드] ${CK()} ${p.nm} ↔ ${TEAMS[ot].ab} ${ours.nm}`,art?'📸':'🔁',art,art?null:tradeTxt(0,ot,[ours.id],[p.id]))}}
+    p.t=0;p.num=freeNum(us);us.ids.push(p.id);p.kn=100;p.cy=0;plog(p,`트레이드로 ${CK()} 합류`);autoTeam(ot2);fixLineups();{const art=tradeArt(0,ot,[ours.id],[p.id]);news(`[트레이드] ${CK()} ${ours.nm} ↔ ${TEAMS[ot].ab} ${p.nm}`,art?'📸':'🔁',art,art?null:tradeTxt(0,ot,[ours.id],[p.id]))}}
   m.done=a.lb;save();
 }
 
@@ -278,8 +282,8 @@ const ACH=[
  ['dpk','첫 삼진','직접 플레이로 삼진을 잡는다',()=>G.dp.k>=1,10],
  ['dpk50','닥터 K','직접 플레이로 삼진 50개(누적)',()=>G.dp.k>=50,25],
  ['hr15','거포 탄생','우리 타자가 한 시즌 홈런 30개',()=>ourP().some(p=>(p.s.hr||0)>=30),20],
- ['w10p','에이스','우리 투수가 한 시즌 15승',()=>ourP().some(p=>(p.s.w||0)>=15),20],
- ['sv15','수호신','우리 투수가 한 시즌 30세이브',()=>ourP().some(p=>(p.s.sv||0)>=30),20],
+ ['w10p','에이스','우리 투수가 한 시즌 12승',()=>ourP().some(p=>(p.s.w||0)>=12),20],
+ ['sv15','수호신','우리 투수가 한 시즌 20세이브',()=>ourP().some(p=>(p.s.sv||0)>=20),20],
  ['thr60','대포 군단','한 시즌 팀 홈런 120개',()=>teamHr()>=120,20],
  ['att1','만원 관중','홈 관중 1만 명',()=>G.att>=10000,10],
  ['att2','2만 관중','홈 관중 2만 명',()=>G.att>=20000,25],
@@ -317,7 +321,7 @@ function advDays(){
     G.day++;const before=G.mail.length;dayTick();
     if(dOf(G.day).getDay()===1)weekly();
     if(G.day===3&&G.year===2027)mail('스카우트 팀장 오세영','눈여겨볼 선수들',scoutMail(),'🔭');
-    if(G.day===6)minfo('미디어',`${G.year} 시즌 전망`,`야구 전문가들이 예상한 ${CK()}의 순위는 ${G.hist.length?Math.min(8,G.hist[G.hist.length-1].rank+ri(-1,1)):8}위.\n\n새 시즌, ${G.mgr.nm} 감독의 ${CK()}${jo(CK(),'은','는')} 예상을 뒤집을 수 있을까?`,'📰');
+    if(G.day===6)minfo('미디어',`${G.year} 시즌 전망`,`야구 전문가들이 예상한 ${CK()}의 순위는 ${expRank()}위.\n\n새 시즌, ${mgrT()}의 ${CK()}${jo(CK(),'은','는')} 예상을 뒤집을 수 있을까?`,'📰');
     if(G.mail.length>before||roundOn(G.day)>=0)break;
   }
 }
@@ -356,12 +360,19 @@ const DEBT_P0=3,DEBT_STEP=100000,DEBT_PMAX=10,DEBT_EVERY=7;
 const debtPen=m=>m>=0?0:Math.min(DEBT_PMAX,DEBT_P0+Math.floor(-m/DEBT_STEP));
 // 잔고가 마이너스인 동안 7일마다 경고 메일 (force=1이면 바로)
 function debtWarn(force){if(!G||G.money>=0)return;const now=G.year*400+G.day;if(!force&&G.debtW!=null&&now-G.debtW<DEBT_EVERY)return;G.debtW=now;
-  const n=debtPen(G.money);mail('구단주실',`⚠️ 운영 자금 적자 ${won(-G.money)}`,`현재 운영 자금이 ${won(G.money)}입니다.\n\n시즌이 끝나는 시점(연봉 지급 후)에 잔고가 마이너스면 리그 규정에 따라 다음 시즌 승수가 깎입니다.\n· 차감 승수 = 기본 ${DEBT_P0}승 + 적자 10억마다 1승 (최대 ${DEBT_PMAX}승)\n· 지금 잔고 그대로라면: ${n}승 차감\n\n연봉 정리(방출·트레이드), 티켓 가격 조정, 시설 투자 보류 등으로 적자를 줄여 주세요. 잔고가 플러스가 될 때까지 이 메일은 ${DEBT_EVERY}일마다 옵니다.`,'💸')}
+  const n=debtPen(G.money);mail('구단주실',`⚠️ 운영 자금 적자 ${won(-G.money)}`,`현재 운영 자금이 ${won(G.money)}입니다.\n\n시즌이 끝나는 시점(연봉 지급 후)에 잔고가 마이너스면 리그 규정에 따라 다음 시즌 승수가 깎입니다.\n· 차감 승수 = 기본 ${DEBT_P0}승 + 적자 10억마다 1승 (최대 ${DEBT_PMAX}승)\n· 지금 잔고 그대로라면: ${n}승 차감\n\n연봉 정리(방출·트레이드), 시설 투자 보류 등으로 적자를 줄여 주세요. 잔고가 플러스가 될 때까지 이 메일은 ${DEBT_EVERY}일마다 옵니다.`,'💸')}
 function table(){
   return G.teams.map(t=>({...t,pct:t.w+t.l?(t.w-(t.wpen||0))/(t.w+t.l):0})).sort((a,b)=>b.pct-a.pct||(b.rs-b.ra)-(a.rs-a.ra)||b.w-a.w);
 }
 const rank=t=>{const x=G.teams[t];return x.w+x.l+x.d?table().findIndex(y=>y.t===t)+1:'-'};
-const rec=t=>{const x=G.teams[t];return `${x.w}승 ${x.l}패${x.d?' '+x.d+'무':''}`};
+const rankT=t=>rank(t)==='-'?'':rank(t)+'위';   // 첫 경기 전에는 순위가 없음
+const wlT=(w,l,d)=>`${w}승 ${l}패${d?` ${d}무`:''}`;   // 승패 글자(무승부는 있을 때만)
+const rec=t=>{const x=G.teams[t];return wlT(x.w,x.l,x.d)};
+const mgrT=(nm=G.mgr.nm)=>/감독$/.test(nm)?nm:nm+' 감독';   // 이름을 '김감독'으로 지어도 '김감독 감독'이 안 되게
+// 시즌 전 예상 순위: 첫 시즌은 꼴찌, 그 뒤엔 지난 시즌 순위 ±1 (한 시즌 안에서는 늘 같은 값 — 전망·연승·연패 기사가 같이 쓴다)
+const expRank=()=>{const h=G.hist[G.hist.length-1],n=G.teams.length;return h?cl(h.rank+Math.floor(hsh(G.year,7)*3)-1,1,n):n};
+// 지난 시즌 꼴찌(첫 시즌은 인수 전 3년 연속 꼴찌)에서 벗어났나 (G.hist에 이번 시즌을 넣은 뒤에 부른다)
+const upLast=pos=>{const h=G.hist[G.hist.length-2];return pos<G.teams.length&&(!h||h.rank===(h.nt||8))};
 
 // ================= 시즌 종료 · 오프시즌 =================
 // 신인왕 자격(v0.98.2): 프로 첫 시즌(지난 시즌 출전 기록 p.hist 없음) · 국내 선수 · 24세 이하 · 신인왕 받은 적 없음
@@ -387,10 +398,10 @@ function seasonEnd(){
   const ld=[['타율',best(ob,p=>p.s.h/p.s.ab),p=>avg(p.s)],['홈런',best(ob,p=>p.s.hr||0),p=>(p.s.hr||0)+'개'],['타점',best(ob,p=>p.s.rbi||0),p=>(p.s.rbi||0)+'점'],['다승',best(op,p=>p.s.w||0),p=>(p.s.w||0)+'승'],['탈삼진',best(op,p=>p.s.kp||0),p=>(p.s.kp||0)+'개'],['세이브',best(op,p=>p.s.sv||0),p=>(p.s.sv||0)+'세이브']].filter(x=>x[1]).map(([l,p,f])=>({l,id:p.id,nm:p.nm,v:f(p)}));
   G.review={y:G.year,rank:pos,w:me.w,l:me.l,d:me.d,rs:me.rs,ra:me.ra,post:G.post?G.post.ours:null,ks:G.post?G.post.champ:null,ksRu:G.post?G.post.runner:null,
     aw:Object.fromEntries(Object.entries(aw).filter(([k,p])=>p).map(([k,p])=>[k,{nm:p.nm,t:p.t,id:p.id,ap:{...p.ap},pos:p.pos,st:awStat(p)}])),gg,ld,fans0:G.fans0??G.fans,fans:G.fans,prize:G.post?G.post.prize:0,pop:1};
-  G.hist.push({y:G.year,rank:pos,nt:G.teams.length,w:me.w,l:me.l,champ:t[0].t,ks:G.post?G.post.champ:null,mvp:aw.mvp?{nm:aw.mvp.nm,t:aw.mvp.t}:null});
+  G.hist.push({y:G.year,rank:pos,nt:G.teams.length,w:me.w,l:me.l,d:me.d,champ:t[0].t,ks:G.post?G.post.champ:null,mvp:aw.mvp?{nm:aw.mvp.nm,t:aw.mvp.t}:null});
   if(!G.hardOk&&!G.hard&&G.hist.filter(h=>h.rank===1).length>=3){G.hardOk=1;
-    mail('픽셀리그 총재','[초대장] 하드 모드에 감독님을 모십니다',`${G.mgr.nm} 감독님께.\n\n3년 연속 최하위였던 ${CN()}${jo(CN(),'을','를')} 맡으신 지 ${G.hist.length}시즌. 감독님은 정규시즌 1위를 세 번이나 차지했습니다. 처음 그 빈 관중석을 기억하는 사람이라면 아무도 예상하지 못한 일이었죠.\n\n이제 리그가 감독님께 더 큰 무대를 제안합니다. 하드 모드에 들어오시면 다른 ${G.teams.length-1}개 구단이 감독님을 꺾기 위해 한 단계 강해집니다. 도전을 받아들이시는 날, 리그가 축하금 ${won(HARD_PRIZE)}을 드립니다.\n\n준비가 되셨을 때 구단 → 시설 탭에서 들어오시면 됩니다. 서두르실 필요는 없어요.`,'🔥');
-    G.mail[0].hm=G.hist.filter(h=>h.rank===1).map(h=>({y:h.y,w:h.w,l:h.l}))}
+    mail('픽셀리그 총재','[초대장] 하드 모드에 감독님을 모십니다',`${mgrT()}님께.\n\n3년 연속 최하위였던 ${CN()}${jo(CN(),'을','를')} 맡으신 지 ${G.hist.length}시즌. 감독님은 정규시즌 1위를 세 번이나 차지했습니다. 처음 그 빈 관중석을 기억하는 사람이라면 아무도 예상하지 못한 일이었죠.\n\n이제 리그가 감독님께 더 큰 무대를 제안합니다. 하드 모드에 들어오시면 다른 ${G.teams.length-1}개 구단이 감독님을 꺾기 위해 한 단계 강해집니다. 도전을 받아들이시는 날, 리그가 축하금 ${won(HARD_PRIZE)}을 드립니다.\n\n준비가 되셨을 때 구단 → 시설 탭에서 들어오시면 됩니다. 서두르실 필요는 없어요.`,'🔥');
+    G.mail[0].hm=G.hist.filter(h=>h.rank===1).map(h=>({y:h.y,w:h.w,l:h.l,d:h.d}))}
   // 모기업 지원금 = 기본금 5억 + 순위 보너스 + (승률 − 0.5) × 20억 (5할 미만은 0)
   {const wp=me.w/Math.max(1,me.w+me.l),rb=SUP_RANK[pos-1]||0,wb=Math.max(0,Math.round((wp-.5)*SUP_WP)),sup=SUP_BASE+rb+wb;fin('support',sup);G.lastSup={base:SUP_BASE,rb,wb,sup};
     mail('구단주실',`${G.year} 시즌 모기업 지원금`,`한 해 동안 수고 많았습니다.\n\n기본 지원금: ${won(SUP_BASE)}\n순위 보너스 (${pos}위): ${won(rb)}\n승률 보너스 (${wp.toFixed(3).replace(/^0/,'')}): ${won(wb)}\n\n합계 ${won(sup)}${jo(won(sup),'을','를')} 운영 자금으로 입금했습니다.`,'🏢')}
@@ -398,14 +409,16 @@ function seasonEnd(){
   {const n=debtPen(G.money);G.debtPen=n?{y:G.year+1,n,m:G.money}:null;
    if(n){G.debtW=G.year*400+G.day;mail('픽셀리그 사무국',`[필독] ${G.year+1} 시즌 ${n}승 차감 징계`,`시즌 종료 시점 운영 자금이 마이너스입니다 (잔고 ${won(G.money)}).\n\n리그 재정 규정에 따라 ${G.year+1} 시즌 순위표에서 ${n}승을 차감합니다.\n· 차감 승수 = 기본 ${DEBT_P0}승 + 적자 10억마다 1승 (최대 ${DEBT_PMAX}승)\n· ${DEBT_P0} + ⌊${(-G.money/10000).toFixed(1)}억 ÷ 10억⌋ = ${DEBT_P0+Math.floor(-G.money/DEBT_STEP)}승${n<DEBT_P0+Math.floor(-G.money/DEBT_STEP)?` → 최대치 ${n}승 적용`:''}\n\n승률은 (승 − ${n}) ÷ (승 + 패)로 계산되고, 순위표의 승 옆에 빨간 −${n} 표시가 붙습니다.`,'⚖️');G.mail[0].req=1}}
   news(`[시상식] ${G.year} MVP ${L('mvp')}`,'🏆',null,`정규시즌 우승: ${TEAMS[t[0].t].nm}\n\nMVP: ${L('mvp')}\n신인왕: ${L('roy')}\n홈런왕: ${L('hr')} · ${aw.hr?aw.hr.s.hr||0:0}개\n타격왕: ${L('avg')}${aw.avg?' · '+(aw.avg.s.h/aw.avg.s.ab).toFixed(3).replace(/^0/,''):''}\n다승왕: ${L('w')} · ${aw.w?aw.w.s.w||0:0}승\n세이브왕: ${L('sv')} · ${aw.sv?aw.sv.s.sv||0:0}세이브`);
-  mail('구단주실',`${G.year} 시즌 종료 — 최종 ${pos}위`,`한 시즌 수고 많으셨습니다. 최종 순위는 ${pos}위(${me.w}승 ${me.l}패)입니다.${pos<G.teams.length?'\n\n드디어 꼴찌를 벗어났어요!':''}\n\n선수 연봉 ${won(pay)}을 지급했습니다. 남은 운영 자금은 ${won(G.money)}입니다.${G.fanEnd?`\n\n비시즌이 되면서 팬 열기가 ${Math.round(G.fanEnd.f0)} → ${Math.round(G.fanEnd.f1)}${ro(Math.round(G.fanEnd.f1))} 식었어요.${pos>=6?' 하위권 성적에 실망한 팬도 있어요.':''}`:''}\n\n이제 오프시즌입니다. 은퇴 → 재계약 → FA 시장 → 신인 드래프트 순서로 진행돼요. 위의 '다음 단계' 버튼을 누르세요.`,'📋');
+  mail('구단주실',`${G.year} 시즌 종료 — 최종 ${pos}위`,`한 시즌 수고 많으셨습니다. 최종 순위는 ${pos}위(${rec(0)})입니다.${upLast(pos)?'\n\n드디어 꼴찌를 벗어났어요!':''}\n\n선수 연봉 ${won(pay)}을 지급했습니다. 남은 운영 자금은 ${won(G.money)}입니다.${G.fanEnd?`\n\n비시즌이 되면서 팬 열기가 ${Math.round(G.fanEnd.f0)} → ${Math.round(G.fanEnd.f1)}${ro(Math.round(G.fanEnd.f1))} 식었어요.${pos>=6&&!upLast(pos)?' 하위권 성적에 실망한 팬도 있어요.':''}`:''}\n\n이제 오프시즌입니다. 은퇴 → 재계약 → FA 시장 → 신인 드래프트 순서로 진행돼요. 위의 '다음 단계' 버튼을 누르세요.`,'📋');
   checkGoals();
   // 게임 오버: 첫 3시즌은 유예, 4번째 시즌부터 3년 연속 꼴찌면 운영권 회수
   {const hs=G.hist.slice(3);let st=0;for(let i=hs.length-1;i>=0&&hs[i].rank===(hs[i].nt||8);i--)st++;G.lastStreak=st;
    if(st>=3){G.fired={y:G.year,seasons:G.hist.length};mail(`${CH()}시 · 픽셀리그 사무국`,'구단 운영권 회수 통보',`${CK()}${jo(CK(),'이','가')} ${st}시즌 연속 최하위를 기록했습니다. 리그 규정에 따라 구단 운영권을 회수합니다.\n\n그동안 고생 많으셨습니다.`,'⛔')}
    else if(st===2){mail(`${CH()}시 · 픽셀리그 사무국`,'[필독] 최후 경고: 한 시즌 더 꼴찌면 운영권 회수',`${CK()}${jo(CK(),'이','가')} 2시즌 연속 최하위입니다. 다음 시즌에도 최하위로 끝나면 구단 운영권이 회수되고 게임이 끝납니다.\n\n전력 보강이 시급합니다.`,'🚨');G.mail[0].req=1}
-   else if(st===1&&G.hist.length>3)mail(`${CH()}시 · 픽셀리그 사무국`,'경고: 최하위 시즌',`유예 기간(첫 3시즌)이 끝난 뒤 처음으로 최하위를 기록했습니다. 3시즌 연속 최하위면 구단 운영권이 회수됩니다.`,'⚠️')}
+   else if(st===1&&G.hist.length>3)mail(`${CH()}시 · 픽셀리그 사무국`,'경고: 최하위 시즌',`${hs.slice(0,-1).some(h=>h.rank===(h.nt||8))?'':'유예 기간(첫 3시즌)이 끝난 뒤 처음으로 '}최하위를 기록했습니다. 3시즌 연속 최하위면 구단 운영권이 회수됩니다.`,'⚠️')}
   G.phase='off';G.off={step:0};
+  // 시즌 중에 보낸 스카우트: 오프시즌엔 날짜가 안 가니 외국인은 바로, 나머지는 다음 단계에서 돌아온다
+  scInit();[...G.sc2.jobs,G.sc2.auto].forEach(j=>{if(j)j.ready=-1});fsInit();if(G.fs.req){G.fs.req.ready=G.day;fscoutTick()}
   // 은퇴 대상 결정
   // 우리 선수는 시즌 중에 미리 정해 메일로 알린 명단(retPlan)대로. 계획이 없으면(중간 저장 등) 지금 정하고 메일을 보낸다
   if(!G.retPlan||G.retPlan.y!==G.year)retPlan();
@@ -476,7 +489,8 @@ function offNext(){purgeOld();debtWarn();
 }
 function sumCar(p){const c={...p.car};for(const k in p.s)c[k]=(c[k]||0)+p.s[k];return c}
 function toFA(p){if(p.t===-2)return;const tm=G.teams[p.t];if(tm)tm.ids=tm.ids.filter(i=>i!==p.id);if(p.t===0){plog(p,'FA로 팀을 떠나다');p.kn=100;knowOwn(p)}p.prevT=p.t;p.t=-2;p.yrs=0;G.fa.push(p.id);p.ask=askSal(p)}
-function sign(p,t,sal,yrs,bonus){const tm=G.teams[t];const pv=p.prevT;p.t=t;p.sal=sal;p.yrs=yrs;p.num=freeNum(tm);tm.ids.push(p.id);penFill(tm);if(t===0){p.kn=100;p.cy=0;p.mor=70;plog(p,`FA 계약으로 ${CK()} 입단 (${yrs}년 ${won(sal)})`)}G.fa=(G.fa||[]).filter(i=>i!==p.id);p.artDone=signArt(p,t,sal,yrs,bonus)}
+function sign(p,t,sal,yrs,bonus,how){   // how: 우리 팀에 온 길(없으면 FA·외국인 계약) — 선수 이야기에 한 줄로 적는다
+  const tm=G.teams[t];const pv=p.prevT;p.t=t;p.sal=sal;p.yrs=yrs;p.num=freeNum(tm);tm.ids.push(p.id);penFill(tm);if(t===0){p.kn=100;p.cy=0;p.mor=70;plog(p,`${how||(p.foreign?'외국인 계약으로':'FA 계약으로')} ${CK()} 입단 (${yrs}년 ${won(sal)})`)}G.fa=(G.fa||[]).filter(i=>i!==p.id);p.artDone=signArt(p,t,sal,yrs,bonus)}
 // FA 계약금 = 계약 총액(연봉×연수) × 비율, 사인할 때 한 번에 지급
 // 비율 = 40% + 3%×(OVR−70) (OVR 70 이하는 40%, 최대 100%) → OVR 80: 70%, 85: 85%, 90 이상: 100%
 const FA_BR0=.4,FA_BRK=.03,FA_BRMAX=1;
@@ -637,7 +651,7 @@ function startSeason(){
     if(p.age>=33&&R()<.3)p.ap.bd=1;
   }
   for(const k in avc)delete avc[k];
-  G.year++;G.day=0;G.round=0;G.over=false;G.phase='season';G.off=null;G.att=G.att||0;G.mentorAsked=0;wakeStars();
+  G.year++;G.day=0;G.round=0;G.over=false;G.phase='season';G.off=null;G.att=G.att||0;G.mentorAsked=0;G.cheapAlert=0;wakeStars();
   G.teams.forEach(tm=>{tm.ids=tm.ids.filter(i=>G.P[i]);ensureRoster(tm);tm.w=tm.l=tm.d=0;tm.rs=tm.ra=0;tm.form=[];tm.rot=0;tm.wpen=tm.t===0&&G.debtPen&&G.debtPen.y===G.year?G.debtPen.n:0;autoTeam(tm)});
   // 오프시즌 지출(시설 공사·FA 등)은 시즌 종료 기록 뒤에 생기므로, 지우기 전에 지난 시즌 기록에 합친다
   if(G.lastFin&&G.fin)G.lastFin={...G.fin,y:G.lastFin.y};
@@ -712,7 +726,7 @@ function roundNews(r){
   rd.ms.forEach(m=>{const a=m.res.a,h=m.res.h,w=a>h?m.a:m.h,l=a>h?m.h:m.a,diff=Math.abs(a-h);
     if(diff>=10)news(`${TEAMS[w].ab}, ${TEAMS[l].ab}에 ${Math.max(a,h)}-${Math.min(a,h)} 대승`,'💥');
   });
-  const t=table();if(G.round>5&&G.lastTop!=null&&t[0].t!==G.lastTop)news(`순위 변동! ${TEAMS[t[0].t].nm}, 1위 탈환`,'🏆');G.lastTop=t[0].t;
+  const t=table();if(G.round>5&&G.lastTop!=null&&t[0].t!==G.lastTop)news(`순위 변동! ${TEAMS[t[0].t].nm}, 1위 등극`,'🏆');G.lastTop=t[0].t;
   G.teams.forEach(tm=>{const f=tm.form;if(f.length>=6&&f.slice(-6).every(x=>x==='W')&&f[f.length-7]!=='W')news(`${TEAMS[tm.t].nm}, 6연승 질주`,'🔥');
     if(f.length>=6&&f.slice(-6).every(x=>x==='L')&&f[f.length-7]!=='L')news(`${TEAMS[tm.t].nm}, 6연패 늪`,'🌧️')});
   for(const p of Object.values(G.P)){if(p.t<1)continue;const hr=p.s.hr||0;
@@ -733,7 +747,8 @@ const posGrp=p=>p.pos==='CL'?'RP':p.pos;
 function aiWeak(t,ex,k=3){const ps=G.teams[t].ids.filter(i=>i!==ex).map(i=>G.P[i]).filter(Boolean),cand=['C','1B','2B','3B','SS','LF','CF','RF','SP','RP'];
   const sc=pos=>{const m=ps.filter(p=>posGrp(p)===pos).map(ovr).sort((a,b)=>b-a);return pos==='SP'?(m[3]??40):pos==='RP'?(m[2]??40):(m[0]??40)};
   return cand.map(x=>[x,sc(x)]).sort((a,b)=>a[1]-b[1]).slice(0,k).map(x=>x[0])}
-const tradeOpen=()=>G.phase==='off'?(G.off.step>=1&&G.off.step<=4):G.round<SFR(30/42);
+const TDL=()=>SFR(30/42),tdlD=()=>fD(G.sched[TDL()-1].day);   // 트레이드 마감: 이 번째 경기를 치르면 닫힘 / 그 경기 날짜
+const tradeOpen=()=>G.phase==='off'?(G.off.step>=1&&G.off.step<=4):G.round<TDL();
 function tradeEval(tid,give){
   const tgt=G.P[tid];if(!tgt)return {ok:false,r:0,weak:[]};
   // 원하는 가치 = 대상 가치 × 프리미엄(1.03)
@@ -757,22 +772,22 @@ function doTrade(tid,give){
   autoTeam(oteam);fixLineups();G.tradeShock=(G.tradeShock||0)+3*give.length;calcChem();
   const names=give.map(i=>G.P[i].nm).join(', ');
   mail('단장실',`트레이드 성사: ${tgt.nm} 영입`,`${TEAMS[ot].nm}에 ${names}${jo(names,'을','를')} 보내고 ${tgt.nm}(${PNAME[tgt.pos]}, ${tgt.age}세)${jo(tgt.nm,'을','를')} 데려왔습니다.\n\n새 등번호는 ${tgt.num}번이에요. 라인업을 확인해 주세요.${starOut?`\n\n팀의 간판선수를 보내서 팬들이 서운해해요. (팬 열기 ${FAN.star*starOut})`:''}`,'🔁');
-  {const art=tradeArt(0,ot,give,[tid]);news(`[트레이드] ${CK()} ${tgt.nm} ↔ ${TEAMS[ot].ab} ${names}`,art?'📸':'🔁',art,art?null:tradeTxt(0,ot,give,[tid]))}
+  {const art=tradeArt(0,ot,give,[tid]);news(`[트레이드] ${CK()} ${names} ↔ ${TEAMS[ot].ab} ${tgt.nm}`,art?'📸':'🔁',art,art?null:tradeTxt(0,ot,give,[tid]))}
   save();return `✅ 트레이드 성사! ${tgt.nm}${jo(tgt.nm,'이','가')} ${CK()}에 합류했어요.`;
 }
 function aiOffer(){
-  if(G.phase!=='season'||G.round<SFR(5/42)||G.round>=SFR(30/42)||R()>.22*SK())return;
-  const ours=G.teams[0].ids.map(i=>G.P[i]).filter(p=>!injured(p)&&!retiring(p)&&ovr(p)>=58).sort(()=>R()-.5)[0];if(!ours)return;
-  const t=ri(1,G.teams.length-1),cands=G.teams[t].ids.map(i=>G.P[i]).filter(p=>pval(p)>=pval(ours)*.9&&pval(p)<=pval(ours)*1.5);
+  if(G.phase!=='season'||G.round<SFR(5/42)||!tradeOpen()||R()>.22*SK())return;
+  const ok=p=>!p.foreign&&!p.tmp,ours=G.teams[0].ids.map(i=>G.P[i]).filter(p=>ok(p)&&!injured(p)&&!retiring(p)&&ovr(p)>=58).sort(()=>R()-.5)[0];if(!ours)return;
+  const t=ri(1,G.teams.length-1),cands=G.teams[t].ids.map(i=>G.P[i]).filter(p=>ok(p)&&pval(p)>=pval(ours)*.9&&pval(p)<=pval(ours)*1.5);
   const pk=cands.sort(()=>R()-.5)[0];if(!pk)return;
-  mail(`${TEAMS[t].nm} 단장`,`트레이드 제안: ${ours.nm} ↔ ${pk.nm}`,`안녕하세요, ${TEAMS[t].nm}입니다.\n\n귀 구단의 ${ours.nm}(${PNAME[ours.pos]}, ${ours.age}세)${jo(ours.nm,'을','를')} 원합니다. 대신 저희 ${pk.nm}(${PNAME[pk.pos]}, ${pk.age}세, 종합 약 ${Math.round(ovrView(pk))})${jo(pk.nm,'을','를')} 드리고 싶어요.\n\n${pk.nm}의 정보는 스카우팅 지식 ${pk.kn}%만큼만 알 수 있어요. 선수 이름을 순위 → 팀에서 찾아볼 수 있습니다.`,'📨',
+  mail(`${TEAMS[t].nm} 단장`,`트레이드 제안: ${ours.nm} ↔ ${pk.nm}`,`안녕하세요, ${TEAMS[t].nm}입니다.\n\n귀 구단의 ${ours.nm}(${PNAME[ours.pos]}, ${ours.age}세)${jo(ours.nm,'을','를')} 원합니다. 대신 저희 ${pk.nm}(${PNAME[pk.pos]}, ${pk.age}세, 종합 약 ${Math.round(ovrView(pk))})${jo(pk.nm,'을','를')} 드리고 싶어요.\n\n트레이드 마감이 ${tdlD()}이니 그 전에 답 주시면 고맙겠습니다.`,'📨',
     [{lb:'제안 수락',k:'tradeAcc',pid:pk.id,pid2:ours.id},{lb:'거절',k:'tradeNo',pid:pk.id,pid2:ours.id}]);
 }
 // AI끼리 트레이드: 시즌 중 트레이드 기간에 주마다 AIT_N번, 한 번에 AIT_P 확률로 시도.
 // A팀 약한 포지션(aiWeak 하위 AIT_K곳)의 선수를 B팀(그 포지션 2명 이상)에서 데려오고, A팀이 그 포지션에서 약해지지 않는 선수를 보냄. 가치 비율 pval(준 선수)÷pval(받은 선수) = 0.9~1.15.
 // 연봉: 늘어나는 쪽은 트레이드 뒤 국내 연봉 ≤ max(캡, 지금 연봉) + AIT_SAL(1억) — 이미 캡을 넘긴 팀이 많아서
 const AIT_N=2,AIT_P=.35,AIT_R=[.9,1.15],AIT_SAL=10000,AIT_K=5;
-function aiTrade(){if(G.phase!=='season'||G.round<SFR(5/42)||G.round>=SFR(30/42))return;for(let k=0;k<AIT_N;k++)if(R()<AIT_P)aiTrade1()}
+function aiTrade(){if(G.phase!=='season'||G.round<SFR(5/42)||!tradeOpen())return;for(let k=0;k<AIT_N;k++)if(R()<AIT_P)aiTrade1()}
 const payOk=(t,d)=>d<=0||aiPay(t)+d<=Math.max(aiCap(t),aiPay(t))+AIT_SAL;
 function aiTrade1(){
   const n=G.teams.length;if(n<3)return;const a=ri(1,n-1);let b=ri(1,n-2);if(b>=a)b++;
@@ -787,7 +802,7 @@ function aiTrade1(){
     g.t=b;g.num=freeNum(tb);tb.ids.push(g.id);g.cy=0;plog(g,`${TEAMS[b].nm}로 트레이드`);
     c.t=a;c.num=freeNum(ta);ta.ids.push(c.id);c.cy=0;plog(c,`${TEAMS[a].nm}로 트레이드`);
     autoTeam(ta);autoTeam(tb);
-    {const art=tradeArt(a,b,[g.id],[c.id]);news(`[트레이드] ${TEAMS[a].ab} ${c.nm} ↔ ${TEAMS[b].ab} ${g.nm}`,art?'📸':'🔁',art,art?null:tradeTxt(a,b,[g.id],[c.id]))}
+    {const art=tradeArt(a,b,[g.id],[c.id]);news(`[트레이드] ${TEAMS[a].ab} ${g.nm} ↔ ${TEAMS[b].ab} ${c.nm}`,art?'📸':'🔁',art,art?null:tradeTxt(a,b,[g.id],[c.id]))}
     return true}
 }
 // ================= 연장계약 =================
@@ -928,7 +943,7 @@ function cheapGen(t0,force){if(!force&&G.cheap&&G.cheap.length)return;(G.cheap||
   const n0=needPosCnt(0),ps=[n0,isPPos(n0)?pick(['C','2B','SS','CF','3B']):pick(['SP','RP']),pick(['1B','LF','RF','RP','C'].filter(x=>x!==n0))];
   G.cheap=ps.map(pos=>{const p=cheapPlayer(-4,pos);p.kn=100;G.P[p.id]=p;return p.id})}
 function cheapSign(id){const p=G.P[id];if(!p||p.t!==-4)return '';if(G.teams[0].ids.length>=ROS_MAX)return `로스터가 꽉 찼어요(최대 ${ROS_MAX}명).`;
-  sign(p,0,3000,1);plog(p,`최저 연봉으로 ${CK()} 입단`);G.cheap=G.cheap.filter(i=>i!==id);fixLineups();save();return `✅ ${p.nm} 영입! (1년 · ${won(3000)})`}
+  sign(p,0,3000,1,0,'최저 연봉으로');G.cheap=G.cheap.filter(i=>i!==id);fixLineups();save();return `✅ ${p.nm} 영입! (1년 · ${won(3000)})`}
 function rosterCheck(){
   // 임시 영입 선수: 부상자가 돌아와 임시 선수 없이도 가용 인원이 충분하면 바로 내보냄
   for(let t=1;t<G.teams.length;t++){const tm=G.teams[t],ps=tm.ids.map(i=>G.P[i]).filter(Boolean),tmp=ps.filter(p=>p.tmp);if(!tmp.length)continue;
@@ -938,7 +953,7 @@ function rosterCheck(){
   for(let t=0;t<G.teams.length;t++){const tm=G.teams[t],av=tm.ids.map(i=>G.P[i]).filter(p=>p&&!injured(p)).length;
   if(av>=AVAIL_MIN)continue;
   if(t>0){if(tm.ids.length<ROS_MAX)aiSignCheap(t,'부상 공백을 메우려 임시로',1)}
-  else if(!G.cheapAlert||G.day-G.cheapAlert>=7){G.cheapAlert=G.day;cheapGen(0,true);mail('단장실',pick(['뛸 수 있는 선수가 부족해요','엔트리가 비어 갑니다']),`부상자를 빼면 출전 가능한 선수가 ${av}명뿐이에요 (최소 ${AVAIL_MIN}명 권장).\n\n이적 센터 → FA 탭에서 최저 연봉(${won(3000)}, 1년) 선수 3명을 바로 영입할 수 있어요.`,'🩹')}}}
+  else if(!G.cheapAlert||G.day-G.cheapAlert>=7){G.cheapAlert=G.day;cheapGen(0,true);mail('단장실',pick(['뛸 수 있는 선수가 부족해요','엔트리가 비어 갑니다']),`부상자를 빼면 출전 가능한 선수가 ${av}명뿐이에요 (최소 ${AVAIL_MIN}명 권장).\n\n이적 → FA 시장에서 최저 연봉(${won(3000)}, 1년) 선수 3명을 바로 영입할 수 있어요.`,'🩹')}}}
 function aiNeedPos(t){const ps=G.teams[t].ids.map(i=>G.P[i]).filter(Boolean),cand=[...BAT_POS.slice(2,9),'SP','SP'];
   const sc=pos=>{const m=ps.filter(p=>p.pos===pos||(pos==='SP'&&p.pos==='SP')).map(ovr).sort((a,b)=>b-a);return pos==='SP'?(m[3]??40):(m[0]??40)};
   return [...cand].sort((a,b)=>sc(a)-sc(b)+(R()-.5)*6)[0]}
@@ -965,10 +980,10 @@ function fsReport(p){const keys=isP(p)?Object.keys(PA):['con','pow','eye','spd',
   const o=ovr(p),gap=p.pot-o,verdict=o>=88?'리그를 지배할 수 있는 선수':o>=78?'바로 중심 타선·로테이션에 들어갈 선수':o>=68?'주전으로 쏠쏠하게 쓸 선수':'기대치를 낮춰야 할 선수';
   const extra=[p.age<=26&&gap>=6?'아직 성장 여지가 보여요':'',p.age>=31?'나이가 있어 길게 보긴 어려워요':'',p.tr.length?`특성: ${p.tr.join(', ')}`:''].filter(Boolean).join(' · ');
   return `강점은 ${hi.join('·')}, 약점은 ${lo}. ${verdict}입니다.${extra?' '+extra+'.':''}`}
-function fscoutTick(){fsInit();const r=G.fs.req;if(!r||G.day<r.ready)return;
+function fscoutTick(){fsInit();const r=G.fs.req;if(!r||(G.day<r.ready&&r.ready<=G.day+9))return;   // 9일보다 먼 날짜는 지난 시즌에 보낸 것(예전 저장) → 바로
   const n=3,d=fsDist(r.tier,r.lv);
   for(let i=0;i<n;i++){let p;const tg=(()=>{for(let k=0;k<50;k++){const v=Math.round(d.mu+d.sd*rn());if(v>=d.lo&&v<=d.hi)return v}return d.mu})();for(let j=0;j<6;j++){p=genAt(-3,r.pos,tg,{foreign:true,age:ri(24,32)});if(ovr(p)>=d.lo&&ovr(p)<=d.hi)break}p.kn=30;scoutReveal(p,true,r.lv||3);const m=1.3+R()*.4;p.ask=Math.round(askSal(p)/100)*100;p.askY=ri(1,2);p.fee=Math.round(p.ask*((m-1)*p.askY+.3*m)/100)*100;p.rep=fsReport(p);G.P[p.id]=p;G.fs.cands.push(p.id)}
-  G.fs.req=null;mail('해외 스카우트 팀','외국인 선수 스카우팅 리포트 도착',`${FS_POS[r.pos]} 후보 ${n}명을 찾아왔습니다. 이적 탭 → 외국인 스카우팅에서 리포트를 확인하고 계약해 주세요.`,'🔭')}
+  G.fs.req=null;mail('해외 스카우트 팀','외국인 선수 스카우팅 리포트 도착',`${FS_POS[r.pos]} 후보 ${n}명을 찾아왔습니다. 이적 → 외국인에서 리포트를 확인하고 계약해 주세요.`,'🔭')}
 // 외국인 후보를 지금 영입할 수 없는 이유(되면 '') — 리포트 카드에 바로 보여 줌
 // 외국인 계약금(v0.97.30): 연봉은 기준 연봉 그대로, 예전 웃돈(배율 m 1.3~1.7)은 계약금으로 = 연봉×((m−1)×연수 + 0.3×m) → 계약 기간 총액은 예전과 같음. 옛 후보는 p.fee 없음 → 연봉의 30%
 const fsFee=p=>p.fee??Math.round(p.ask*.3);
@@ -980,7 +995,7 @@ function fsWhy(p){
   return ''}
 function fsSign(id){fsInit();const p=G.P[id];if(!p||p.t!==-3)return '';
   const why=fsWhy(p);if(why)return why;const fee=fsFee(p);
-  p.t=-2;G.fa=G.fa||[];sign(p,0,p.ask,p.askY);fin('fa',-fee);plog(p,`해외 스카우트 추천으로 ${CK()} 입단`);G.fs.cands=G.fs.cands.filter(x=>x!==id);
+  p.t=-2;G.fa=G.fa||[];sign(p,0,p.ask,p.askY,fee,'해외 스카우트 추천으로');fin('fa',-fee);G.fs.cands=G.fs.cands.filter(x=>x!==id);
   if(!p.artDone)news(`[영입] ${CK()}, 외국인 ${PNAME[p.pos]} ${p.nm} 영입`,'✈️');fixLineups();save();return `✅ ${p.nm} 영입! (${p.askY}년, 연봉 ${won(p.ask)} · 계약금 ${won(fee)})`}
 function releaseP(id){const p=G.P[id];if(!p||p.t!==0)return '';const cost=Math.round(p.sal*.5*Math.max(1,p.yrs));   // 자금이 모자라도 방출은 된다(잔고가 마이너스로 내려가고 적자 경고 메일이 온다)
   fin('salary',-cost);if(isStar(p))fanAdd(FAN.star);const tm=G.teams[0];tm.ids=tm.ids.filter(i=>i!==id);plog(p,`${CK()}에서 방출`);p.t=-9;fixLineups();penFill(tm);news(`[방출] ${CK()}, ${p.nm} 방출`,'👋');if(G.money<0)debtWarn(1);save();return `👋 ${p.nm}${jo(p.nm,'을','를')} 방출했어요. 위약금 ${won(cost)}${G.money<0?` · 운영 자금 ${won(G.money)}`:''}`}
@@ -1009,12 +1024,15 @@ function finProj(){if(G.phase!=='season')return null;const me=G.teams[0],gp=me.w
   return {inc,pay,sup,left,v:G.money+inc-pay+sup}}
 const SUP_BASE=50000,SUP_RANK=[100000,70000,50000,30000,20000,0,0,0,0,0],SUP_WP=200000;   // 모기업 지원금 (단위: 만원)
 const POST_PRIZE={champ:300000,runner:100000,po:50000,spo:30000,wc:10000};
+// 포스트시즌 날짜: 시리즈마다 하루 쉬고 시작해 날마다 한 경기. 하루가 지날 때마다 체력·부상 회복(dayTick)
+function dayTo(n){while(G.day<n){G.day++;dayTick()}}
 function startPost(){const t=table().slice(0,5).map(x=>x.t);G.phase='post';G.fans0=G.fans;
   G.post={seed:t,stage:0,ser:null,log:[],ours:t.includes(0)?null:'포스트시즌 진출 실패',champ:null,runner:null,prize:0};
   newSeries();G.post.pop=1;mail('픽셀리그 사무국',`${G.year} 포스트시즌 개막`,`정규시즌 상위 5팀이 포스트시즌에 진출했습니다.\n\n${t.map((x,i)=>`${i+1}위 ${TEAMS[x].nm}`).join('\n')}${t.includes(0)?`\n\n🎉 ${CK()} 포스트시즌 진출!`:''}`,'🏆')}
 const POST_ST=[['와일드카드',2,1],['준플레이오프',3,0],['플레이오프',3,0],['한국시리즈',4,0]];
-function newSeries(){const P=G.post,sd=P.seed;let hi,lo;
+function newSeries(){dayTo(G.day+2);const P=G.post,sd=P.seed;let hi,lo;
   if(P.stage===0){hi=sd[3];lo=sd[4]}else{hi=sd[3-P.stage];lo=P.lastWin}
+  [hi,lo].forEach(t=>seriesSP(G.teams[t]));
   const [nm,need,adv]=POST_ST[P.stage];P.ser={nm,hi,lo,need,w:[adv,0],games:[]}}
 // 다음 포스트시즌 경기 대진 {h,a,gi}. 홈: 1·3·5·7차전(와일드카드는 둘 다) 상위 시드
 function postMatch(){const S=G.post&&G.post.ser;if(!S)return null;const gi=S.games.length,h=gi%2===0||S.need===2?S.hi:S.lo;return {h,a:h===S.hi?S.lo:S.hi,gi}}
@@ -1023,7 +1041,7 @@ const postOurs=()=>{const m=G.phase==='post'&&postMatch();return !!m&&(m.h===0||
 const curM=()=>G.phase==='post'?postMatch():ourM(roundOn(G.day));
 function ourDone(g){if(typeof liveClear==='function')liveClear();wkCount(g);if(G.phase==='post')postGame(g);else playRound(roundOn(G.day),g)}
 function postNext(){const m=postMatch();if(!m)return;const g=newGameSim(m.h,m.a,false);runSim(g);postGame(g)}
-function postGame(g){const P=G.post,S=P.ser;if(!S)return;const home=g.t[1],away=g.t[0],gi=S.games.length;
+function postGame(g){const P=G.post,S=P.ser;if(!S)return;commit(g,1);const home=g.t[1],away=g.t[0],gi=S.games.length;
   let hs=g.sc[1],as=g.sc[0];if(hs===as){if(R()<.5)hs++;else as++}
   const win=hs>as?home:away;S.w[win===S.hi?0:1]++;S.games.push({h:home,a:away,hs,as,win});
   P.last={nm:S.nm,gi,h:home,a:away,hs,as,win,hi:S.hi,lo:S.lo,w:[...S.w],need:S.need,end:false};
@@ -1035,7 +1053,8 @@ function postGame(g){const P=G.post,S=P.ser;if(!S)return;const home=g.t[1],away=
       if(P.prize)fin('bonus',P.prize);
       mail('픽셀리그 사무국',`${G.year} 한국시리즈 결과`,`${TEAMS[W].nm}${jo(TEAMS[W].nm,'이','가')} ${TEAMS[L].nm}${jo(TEAMS[L].nm,'을','를')} ${Math.max(...S.w)}승 ${Math.min(...S.w)}패로 꺾고 우승했습니다!${P.prize?`\n\n${CK()} 포스트시즌 상금: ${won(P.prize)}`:''}`,W===0?'🏆':'⚾');
       P.ser=null;seasonEnd();return}
-    P.lastWin=W;P.stage++;newSeries()}}
+    P.lastWin=W;P.stage++;newSeries()}
+  else dayTo(G.day+1)}
 function postAll(){let n=0;while(G.phase==='post'&&n<40){postNext();n++}}
 
 // ================= 스카우터 (레벨 1~5, 연봉을 올려 레벨업) =================
@@ -1058,7 +1077,7 @@ function scAutoStart(){scInit();const S=G.sc2;if(S.auto)return '자동 스카우
   return `🤖 자동 스카우팅 시작 · 조건에 맞는 선수 최대 ${SC_AUTO}명 · ${off?'다음 단계에서':SC_DAYS[S.lv]+'일 뒤'} 리포트 도착`}
 function scPool(c){const all=Object.values(G.P);let ps=c.src==='fa'?all.filter(p=>p.t===-2):c.src==='draft'?all.filter(p=>p.t===-1):all.filter(p=>p.t>=1);
   return ps.filter(p=>(c.pos==='any'||(c.pos==='P'?isP(p):c.pos==='B'?!isP(p):p.pos===c.pos))&&ovr(p)>=c.minOvr&&p.age<=c.ageMax&&(!c.maxSal||(p.t===-2?p.ask||askSal(p):p.sal)<=c.maxSal)&&!(p.sc&&p.sc.lv>=G.sc2.lv&&p.sc.y===G.year))}
-function scoutTick(force){if(!G)return;scInit();const S=G.sc2,due=j=>j.ready===-1?force:G.day>=j.ready;
+function scoutTick(force){if(!G)return;scInit();const S=G.sc2,due=j=>j.ready===-1?force:G.day>=j.ready||j.ready>G.day+9;   // 9일보다 먼 날짜는 지난 시즌에 보낸 것(예전 저장) → 바로
   const done=S.jobs.filter(due);S.jobs=S.jobs.filter(j=>!due(j));
   done.forEach(j=>{const p=G.P[j.id];if(!p)return;scoutReveal(p);S.reps.unshift({id:p.id,y:G.year,day:G.day,auto:0})});
   if(done.length){const ps=done.map(j=>G.P[j.id]).filter(Boolean);mail(`스카우터 (Lv.${S.lv})`,`스카우팅 리포트 ${ps.length}건 도착`,ps.map(p=>`· ${p.nm} (${p.t>0?TEAMS[p.t].ab:p.t===-1?'드래프트 후보':'FA'}, ${PNAME[p.pos]}) — 추정 잠재 ${starTxt(p.sc.est)}${p.tr.length?' · 특성: '+p.tr.join(', '):''}`).join('\n')+'\n\n세부 능력치와 특성이 공개됐어요.','🔭')}

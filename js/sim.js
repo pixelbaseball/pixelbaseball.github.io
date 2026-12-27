@@ -2,14 +2,16 @@
 // 한 타석 = (결과 결정) + (결과 적용). 자동 시뮬과 직접 플레이가 같은 '적용' 함수를 쓴다.
 function newGameSim(h,a,live){penFill(G.teams[h]);penFill(G.teams[a]);
   const g={t:[a,h],sc:[0,0],hits:[0,0],line:[[0],[]],inn:1,half:0,outs:0,bases:[null,null,null],bi:[0,0],over:false,cur:[null,null],used:[[],[]],bx:{},lead:-1,wP:null,lP:null,live,feed:[],lu:[],lastSc:[0,0]};
-  [a,h].forEach((t,i)=>{const tm=G.teams[t];g.lu[i]=gameLineup(tm,live);
-    let sp=tm.rotn[tm.rot%tm.rotn.length];
-    const cant=id=>!G.P[id]||injured(G.P[id])||(G.P[id].cond??90)<50;
-    for(let k=1;k<=tm.rotn.length&&cant(sp);k++)sp=tm.rotn[(tm.rot+k)%tm.rotn.length];
-    if(injured(G.P[sp])){const alt=tm.pen.find(id=>!injured(G.P[id]));if(alt)sp=alt}
+  [a,h].forEach((t,i)=>{const tm=G.teams[t],sp=startSP(tm);g.lu[i]=gameLineup(tm,live);
     g.cur[i]={id:sp,pc:0,runs:0,start:true,lead:0};g.used[i].push(sp);bx(g,sp).gs=1});
   return g;
 }
+// 다음 경기 선발: 로테이션 순서대로 하되 다쳤거나 어제 던졌거나 체력 50 미만이면 다음 투수(예고 선발·라인업 화면도 이 함수를 쓴다). 모두 지쳤으면 그중 체력이 가장 좋은 선발, 나올 선발이 없으면 불펜
+function startSP(tm){const n=tm.rotn.length;if(!n)return null;const c=id=>G.P[id].cond??90,fit=id=>G.P[id]&&!injured(G.P[id]),turn=tm.rotn.map((_,k)=>tm.rotn[(tm.rot+k)%n]);
+  const ok=turn.filter(id=>fit(id)&&G.day-(G.P[id].last??-9)>1);
+  return ok.find(id=>c(id)>=50)??ok.sort((a,b)=>c(b)-c(a))[0]??tm.pen.find(fit)??turn[0]}
+// 포스트시즌 시리즈 1차전 선발: 나흘 넘게 쉰 선발 중 순서가 앞선 투수(없으면 원래 차례대로)
+function seriesSP(tm){const k=tm.rotn.findIndex(id=>{const p=G.P[id];return p&&!injured(p)&&(p.cond??90)>=80&&G.day-(p.last??-9)>=4});if(k>=0)tm.rot=k}
 // 오늘 경기 타순: 부상자는 같은 계열 벤치 최고 선수로, AI 팀은 많이 지친 선수도 쉬게 한다
 function gameLineup(tm,live){
   const ids=tm.lu.map(x=>x.id),used=new Set(ids),OF=['LF','CF','RF','OF'],IF=['SS','2B','3B','1B','IF'];
@@ -51,9 +53,10 @@ function say(g,t,c){if(g.live)g.feed.push({t,c})}
 const emergSP=(g,ft)=>(G.teams[g.t[ft]].rotn||[]).filter(id=>G.P[id]&&!injured(G.P[id])&&!g.used[ft].includes(id)).map(id=>G.P[id]).sort((a,b)=>(b.cond??90)-(a.cond??90));
 function relieve(g,ft,force,dry){
   const tm=G.teams[g.t[ft]],cur=g.cur[ft],p=G.P[cur.id],lead=g.sc[ft]-g.sc[1-ft];
-  // 마무리 등판: ① 9회 이후 0~3점 차 리드·동점(이닝 시작) ② 3일 이상 못 던졌으면 9회 이후 4점 차 이내(감각 유지) ③ 8회 0~3점 차 리드에 주자가 나가거나, 8회 시작 때 1~2점 차 리드(멀티이닝 세이브)
-  const C=G.P[tm.cl],clOk=!!C&&!injured(C)&&!g.used[ft].includes(tm.cl)&&C.last<G.day-1&&(C.cond??90)>=70&&cur.id!==tm.cl;
-  const save9=g.inn>=9&&lead>=0&&lead<=3,sharp=g.inn>=9&&Math.abs(lead)<=4&&C&&G.day-(C.last??-99)>=4,early8=g.inn===8&&lead>=0&&lead<=3&&(!!(g.bases[0]||g.bases[1]||g.bases[2])||(g.outs===0&&lead>=1&&lead<=2));
+  // 마무리 등판: ① 9회 이후 0~3점 차 리드·동점(이닝 시작) ② 3일 이상 못 던졌으면 9회 이후 4점 차 이내(감각 유지) ③ 8회 1~3점 차 리드인데 2아웃 득점권 위기(멀티이닝 세이브)
+  // 체력 80 이상이면 이틀 연속도 던진다 (v0.99.29, 예전엔 하루 쉬어야 해서 세이브가 여러 투수에게 흩어졌음)
+  const C=G.P[tm.cl],clOk=!!C&&!injured(C)&&!g.used[ft].includes(tm.cl)&&(C.cond??90)>=(C.last<G.day-1?70:80)&&cur.id!==tm.cl;
+  const save9=g.inn>=9&&lead>=0&&lead<=3,sharp=g.inn>=9&&Math.abs(lead)<=4&&C&&G.day-(C.last??-99)>=4,early8=g.inn===8&&lead>=1&&lead<=3&&g.outs===2&&!!(g.bases[1]||g.bases[2]);
   const wantCl=clOk&&(((save9||sharp)&&g.outs===0)||early8);
   const need=force||cur.pc>curLim(cur,p)||(cur.start&&cur.runs>=6)||(!cur.start&&cur.runs>=4)||wantCl;
   if(!need)return false;
@@ -71,7 +74,7 @@ function relieve(g,ft,force,dry){
   if(!nid&&!g.used[ft].includes(tm.cl)&&G.P[tm.cl]&&!injured(G.P[tm.cl]))nid=tm.cl;
   if(!nid){const q=emergSP(g,ft)[0];if(q)nid=q.id}   // 불펜이 바닥나면 쉬는 선발이 긴급 등판(체력 높은 순)
   if(!nid)return false;
-  if(dry){const why=nid===tm.cl&&(save9||sharp||early8)?(early8&&g.inn===8?'8회 리드를 지킬 때예요':save9?'세이브 상황이에요':'마무리 감각 유지 등판이 필요해요'):cur.pc>curLim(cur,p)?`투구 수 ${cur.pc}개로 지쳤어요`:cur.runs>=4?`${cur.runs}점을 내줬어요`:'바꿀 때예요';
+  if(dry){const why=nid===tm.cl&&(save9||sharp||early8)?(!lead?'동점이라 마무리를 올릴 때예요':early8&&g.inn===8?'8회 리드를 지킬 때예요':save9?'세이브 상황이에요':'마무리 감각 유지 등판이 필요해요'):cur.pc>curLim(cur,p)?`투구 수 ${cur.pc}개로 지쳤어요`:cur.runs>=4?`${cur.runs}점을 내줬어요`:'바꿀 때예요';
     return {nid,long,why}}
   subPitcher(g,ft,nid,long);return true;
 }
@@ -308,7 +311,7 @@ function resolvePA(g,o){
      else{g.outs++;Pp.outs++;if(g.outs<3)applyPlan(g,bt,PP,me,bid,true);ev=PP.bat===1?`${b.nm}, ${dr.nm} 땅볼 — 선행 주자 포스 아웃`:`${b.nm}, ${dr.nm} ${dr.sp?dr.sp+' ':''}땅볼 아웃`}}
      break;
    case 'FO':case 'PO':g.outs++;Pp.outs++;
-     if(o.type==='FO'&&g.outs<3&&PP.d[2]===4){applyPlan(g,bt,PP,me,bid,true);ev=`${b.nm}, 희생플라이로 1점`}
+     if(o.type==='FO'&&g.outs<3&&PP.d[2]===4){applyPlan(g,bt,PP,me,bid,true);ev=`${b.nm}, 희생플라이`}
      else{B.ab++;if(o.type==='FO'&&PP.d[2]===-1)bs[2]=null;ev=o.type==='PO'?`${b.nm}, 내야 뜬공 아웃`:`${b.nm}, ${pick(['좌익수','중견수','우익수'])} 뜬공 아웃`}break;
    default:B.ab++;g.outs++;Pp.outs++;ev=`${b.nm}, 잘 맞은 타구가 ${pick(['유격수','2루수','3루수','중견수'])} 정면으로… 직선타 아웃`;
   }
@@ -348,10 +351,11 @@ function end(g,walkoff){
   g.win=win;
 }
 function runSim(g){let n=0;while(!g.over&&n<400){autoPA(g);n++}}
-function commit(g){
-  for(const id in g.bx){const p=G.P[id];if(!p)continue;const b=g.bx[id],s=p.s;for(const k in b)s[k]=(s[k]||0)+b[k];if(isP(p))p.last=G.day}
+// 경기 뒤 처리: 기록 → 체력·부상 → 선발 순서. 포스트시즌(post)은 정규시즌 기록·승패에 넣지 않는다
+function commit(g,post){
+  for(const id in g.bx){const p=G.P[id];if(!p)continue;const b=g.bx[id],s=p.s;if(!post)for(const k in b)s[k]=(s[k]||0)+b[k];if(isP(p))p.last=G.day}
   const trn=G.staff?G.staff.trn.st:2;
-  for(const i of[0,1])for(const id of g.lu[i]){const p=G.P[id],s=p.s;s.gp=(s.gp||0)+1;
+  for(const i of[0,1])for(const id of g.lu[i]){const p=G.P[id],s=p.s;if(!post)s.gp=(s.gp||0)+1;
     p.cond=cl((p.cond??90)-(FAT.bD-A(p,'sta')*FAT.bS),0,100);
     let ch=.0045*(1.6-p.a.dur/100)*(has(p,'유리몸')?2.2:has(p,'철인')?.3:1)*((p.cond??90)<50?1.6:1)*(p.t===0?1.2-.1*trn:1);
     if(!injured(p)&&R()<ch)injure(p,false)}
@@ -362,7 +366,8 @@ function commit(g){
     // 지친 채로 던지면 부상 위험 증가: 체력 70 미만 1.4배, 50 미만 2배
     let ch=.0032*(b.pc/25)*(1.6-p.a.dur/100)*(has(p,'유리몸')?2.2:has(p,'철인')?.3:1)*(p.t===0?1.2-.1*trn:1)*(c0<50?2:c0<70?1.4:1)*(1+ovr2/25);   // 한계를 25구 넘길 때마다 부상 위험 +100%
     if(!injured(p)&&R()<ch)injure(p,true)}
-  [0,1].forEach(i=>{const tm=G.teams[g.t[i]];tm.rot++;tm.rs+=g.sc[i];tm.ra+=g.sc[1-i];
+  [0,1].forEach(i=>{const tm=G.teams[g.t[i]],k=tm.rotn.indexOf(g.used[i][0]);tm.rot=k<0?tm.rot+1:k+1;if(post)return;   // 다음 선발은 오늘 실제로 던진 투수의 다음 차례(앞 투수가 다쳐 건너뛰었어도 이틀 연속 나오지 않게)
+    tm.rs+=g.sc[i];tm.ra+=g.sc[1-i];
     const r=g.win===-1?'T':g.win===i?'W':'L';if(r==='W')tm.w++;else if(r==='L')tm.l++;else tm.d++;tm.form.push(r);if(tm.form.length>10)tm.form.shift()});
 }
 
@@ -390,7 +395,7 @@ function pickLu(tm,fresh){const bat=tm.ids.map(i=>G.P[i]).filter(p=>p&&!isP(p)),
 // 지친 불펜(체력 50 미만)도 쉬고 있는 투수로 바꾼다. 바뀐 내용을 문자열 배열로 돌려준다
 function restRotate(){const tm=G.teams[0],ch=[],cond=p=>p.cond??90,m=pickLu(tm,true);
   const old=new Map(tm.lu.map(x=>[x.id,x.pos])),nw=new Set(Object.values(m));
-  tm.lu.forEach(x=>{const p=G.P[x.id];if(!nw.has(x.id))ch.push(`${p.nm}(${injured(p)?'부상':'체력 '+Math.round(cond(p))}) 휴식`)});
+  tm.lu.forEach(x=>{const p=G.P[x.id];if(!nw.has(x.id))ch.push(injured(p)||cond(p)<TIRED?`${p.nm}(${injured(p)?'부상':'체력 '+Math.round(cond(p))}) 휴식`:`${p.nm} 벤치로`)});
   for(const x of tm.lu){const nid=m[x.pos];if(nid==null||nid===x.id)continue;const q=G.P[nid];
     ch.push(old.has(nid)?`${q.nm} ${PSHORT[old.get(nid)]||old.get(nid)}→${PSHORT[x.pos]||x.pos}`:`${q.nm} 출전`);x.id=nid}
   const used=new Set([...tm.rotn,tm.cl,...tm.pen]);
@@ -412,7 +417,7 @@ function autoTeam(tm){
   tm.rotn=sps.slice(0,5).map(p=>p.id);
   const extra=sps.slice(5);
   const inRot=new Set(tm.rotn);   // 마무리는 로테이션에 안 든 투수에서(선발이 모자라 구원으로 채웠을 때 겹치던 문제), 없을 때만 로테이션에서
-  const clp=pit.find(p=>p.pos==='CL'&&!inRot.has(p.id))||rps.find(p=>!inRot.has(p.id))||pit.find(p=>!inRot.has(p.id))||sps[sps.length-1]||pit[0];tm.cl=clp?clp.id:null;let rp2=rps.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));const tail=extra.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));
+  const clp=rps.find(p=>p.pos==='CL'&&!inRot.has(p.id))||rps.find(p=>!inRot.has(p.id))||pit.find(p=>!inRot.has(p.id))||sps[sps.length-1]||pit[0];tm.cl=clp?clp.id:null;let rp2=rps.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));const tail=extra.filter(p=>p.id!==tm.cl&&!inRot.has(p.id));
   // 롱릴리프 2명: 남는 선발을 우선, 모자라면 필승조(상위 3명)를 뺀 불펜 중 스태미나 높은 투수로 채움
   if(tail.length<LONG_N){const pick2=rp2.slice(3).sort((a,b)=>A(b,'stm')-A(a,'stm')).slice(0,LONG_N-tail.length);rp2=rp2.filter(p=>!pick2.includes(p));tail.unshift(...pick2)}
   tm.pen=[...rp2.slice(0,3),...rp2.slice(3,3+CHASE_MAX),...tail.slice(0,LONG_N)].map(p=>p.id);   // 그룹별 최대 인원(PEN_MAX), 남는 불펜은 엔트리 제외

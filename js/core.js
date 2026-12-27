@@ -30,7 +30,10 @@ applyClub(CLUB0);
 
 const SUR='김이박최정강조윤장임한오서신권황안송류홍전고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모'.split('');
 const GIV=['민준','서준','도윤','예준','시우','하준','주원','지호','지후','준서','준우','현우','도현','건우','우진','선우','서진','민재','현준','연우','유준','정우','승우','승현','시윤','준혁','은우','지환','승민','지우','유찬','윤우','민성','준영','시후','진우','지원','수호','재윤','태윤','한결','다온','태양','범수','동하','강민','상우','재민','기찬','형준'];
-const FOR=['로페즈','마르티네스','존슨','윌리엄스','가르시아','앤더슨','레예스','톰슨','클라크','모랄레스','에르난데스','브라운','카브레라','피터스','오코너','산체스'];
+const FOR=['로페즈','마르티네스','존슨','윌리엄스','가르시아','앤더슨','레예스','톰슨','클라크','모랄레스','에르난데스','브라운','카브레라','피터스','오코너','산체스','밀러','데이비스','테일러','토마스','잭슨','해리스','마틴','루이스','워커','앨런','라이트','스콧','그린','애덤스','넬슨','베이커','캠벨','미첼','카터','로버츠',
+  '곤살레스','페레스','라미레스','토레스','리베라','플로레스','고메스','디아스','크루스','오르티스','구티에레스','멘도사','바르가스','로메로','메디나','알바레스','바스케스','히메네스','콜린스','스튜어트','모리스','머피','쿠퍼','하워드','브룩스','그레이','왓슨','헨더슨','콜먼','젠킨스','파월','패터슨','휴즈','버틀러','심슨','포스터','그리핀','딕슨'];
+// 게임 안에 같은 이름이 없게 다시 뽑음(감독이 지어 준 유망주 이름도 피함)
+const nmUniq=f=>{const u=new Set(G?[...Object.values(G.P||{}),...(G.newPros||[])].map(p=>p.nm):[]);let n=f();for(let k=0;k<30&&u.has(n);k++)n=f();return n};
 const FLAG=['🇺🇸','🇩🇴','🇻🇪','🇲🇽','🇨🇺','🇵🇷'];
 const BAT_POS=['C','C','1B','2B','3B','SS','LF','CF','RF','OF','IF','IF','OF'];   // v0.96.7: 선수 포지션 '지명타자'는 없앰(지명타자는 타순 자리로만)
 const PIT_POS=['SP','SP','SP','SP','SP','RP','RP','RP','RP','RP','RP','RP','CL'];
@@ -104,10 +107,10 @@ const ro=w=>{w=joW(w);const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<111
 const rn=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER='v0.99.28';
-const dOf=i=>new Date(G?G.year:2027,2,20+i);
-const fD=i=>{const d=dOf(i);return `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`};
-const fDs=i=>{const d=dOf(i);return `${d.getMonth()+1}/${d.getDate()} ${'일월화수목금토'[d.getDay()]}`};
+const VER='v0.99.29';
+const dOf=(i,y)=>new Date(y||(G?G.year:2027),2,20+i);   // y: 지난해 메일·뉴스처럼 올해가 아닌 날
+const fD=(i,y)=>{const d=dOf(i,y);return `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`};
+const fDs=(i,y)=>{const d=dOf(i,y);return `${d.getMonth()+1}/${d.getDate()} ${'일월화수목금토'[d.getDay()]}`};
 const won=v=>v<0?'−'+won(-v):v>=10000?`${(v/10000).toFixed(1)}억`:`${Math.round(v).toLocaleString()}만`;
 const isP=p=>['SP','RP','CL'].includes(p.pos);
 const A=(p,k)=>(p.a[k]??50)/5;   // 엔진 계산용(0~24 환산). 저장·표시는 0~120
@@ -272,7 +275,7 @@ function genPlayer(t,pos,o={}){
   const youth=age<=19?-2.4:age<=22?-1.6:age<=24?-.7:age>=34?-.4:0;
   const q=(o.q||LQ*T.str)+rn()*(o.q?1.6:1.1)+youth+(foreign?1.4:0)+(o.raw?0:AB_SHIFT)+(typeof G!=='undefined'&&G&&G.hard&&t>0?.8:0)+(PIT_Q[pos]||0);
   const g=b=>Math.round(cl((q+b+rn()*2.4)*5,1,AMAX));
-  const p={id:NID++,t,pos,age,foreign,nm:foreign?pick(FOR):pick(SUR)+pick(GIV),ap:makeAp(foreign),tr:[],a:{},ch:{},s:{},num:0,last:-9,
+  const p={id:NID++,t,pos,age,foreign,nm:nmUniq(()=>foreign?pick(FOR):pick(SUR)+pick(GIV)),ap:makeAp(foreign),tr:[],a:{},ch:{},s:{},num:0,last:-9,
     mor:ri(55,75),kn:t===0?100:ri(8,30),car:{},cy:0,log:[],ms:{},mentor:0};
   if(foreign)p.flag=pick(FLAG);
   if(isP(p)){
@@ -300,11 +303,13 @@ function genPlayer(t,pos,o={}){
   const now=ovr(p);
   p.pot=POT_UP+(o.pot||Math.min(96,Math.round(age<=21?now+ri(8,24):age<=24?now+ri(3,15):age<=27?now+ri(0,7):now+ri(0,2))));
   p.sal=askSal(p);p.yrs=o.yrs||ri(1,4);
-  // 게임 시작 전 경력(베테랑은 통산 기록을 갖고 시작)
-  if(t>=0&&age>=23){const yrs=Math.min(age-21,15),o2=now,k=yrs*(.7+R()*.4);p.prevSeasons=yrs;
-    p.car=isP(p)?(pos==='SP'?{g:Math.round(9*k),w:Math.round(Math.max(0,2+(o2-40)*.12)*k),l:Math.round(3*k),kp:Math.round(Math.max(5,25+(o2-40))*k),outs:Math.round(150*k),er:Math.round(22*k)}
-      :{g:Math.round(20*k),w:Math.round(1*k),sv:pos==='CL'?Math.round(Math.max(0,8+(o2-50)*.3)*k):Math.round(1*k),kp:Math.round(20*k),outs:Math.round(70*k),er:Math.round(9*k)})
-      :{gp:Math.round(35*k),ab:Math.round(130*k),h:Math.round(Math.max(10,30+(o2-40)*.9)*k),hr:Math.round(Math.max(0,2+(p.a.pow-40)*.12)*k),rbi:Math.round(Math.max(5,15+(o2-40)*.6)*k),bb:Math.round(12*k),k:Math.round(25*k)}}
+  // 게임 시작 전 경력(베테랑은 통산 기록을 갖고 시작). 90경기 시즌 6번을 자동으로 돌려 잰 능력치별 평균에 맞춤 (v0.99.29, 예전엔 통산 타율이 .4~.6)
+  if(t>=0&&age>=23){const yrs=Math.min(age-21,15),k=yrs*(.55+R()*.35),n=v=>Math.max(0,Math.round(v));p.prevSeasons=yrs;
+    if(isP(p)){const sp=pos==='SP',outs=n((sp?300:112)*k),era=cl(9.5-now*.07+(R()-.5)*.6,2.3,6.8);
+      p.car={g:n((sp?18:27)*k),w:n((sp?cl(now*.09-.9,2,9):2)*k),l:n((sp?cl(11.5-now*.08,3,9):2)*k),sv:sp?0:n((pos==='CL'?now*.2:1)*k),kp:n(outs/27*(4+now*.05)),outs,er:n(outs/27*era)}}
+    else{const ab=n(320*k),h=n(ab*(.098+now*.0022+(R()-.5)*.024)),hr=n(ab*Math.max(.003,(p.a.pow-20)*.001));
+      p.car={gp:n(84*k),ab,h,hr,rbi:n(h*.3+hr*1.4),bb:n(ab*(now*.0018-.02)),k:n(ab*(.41-now*.0027)),sb:n(ab*Math.max(0,(p.a.stl-39)*.0009))}}
+    p.car.lg=90*yrs;p.car.ns=yrs}   // 명예의 전당 점수는 거친 시즌들의 경기 수로 나눔
   if(age>=32&&R()<.35)p.ap.bd=1;
   return p;
 }
@@ -443,5 +448,5 @@ const TF_B={bal:['균형','모든 능력치를 고르게'],con:['컨택','컨택
 const TF_P={bal:['균형','모든 능력치를 고르게'],velo:['구속','구속'],stf:['구위','구위'],ctl:['제구','제구'],mov:['구종','구종 능력치'],stm:['체력','스태미나']};
 const TF_KEYS={con:['con'],pow:['pow'],eye:['eye'],run:['spd','stl','br'],def:['rng','fld','arm'],velo:['velo'],stf:['stf'],ctl:['ctl'],mov:['pt'],stm:['stm','sta']};
 const STAFF={bat:['🏏','타격코치','타자 성장 속도'],pit:['⚾','투수코치','투수 성장 속도'],fld:['🧤','수비·주루코치','수비·주루 능력치 성장'],trn:['🩺','트레이너','부상 확률↓·회복 속도↑·체력 회복↑']};
-function genCoach(role,stars){const st=stars||cl(Math.round(1.5+R()*3.5),1,5);return {role,nm:pick(SUR)+pick(GIV),st,sal:Math.round((1500+st*st*900)/100)*100,age:ri(38,64),ap:makeAp(false)}}
+function genCoach(role,stars){const st=stars||cl(Math.round(1.5+R()*3.5),1,5);return {role,nm:nmUniq(()=>pick(SUR)+pick(GIV)),st,sal:Math.round((1500+st*st*900)/100)*100,age:ri(38,64),ap:makeAp(false)}}
 const injured=p=>!!(p&&p.inj&&p.inj.d>0);

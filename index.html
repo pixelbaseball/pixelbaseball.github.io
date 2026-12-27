@@ -43,7 +43,7 @@ img.av.tr5,.fcard.tr5{background:linear-gradient(120deg,#ff5f6d,#ffc371,#fff86b,
 .fcard img.av{width:34px;height:41px;margin:1px auto 0;background:transparent!important;box-shadow:none!important;animation:none!important}
 .fcard .fnm{display:block;font-size:10px;line-height:1.2;background:#2a1d14d9;border-radius:3px;margin-top:1px;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fcard .fcb{display:block;height:3px;background:#0005;border-radius:2px;margin-top:2px;overflow:hidden}.fcard .fcb b{display:block;height:100%}
-.fcard.inj{filter:grayscale(.8)}
+.fcard.inj{filter:grayscale(.8)}.fcard .fij{position:absolute;right:2px;top:17px;font-size:13px;line-height:1;filter:drop-shadow(0 0 1px #000)}
 .fwarn{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#2a1d14;border:2px solid #2a1d14;border-radius:4px;font-size:10px;line-height:1;padding:2px 4px;font-weight:700;z-index:2;cursor:pointer}
 .fcard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.fcard.dragsrc{opacity:.35}.fcard.dropon{outline:3px solid #ffd23f;outline-offset:2px;transform:translate(-50%,-50%) scale(1.08)}
 .frow .fcard.dropon,.fgrid .fcard.dropon{transform:scale(1.08)}.fcard.ghost{box-shadow:0 8px 16px #0008}
@@ -78,7 +78,8 @@ button{font:inherit;color:inherit}
 .cal .rings{display:flex;justify-content:space-around;position:absolute;left:20px;right:20px;top:-11px;z-index:2;pointer-events:none}.cal .rings i{width:10px;height:22px;border:3px solid var(--ln);border-radius:6px;background:#c9c9c9;display:block}
 .calh{display:flex;align-items:center;gap:10px;padding:20px 12px 12px;background:var(--c1);color:var(--c2);border-bottom:3px solid var(--ln);border-radius:3px 3px 0 0}
 .calh .btn{width:40px;min-height:40px;padding:0;flex:none}.calh .btn:disabled{opacity:.35;box-shadow:0 2px 0 var(--ln);cursor:default}.calh .bd{width:40px;height:40px}
-.calh .mt{flex:1;min-width:0}.calh .mt b{display:block;font-size:22px;line-height:1.3;font-weight:400}.calh .mt b small{font-family:"Jua",sans-serif;font-size:18px;margin-left:2px}.calh .mt span{font-size:13px;white-space:nowrap}
+.setr>span:has(+.bgsw){white-space:nowrap}.seg.wrap button[data-pm]{flex:1 0 auto;padding:0 4px;white-space:nowrap}@media(max-width:340px){.calh .bd{display:none}}
+.calh .mt{flex:1;min-width:0;display:block;padding:0;margin:0}.calh .mt b{display:block;font-size:22px;line-height:1.3;font-weight:400}.calh .mt b small{font-family:"Jua",sans-serif;font-size:18px;margin-left:2px}.calh .mt span{font-size:13px;white-space:nowrap}
 .calw,.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 10px}
 .calw{padding-top:10px;padding-bottom:6px}.calw span{text-align:center;font-size:13px;color:var(--dim)}
 .cal .su{color:#e0483e}.cal .sa{color:#3d7be0}
@@ -554,7 +555,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .pcard .ch{display:flex;gap:6px;align-items:center}.pcard .av{width:26px;height:31px;background:#ffffff18;border-radius:3px}
 .pcard .ov{font-family:"Press Start 2P",monospace;font-size:13px;font-weight:400;margin-right:4px}
 .pcard .ps{font-size:10px;background:#ffd23f;color:#2b1d12;border-radius:3px;padding:0 3px;margin-right:3px}
-.pcard .stars{font-size:10px}.pcard .nm{font-size:13px;line-height:1.2}
+.pcard .stars{font-size:10px}.pcard .nm{display:block;text-align:left;white-space:nowrap;font-size:13px;line-height:1.2}
 .pcard table{width:100%;border-collapse:collapse;margin-top:3px;text-align:center}
 .pcard th{font-weight:400;color:#b9c3ff;font-size:10px}.pcard td{font-size:11px;font-variant-numeric:tabular-nums}
 .pcard .ft{display:flex;justify-content:space-between;color:#d6dcff;font-size:10px;border-top:1px solid #ffffff22;margin-top:2px;padding-top:2px}
@@ -718,7 +719,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 /* v0.9.1: 중복 표시 제거 (구 타이밍 바·문자 중계) */
 #ptime,#ptick{display:none!important}
 .pban .outb{margin-top:70px;color:#ff3b30;font-size:34px;text-shadow:3px 3px 0 #000,-2px -2px 0 #fff4;letter-spacing:2px;animation:bin .25s}
-.pfb.top{bottom:auto;top:176px}
+.pfb:not(.top):has(~ .pbar:not(:empty)){bottom:56px}.pfb.top{bottom:auto;top:176px}
 .fvon .pmsg{top:262px}.fvon .pban{padding-top:262px}
 .pban .hr.mine{padding:10px 22px;border-color:#ffd23f;box-shadow:0 4px 0 #000,0 0 0 3px #0b0820,0 0 24px #ffd23f99;animation:bin .35s,hrp .9s .35s ease-in-out 2}
 .pban .hr.mine b{font-size:28px;letter-spacing:3px;background:linear-gradient(90deg,#ffe066,#fff 45%,#ffe066 55%,#ffb703);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hrs 1.2s linear infinite;text-shadow:none}
@@ -788,13 +789,13 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .tutr{display:flex;justify-content:space-between;align-items:center}.tutr>span:first-child{color:#888;font-size:13px}.tutr>span:last-child{display:flex;gap:6px}.tutr .btn{min-height:36px;padding:0 12px;font-size:15px}
 .modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:300;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}.modal .mbox{background:#fff8e6;border:3px solid #2b1d12;border-radius:12px;padding:16px;width:100%;max-width:360px;box-shadow:0 6px 0 #2b1d12}
 </style>
-<script src="js/core.js?v=0.99.28"></script>
-<script src="js/sprites.js?v=0.99.28"></script>
-<script src="js/sim.js?v=0.99.28"></script>
-<script src="js/season.js?v=0.99.28"></script>
-<script src="js/play.js?v=0.99.28"></script>
-<script src="js/ui.js?v=0.99.28"></script>
-<script src="js/store.js?v=0.99.28"></script>
-<script src="js/cloud.js?v=0.99.28"></script>
+<script src="js/core.js?v=0.99.29"></script>
+<script src="js/sprites.js?v=0.99.29"></script>
+<script src="js/sim.js?v=0.99.29"></script>
+<script src="js/season.js?v=0.99.29"></script>
+<script src="js/play.js?v=0.99.29"></script>
+<script src="js/ui.js?v=0.99.29"></script>
+<script src="js/store.js?v=0.99.29"></script>
+<script src="js/cloud.js?v=0.99.29"></script>
 </body>
 </html>
