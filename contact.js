@@ -12,7 +12,7 @@ $('f').addEventListener('submit',async e=>{
   if(mail&&(mail.length>100||!$('mail').checkValidity()))return st('이메일 주소를 확인해 주세요.',1);
   if(mail&&!$('age').checked)return st('이메일을 적으려면 만 14세 이상이어야 해요. 만 14세 미만이면 이메일을 비워 주세요.',1);
   const last=+localStorage.getItem(CD)||0;
-  if(Date.now()-last<60000)return st('잠시 뒤에 다시 보내 주세요. (60초에 한 번만 보낼 수 있어요)',1);
+  if(Math.abs(Date.now()-last)<60000)return st('잠시 뒤에 다시 보내 주세요. (60초에 한 번만 보낼 수 있어요)',1);
   $('go').disabled=true;
   try{
     const r=await fetch(SB+'/rest/v1/contact',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({cat:$('cat').value,msg,mail:mail||null,ver,ua})});

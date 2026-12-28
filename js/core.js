@@ -16,7 +16,7 @@ const CLUB0={home:'물빛',nick:'개구리즈',ab:'개구리',ic:'개',c1:'#3fbf
 function applyClub(c){c=Object.assign({},CLUB0,c||{});const T=TEAMS[0];
   Object.assign(T,{home:c.home,nick:c.nick,nm:c.home+' '+c.nick,ab:c.ab,ic:c.ic,c1:c.c1,c2:c.c2,sh:c.sh||0});
   T.mas=c.nick.replace(/즈$/,'')||c.nick;T.park=c.home+' '+T.mas+' 파크';
-  teamColorFix();if(typeof clearSprites==='function')clearSprites();if(typeof avc==='object')for(const k in avc)delete avc[k]}   // 새 게임은 선수 id를 1부터 다시 쓰므로 얼굴 그림 캐시도 비움
+  teamColorFix();if(typeof clearSprites==='function')clearSprites();for(const c of [typeof avc,typeof sceneC,typeof photoC,typeof mvpC,typeof suitC].every(x=>x==='object')?[avc,sceneC,photoC,mvpC,suitC]:[])for(const k in c)delete c[k]}   // 새 게임은 선수 id를 1부터 다시 쓰므로 얼굴 그림·사진 캐시도 비움
 // 우리 메인 색과 비슷한(RGB 거리 < COL_NEAR) AI 구단은 다른 유니폼으로: 원래 색에서 매번 다시 계산하므로 세이브에 저장하지 않는다
 const TEAM_C0=TEAMS.map(t=>[t.c1,t.c2]),COL_NEAR=80,
   ALT_C=[['#20b2aa','#ffffff'],['#e85d9a','#fff3e0'],['#f2c94c','#2b1d12'],['#7a1f3d','#ffd23f'],['#0e7490','#e0f7ff'],['#4a4a52','#ffd23f'],['#1f8a4c','#ffe066'],['#b45309','#fff3e0']];
@@ -33,7 +33,7 @@ const GIV=['민준','서준','도윤','예준','시우','하준','주원','지�
 const FOR=['로페즈','마르티네스','존슨','윌리엄스','가르시아','앤더슨','레예스','톰슨','클라크','모랄레스','에르난데스','브라운','카브레라','피터스','오코너','산체스','밀러','데이비스','테일러','토마스','잭슨','해리스','마틴','루이스','워커','앨런','라이트','스콧','그린','애덤스','넬슨','베이커','캠벨','미첼','카터','로버츠',
   '곤살레스','페레스','라미레스','토레스','리베라','플로레스','고메스','디아스','크루스','오르티스','구티에레스','멘도사','바르가스','로메로','메디나','알바레스','바스케스','히메네스','콜린스','스튜어트','모리스','머피','쿠퍼','하워드','브룩스','그레이','왓슨','헨더슨','콜먼','젠킨스','파월','패터슨','휴즈','버틀러','심슨','포스터','그리핀','딕슨'];
 // 게임 안에 같은 이름이 없게 다시 뽑음(감독이 지어 준 유망주 이름도 피함)
-const nmUniq=f=>{const u=new Set(G?[...Object.values(G.P||{}),...(G.newPros||[])].map(p=>p.nm):[]);let n=f();for(let k=0;k<30&&u.has(n);k++)n=f();return n};
+const nmUniq=f=>{const u=new Set(G?[...Object.values(G.P||{}),...(G.newPros||[]),...Object.values(G.staff||{}),...(G.staffPool||[])].map(p=>p.nm):[]);let n=f();for(let k=0;k<30&&u.has(n);k++)n=f();return n};
 const FLAG=['🇺🇸','🇩🇴','🇻🇪','🇲🇽','🇨🇺','🇵🇷'];
 const BAT_POS=['C','C','1B','2B','3B','SS','LF','CF','RF','OF','IF','IF','OF'];   // v0.96.7: 선수 포지션 '지명타자'는 없앰(지명타자는 타순 자리로만)
 const PIT_POS=['SP','SP','SP','SP','SP','RP','RP','RP','RP','RP','RP','RP','CL'];
@@ -67,7 +67,7 @@ const TRAITS={
  '리더':['a','더그아웃 분위기를 이끈다'],
  '매의 눈':['b','볼은 거르고 삼진을 덜 당한다'],'조커 플레이어':['b','경기 후반 대타로 나와 강하다'],'연쇄 폭발':['b','안타를 치면 다음 타석에 더 잘 친다'],
  '프랜차이즈 스타':['a','재계약 때 연봉을 깎아 주고 팀에 남으려 한다'],'분위기 메이커':['a','팀이 연패에 덜 흔들린다'],'빅게임 플레이어':['a','포스트시즌과 경기 후반 접전에 강하다'],
- // 희귀 특성 (3번째 값 1): 특성 하나를 뽑을 때 4% 확률로만 희귀 풀에서 나온다
+ // 희귀 특성 (3번째 값 1): 특성 하나를 뽑을 때 20% 확률로 희귀 풀에서 나온다
  '홈런왕 기질':['b','타고난 거포. 홈런이 확 늘어난다',1],'도루 장인':['b','틈만 나면 뛰고, 거의 살아남는다',1],'해결사':['b','득점권에서 무시무시하게 강하다',1],
  '마구':['p','아무도 못 치는 공. 삼진이 늘고 장타를 덜 맞는다',1],'강철 어깨':['p','지치지 않는 어깨. 훨씬 긴 이닝을 던진다',1],
  '불로장생':['a','나이가 들어도 기량이 거의 떨어지지 않는다',1],'슈퍼스타':['a','관중과 팬을 몰고 다닌다',1],
@@ -94,24 +94,24 @@ const ZN=['몸쪽 높은','가운데 높은','바깥쪽 높은','몸쪽','한가
 const ZL=['콜드','쿨','보통','웜','핫'],ZC=['#6fa0ff','#b7d0ff','#f2ecdf','#ffb39a','#ff6b5c'];
 const SKIN=['#f6d2b0','#e8b48a','#c98d5e','#8d5a3b','#ffe3cc','#5e3a24'],HAIR=['#2b1d12','#4a2f1d','#7a4a22','#e2b84a','#c4552d','#1d2440','#9a9aa6','#f0d78c'];
 const SAVE='pixelClubSave1';
-const FACN={stad:['🏟️','구장','관중 수용과 입장 수입'],train:['🏋️','훈련장','선수 성장 속도']/*scout 시설은 스카우터 레벨로 대체*/,youth:['🌱','유소년 아카데미','드래프트 유망주 품질']};
+const FACN={stad:['🏟️','구장','관중 수용과 입장 수입'],train:['🏋️','훈련장','선수 성장 속도']/*scout 시설은 스카우터 레벨로 대체*/,youth:['🌱','유소년 아카데미','다음 시즌 드래프트 유망주 품질']};
 // 시설 업그레이드 비용 (구장·훈련장·유소년 공통, 만원). Lv1→2 5억, →3 10억, →4 16억, →5 25억 (시설 하나 합계 56억)
 const FCOST=[0,50000,100000,160000,250000];
 
 // ================= 도구 =================
 const $=s=>document.querySelector(s);
 const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)];
-const joW=w=>{w=String(w||'').trim();const d='0123456789'.indexOf(w.slice(-1));return d>=0?'십일이삼사오육칠팔구'[d]:w};   // 숫자로 끝나면 읽는 소리로(80→십, 3→삼)
+const joW=w=>{w=String(w||'').trim();const d='0123456789'.indexOf(w.slice(-1));const e=w.slice(-1);return d>=0?'십일이삼사오육칠팔구'[d]:/[a-z]/i.test(e)?({l:'엘',m:'엠',n:'엔'}[e.toLowerCase()]||(e==='R'?'알':'이')):w};   // 숫자·영어로 끝나면 읽는 소리로(80→십, KIM→엠, LG→이)
 const jo=(w,a,b)=>{w=joW(w);const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&!(c%28)?b:a};   // 이/가 같은 조사: 받침 없으면 b (외국 이름 등 한글 아님 → a)
 const ro=w=>{w=joW(w);const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28&&c%28!==8?'으로':'로'};   // (으)로: 받침 있으면 '으로', 받침 없거나 ㄹ 받침이면 '로'
 const rn=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER='v0.99.29';
+const VER='v0.99.30';
 const dOf=(i,y)=>new Date(y||(G?G.year:2027),2,20+i);   // y: 지난해 메일·뉴스처럼 올해가 아닌 날
 const fD=(i,y)=>{const d=dOf(i,y);return `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`};
 const fDs=(i,y)=>{const d=dOf(i,y);return `${d.getMonth()+1}/${d.getDate()} ${'일월화수목금토'[d.getDay()]}`};
-const won=v=>v<0?'−'+won(-v):v>=10000?`${(v/10000).toFixed(1)}억`:`${Math.round(v).toLocaleString()}만`;
+const won=v=>(v=Math.round(v))<0?'−'+won(-v):!v?'0원':v>=10000?`${(v/10000).toFixed(1)}억`:`${v.toLocaleString()}만`;
 const isP=p=>['SP','RP','CL'].includes(p.pos);
 const A=(p,k)=>(p.a[k]??50)/5;   // 엔진 계산용(0~24 환산). 저장·표시는 0~120
 const has=(p,t)=>p.tr.includes(t);
@@ -347,12 +347,12 @@ function attrView(p,k,v){
   return {txt:err<2?String(Math.round(v)):`${lo}~${hi}`,v:(lo+hi)/2,ok:false};
 }
 function ovrView(p){return ovr(p);const err=(100-p.kn)/100*24;return ovr(p)+(hsh(p.id,3)-.5)*err}
-function potView(p){if(p.potRev)return p.pot;if(p.t===0){const e=G&&G.sc2?scErr(p,G.sc2.lv):26;return Math.max(ovr(p),p.pot+(hsh(p.id,9)*2-1)*e)}if(p.sc)return Math.max(ovr(p),p.sc.est??((p.sc.lo+p.sc.hi)/2));if(p.t===-1)return Math.max(ovr(p),p.pot+(hsh(p.id,9)*2-1)*scErr(p,3));return ovr(p)}
+function potView(p){if(p.potRev)return p.pot;if(p.t===0){const e=scErr(p,G&&G.sc2?G.sc2.lv:3);return Math.max(ovr(p),p.pot+(hsh(p.id,9)*2-1)*e)}if(p.sc)return Math.max(ovr(p),p.sc.est??((p.sc.lo+p.sc.hi)/2));if(p.t===-1)return Math.max(ovr(p),p.pot+(hsh(p.id,9)*2-1)*scErr(p,3));return ovr(p)}
 const potKnown=p=>p.potRev||p.t===0||p.t===-1||!!p.sc;   // 드래프트 후보(t=-1)는 스카우트 없이 Lv.3 추정(v0.97.29)
 // 잠재력 추정 범위: 스카우트 오차(scErr)만큼 위아래로. 확정이면 한 숫자, 모르면 null
 // 범위 = [max(현재, 추정−오차), min(99, 추정+오차)]
-function potRange(p){if(p.potRev)return [p.pot,p.pot];const lv=p.t===0?(G&&G.sc2?G.sc2.lv:1):p.sc?p.sc.lv:p.t===-1?3:0;if(!lv)return null;
-  const c=potView(p),e=typeof scErr==='function'?scErr(p,lv):26,o=ovr(p);return [Math.round(Math.max(o,c-e)),Math.round(Math.min(99,Math.max(o,c+e)))]}
+function potRange(p){if(p.potRev)return [p.pot,p.pot];const lv=p.t===0?(G&&G.sc2?G.sc2.lv:3):p.sc?p.sc.lv:p.t===-1?3:0;if(!lv)return null;
+  const c=potView(p),e=scErr(p,lv),o=ovr(p);return [Math.round(Math.max(o,c-e)),Math.round(Math.min(99,Math.max(o,c+e)))]}
 function potTxt(p){const r=potRange(p);if(!r)return '<span class="muted">?</span>';const col=acol((r[0]+r[1])/2);return r[0]===r[1]?`<b style="color:${col}">${r[0]}</b>`:`<b style="color:${col}">${r[0]}~${r[1]}</b>`}
 function plog(p,t){p.log=p.log||[];p.log.unshift({y:G.year,d:G.day,t});if(p.log.length>30)p.log.pop()}
 
@@ -383,16 +383,17 @@ const slotMeta=d=>{const t=(d.teams||[])[0]||{};return {club:clubNm(d.club),c1:(
 // 다이아는 슬롯 밖 기기 공통 {n,at}. 세이브에는 G.gp로 사본을 실어, 다른 기기에서 불러오면 더 최근 값으로 맞춤
 const GEM_K=SAVE+'_gem';
 function gemPool(){try{const o=JSON.parse(localStorage.getItem(GEM_K)||'null');if(o&&typeof o.n==='number')return o}catch(e){}return {n:0,at:0}}
-function gemPut(n,fp){const o=gemPool();try{localStorage.setItem(GEM_K,JSON.stringify({n:Math.max(0,Math.round(n)||0),at:Date.now(),fp:fp||o.fp||[]}))}catch(e){}}   // fp: 첫 구매 2배를 이미 받은 묶음
+function gemPut(n,fp){const o=gemPool();try{localStorage.setItem(GEM_K,JSON.stringify({n:Math.max(0,Math.round(n)||0),at:Date.now(),fp:fp||o.fp||[]}));return true}catch(e){return false}}   // fp: 첫 구매 2배를 이미 받은 묶음
 function gemBind(g){if(!g)return;const d=Object.getOwnPropertyDescriptor(g,'gem');if(d&&d.get)return;
   const old=d&&typeof d.value==='number'?d.value:0;delete g.gem;
   if(old>0&&!g.gemAcc)gemPut(gemPool().n+old);g.gemAcc=1;   // 예전 세이브의 다이아는 한 번만 공통으로 옮김
   if(g.gp&&g.gp.at>gemPool().at)try{localStorage.setItem(GEM_K,JSON.stringify(g.gp))}catch(e){}
   Object.defineProperty(g,'gem',{get:()=>gemPool().n,set:v=>gemPut(v),enumerable:false,configurable:true})}
-function save(){try{gemBind(G);G.gp=gemPool();localStorage.setItem(slotKey(SLOT),JSON.stringify(G));localStorage.setItem(metaKey(SLOT),JSON.stringify(slotMeta(G)));saveErr=0;typeof cloudQueue==='function'&&cloudQueue(SLOT)}
-  catch(e){if(!saveErr){saveErr=1;if(typeof toast==='function')toast('⚠️ 저장에 실패했어요. 기기 저장 공간을 확인해 주세요')}}}
+let savedAt=0;   // 이 탭이 마지막으로 저장하거나 불러온 때
+function save(){try{gemBind(G);G.gp=gemPool();G.nid=NID;localStorage.setItem(slotKey(SLOT),JSON.stringify(G));const m=slotMeta(G);localStorage.setItem(metaKey(SLOT),JSON.stringify(m));savedAt=m.at;saveErr=0;typeof cloudQueue==='function'&&cloudQueue(SLOT)}
+  catch(e){if(!(saveErr++%10)){if(typeof toast==='function')toast('⚠️ 저장에 실패했어요. 기기 저장 공간을 확인해 주세요')}}}
 function slotInfo(n){try{const m=localStorage.getItem(metaKey(n));if(m)return JSON.parse(m);const d=localStorage.getItem(slotKey(n));if(!d)return null;const i=slotMeta(JSON.parse(d));i.at=0;return i}catch(e){return null}}
-function delSlot(n){try{localStorage.removeItem(slotKey(n));localStorage.removeItem(metaKey(n))}catch(e){}}
+function delSlot(n){try{localStorage.removeItem(slotKey(n));localStorage.removeItem(metaKey(n));localStorage.removeItem(SAVE+'_live'+n)}catch(e){}}
 // v0.97.27: 모든 선수 잠재력 +1(새로 만드는 선수는 genPlayer·makeRookie에서, 예전 세이브는 migrate에서 한 번)
 const POT_UP=1;
 function migrate(d){
@@ -408,7 +409,8 @@ function migrate(d){
   if(d.v===3&&!d.staff){d.staff={bat:genCoach('bat',2),pit:genCoach('pit',2),fld:genCoach('fld',2),trn:genCoach('trn',2)};d.staffPool=null;for(const id in d.P){const p=d.P[id];p.cond=p.cond??90;p.tf=p.tf||'bal'}}
   return d;
 }
-function load(n){if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(SLOT))||'null');if(!d)return false;
+function load(n){const s0=SLOT,g0=G,bad=()=>{SLOT=s0;if(G!==g0){G=g0;applyClub(g0&&g0.club)}return false};   // 못 읽으면 보던 칸으로 되돌린다(하던 게임이 그 칸을 덮어쓰지 않게)
+  if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(SLOT))||'null');if(!d)return bad();
   G=d;const gm=!d.gemAcc;gemBind(G);if(gm)try{localStorage.setItem(slotKey(SLOT),JSON.stringify(G))}catch(e){}migrate(G);applyClub(G.club);
   // 롱릴리프 2명으로 바뀐 뒤 처음 불러올 때: 기존 불펜 구성에서 추격조 뒤쪽(모자라면 필승조 뒤쪽) 투수를 롱릴리프로 옮김
   // 추격조 최대 3명: 넘치는 투수는 엔트리 제외로
@@ -435,10 +437,14 @@ function load(n){if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(S
       const cnt=pos=>tm?tm.ids.filter(i=>G.P[i]&&G.P[i].pos===pos).length:0,lo=Math.min(...FP.map(cnt));
       const ov=pos=>{p.pos=pos;return ovr(p)};p.pos=FP.filter(x=>cnt(x)===lo).sort((a,b)=>ov(b)-ov(a))[0]}}
   if(!G.longFix){G.longFix=1;for(const tm of G.teams||[]){if(!tm.pen||!tm.pg)continue;const n=tm.pen.length;let [w,cc]=tm.pg;w=Math.min(w,n);cc=Math.min(cc,n-w);let l=n-w-cc;
-    while(l<2&&n>=5){if(cc>0)cc--;else if(w>1)w--;else break;l++}tm.pg=[w,cc]}}NID=Math.max(...Object.keys(G.P).map(Number))+1;
-  if(!G.prospects.length)makeProspects();if(!G.staffPool)genStaffPool();if(typeof gemFlush==='function')gemFlush();return true}catch(e){console.error(e)}return false}
+    while(l<2&&n>=5){if(cc>0)cc--;else if(w>1)w--;else break;l++}tm.pg=[w,cc]}}NID=Math.max(G.nid||0,...Object.keys(G.P).map(k=>+k+1));
+  if(!G.nwid&&G.news){const n=G.nwid=G.news.length;G.news.forEach((x,i)=>x.id=n-i)}   // 전에는 뉴스 번호가 겹쳐 다른 기사가 열렸다
+  if(!G.prospects.length)makeProspects();if(!G.staffPool)genStaffPool();if(typeof gemFlush==='function')gemFlush();savedAt=(slotInfo(SLOT)||{}).at||0;return true}catch(e){console.error(e)}return bad()}
 function hasSave(){try{for(let n=1;n<=SLOTS;n++)if(localStorage.getItem(slotKey(n)))return true}catch(e){}return false}
-addEventListener('pagehide',()=>{if(G)save()});   // 앱을 닫거나 다른 앱으로 갈 때도 저장
+// 앱을 닫거나 다른 앱으로 갈 때도 저장(휴대폰은 밀어서 끌 때 pagehide가 안 와서 뒤로 갈 때 미리). 바뀐 게 없으면 저장 시각을 새로 찍지 않는다(클라우드는 시각이 최근인 쪽을 쓰므로)
+// 다른 탭에서 더 나중에 저장했으면(savedAt보다 새것) 덮어쓰지 않는다. 다른 탭에서 지운 칸도 되살리지 않는다
+const saveBye=()=>{if(G&&localStorage.getItem(slotKey(SLOT))&&((slotInfo(SLOT)||{}).at||0)<=savedAt&&JSON.stringify(G)!==localStorage.getItem(slotKey(SLOT)))save()};
+addEventListener('pagehide',saveBye);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveBye()});
 
 // ================= 부상·체력·훈련·코치 =================
 // 부상 종류: [이름, 최소 일수, 최대 일수, 나올 확률 가중치]

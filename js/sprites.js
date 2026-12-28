@@ -375,7 +375,7 @@ const FPOS={C:[0,-1.2],P:[0,18.4],'1B':[14.5,26],'2B':[8,36],SS:[-8.5,35],'3B':[
 const FNAME={C:'포수',P:'투수','1B':'1루수','2B':'2루수',SS:'유격수','3B':'3루수',LF:'좌익수',CF:'중견수',RF:'우익수'};
 function fielders(g,ft0){
   const ft=ft0??1-g.half,t=g.t[ft],tm=G.teams[t],m={};
-  tm.lu.forEach(x=>{if(x.pos!=='DH'&&G.P[x.id])m[x.pos]=G.P[x.id]});
+  tm.lu.forEach((x,k)=>{const id=(g.lu[ft]&&g.lu[ft][k])??x.id;if(x.pos!=='DH'&&G.P[id])m[x.pos]=G.P[id]});   // 대타·대주자로 바뀐 선수 기준
   m.P=G.P[g.cur[ft].id];
   for(const k in FPOS)if(!m[k])m[k]=m.P;
   return m;

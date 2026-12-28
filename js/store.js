@@ -21,11 +21,15 @@ function adsInit(){
   const busy=()=>Date.now()-busyAt<60000;   // 보상형·전면 공용. 60초 넘게 안 끝나면 풀어 준다(멈춘 광고가 세션 내내 막지 않게)
   const ready=()=>up||(up=Promise.resolve(A.initialize({tagForChildDirectedTreatment:false,tagForUnderAgeOfConsent:isU14()})).catch(()=>{}));
   A.addListener('onRewardedVideoAdReward',()=>{const f=pend;pend=null;if(f)f()});   // 보상은 이 이벤트로만. 그냥 닫으면 안 줌
+  const fail=()=>{if(!busyAt)return;busyAt=0;pend=null;toast('광고를 불러오지 못했어요');render()};
+  A.addListener('onRewardedVideoAdDismissed',()=>{busyAt=0});   // 끝까지 안 보고 닫으면 showRewardVideoAd가 끝나지 않으므로 여기서 풀어 준다
+  A.addListener('onRewardedVideoAdFailedToShow',fail);
+  for(const k of ['onRewardedVideoAd','interstitialAd']){   // 광고 소리와 게임 음악이 겹치지 않게(아이폰은 광고 중에도 document.hidden이 그대로일 수 있음)
+    A.addListener(k+'Showed',()=>{if(AC)AC.suspend().catch(()=>{})});A.addListener(k+'Dismissed',acOn)}
   St.reward=onOk=>{
     if(noAds()){onOk();return}
     if(busy())return;busyAt=Date.now();pend=onOk;
-    (async()=>{try{await ready();await A.prepareRewardVideoAd({adId:St.ios?IOS_RW:AD_RW,npa:isU14()});await A.showRewardVideoAd()}
-      catch(e){pend=null;toast('광고를 불러오지 못했어요');render()}finally{busyAt=0}})()};
+    (async()=>{try{await ready();await A.prepareRewardVideoAd({adId:St.ios?IOS_RW:AD_RW,npa:isU14()});await A.showRewardVideoAd();busyAt=0}catch(e){fail()}})()};
   St.inter=()=>{if(noAds()||busy())return;
     const k=SAVE+'_ic',c=(+localStorage.getItem(k)||0)+1;try{localStorage.setItem(k,c%INTER_N)}catch(e){}if(c<INTER_N)return;
     busyAt=Date.now();
@@ -49,7 +53,7 @@ St.init=function(){
     // 거래 id가 전혀 없으면 중복 지급을 막을 수 없어 다이아는 주지 않는다(광고 제거는 여러 번 해도 같아서 허용)
     let hold=0;   // 지급 못 한 다이아는 verify·finish 하지 않아야 Play가 다시 보내 준다
     const tid=tx.transactionId||tx.purchaseId||(tx.nativePurchase&&tx.nativePurchase.purchaseToken);
-    (tx.products||[]).forEach(p=>{const m=/^gem_(\d+)$/.exec(p.id);if(m){if(tid)gemGrant(+m[1],tid);else{hold=1;console.log('거래 id 없음: 다이아 지급 안 함')}}else if(p.id==='no_ads')grant()});
+    (tx.products||[]).forEach(p=>{const m=/^gem_(\d+)$/.exec(p.id);if(m){if(tid){if(!gemGrant(+m[1],tid))hold=1}else{hold=1;console.log('거래 id 없음: 다이아 지급 안 함')}}else if(p.id==='no_ads')grant()});
     render();if(!hold)tx.verify()}).verified(r=>r.finish());
   St.buy=id=>{const o=store.get(id,GP)?.getOffer();if(o)o.order().then(e=>{if(e&&e.code!==(C.ErrorCode||{}).PAYMENT_CANCELLED){toast('결제를 완료하지 못했어요');render()}}).catch(()=>{toast('결제를 완료하지 못했어요');render()});else toast('지금은 구매할 수 없어요')};
   St.price=id=>store.get(id)?.pricing?.price||null;

@@ -33,7 +33,7 @@ async function clPull(n){const r=await clFetch('/rest/v1/saves?select=data,meta,
   try{d=await clUnpack(row.data)}catch(e){return 'bad'}
   if(!d||!d.P||!d.teams)return 'bad';
   localStorage.setItem(slotKey(n),JSON.stringify(d));const m=slotMeta(d);m.at=(row.meta&&row.meta.at)||Date.parse(row.updated_at)||0;localStorage.setItem(metaKey(n),JSON.stringify(m));   // 저장 시각은 서버 것 그대로(최근 비교용)
-  
+  try{localStorage.removeItem(SAVE+'_live'+n)}catch(e){}   // 하던 경기는 바뀌기 전 세이브의 것이라 이어 할 수 없다
   const v=clJ(CL_VK,{});v[n]=row.updated_at;clPut(CL_VK,v);const c=clJ(CL_CK,{});delete c[n];clPut(CL_CK,c);return 'ok'}
 // 올리기: 'ok' | 'conflict'(다른 기기에서 바뀜, 자동 올리기 멈춤) | 'off'(실패, 나중에 다시). force는 서버 것을 덮어씀(사용자가 고른 경우만)
 async function clPush(n,force){const raw=localStorage.getItem(slotKey(n));if(!raw)return 'off';
@@ -50,8 +50,8 @@ async function clPush(n,force){const raw=localStorage.getItem(slotKey(n));if(!ra
 const clPend=new Set();let clTm=0;
 function cloudQueue(n){if(!clSignedIn()||(typeof isU14==='function'&&isU14()&&!clGdn())||clJ(CL_CK,{})[n])return;
   clPend.add(n);if(!clTm)clTm=setTimeout(clFlush,CL_DELAY)}   // 첫 저장부터 30초(계속 저장해도 밀리지 않게)
-async function clFlush(){clearTimeout(clTm);clTm=0;if(CL.busy)return;CL.busy=1;
-  try{for(const n of [...clPend]){const r=await clPush(n);if(r!=='off')clPend.delete(n);
+async function clFlush(){clearTimeout(clTm);clTm=0;if(CL.busy){clTm=setTimeout(clFlush,CL_DELAY);return}CL.busy=1;
+  try{for(const n of [...clPend]){clPend.delete(n);const r=await clPush(n);if(r==='off')clPend.add(n);   // 먼저 빼 둠: 올리는 도중의 새 저장이 지워지지 않게
     if(r==='conflict')setTimeout(clSync)}}finally{CL.busy=0}}   // 다른 기기에서 바뀜 → 더 최근 것으로 맞춤
 addEventListener('pagehide',()=>{if(clPend.size)clFlush()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&clPend.size)clFlush()});   // 앱이 뒤로 갈 때(pagehide는 안드로이드에서 잘 안 옴)
@@ -61,6 +61,7 @@ async function clPick(n,c){clPend.delete(n);while(CL.busy)await new Promise(r=>s
     const bak=localStorage.getItem(slotKey(n)),bm=localStorage.getItem(metaKey(n));let r;
     try{r=await clPull(n)}catch(e){return 'off'}
     if(r==='ok'&&G&&SLOT===n&&!load(n)){if(bak){localStorage.setItem(slotKey(n),bak);localStorage.setItem(metaKey(n),bm||'')}load(n);return 'bad'}
+    if(r==='ok'&&G&&SLOT===n&&['hub','pre','live','post','play','fired'].includes(V.v)){if(PL){stopPlay();PL=null}stopLive();LG=null;vReset()}   // 하던 경기·보던 선수는 옛 세이브 것이라 홈으로
     return r}finally{CL.busy=0}}
 // 로그인 직후·충돌 때 맞추기(흔한 게임 방식, 묻지 않음): 서버에만 있으면 불러오고, 이 기기에만 있으면 올리고,
 // 둘 다 있고 버전이 다르면 저장 시각(meta.at)이 더 최근인 쪽을 씀
