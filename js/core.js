@@ -107,7 +107,7 @@ const ro=w=>{w=joW(w);const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<111
 const rn=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER='v0.99.30';
+const VER='v0.99.31';
 const dOf=(i,y)=>new Date(y||(G?G.year:2027),2,20+i);   // y: 지난해 메일·뉴스처럼 올해가 아닌 날
 const fD=(i,y)=>{const d=dOf(i,y);return `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`};
 const fDs=(i,y)=>{const d=dOf(i,y);return `${d.getMonth()+1}/${d.getDate()} ${'일월화수목금토'[d.getDay()]}`};
@@ -382,18 +382,24 @@ const clubNm=c=>{c=Object.assign({},CLUB0,c||{});return c.home+' '+c.nick};
 const slotMeta=d=>{const t=(d.teams||[])[0]||{};return {club:clubNm(d.club),c1:(d.club||CLUB0).c1||CLUB0.c1,mgr:(d.mgr||{}).nm||'',year:d.year,day:d.day||0,phase:d.phase,w:t.w||0,l:t.l||0,dr:t.d||0,at:Date.now()}};
 // 다이아는 슬롯 밖 기기 공통 {n,at}. 세이브에는 G.gp로 사본을 실어, 다른 기기에서 불러오면 더 최근 값으로 맞춤
 const GEM_K=SAVE+'_gem';
-function gemPool(){try{const o=JSON.parse(localStorage.getItem(GEM_K)||'null');if(o&&typeof o.n==='number')return o}catch(e){}return {n:0,at:0}}
-function gemPut(n,fp){const o=gemPool();try{localStorage.setItem(GEM_K,JSON.stringify({n:Math.max(0,Math.round(n)||0),at:Date.now(),fp:fp||o.fp||[]}));return true}catch(e){return false}}   // fp: 첫 구매 2배를 이미 받은 묶음
+function gemPool(){for(const k of [GEM_K,GEM_K+'2'])try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o&&typeof o.n==='number')return o}catch(e){}return {n:0,at:0}}   // 2: 깨졌을 때 읽는 사본
+function gemPut(n,fp){const o=gemPool(),s=JSON.stringify({n:Math.max(0,Math.round(n)||0),at:Math.max(Date.now(),o.at+1),fp:fp||o.fp||[]});try{localStorage.setItem(GEM_K,s)}catch(e){return false}try{localStorage.setItem(GEM_K+'2',s)}catch(e){}vQ(0,1);return true}   // fp: 첫 구매 2배를 이미 받은 묶음
 function gemBind(g){if(!g)return;const d=Object.getOwnPropertyDescriptor(g,'gem');if(d&&d.get)return;
   const old=d&&typeof d.value==='number'?d.value:0;delete g.gem;
   if(old>0&&!g.gemAcc)gemPut(gemPool().n+old);g.gemAcc=1;   // 예전 세이브의 다이아는 한 번만 공통으로 옮김
   if(g.gp&&g.gp.at>gemPool().at)try{localStorage.setItem(GEM_K,JSON.stringify(g.gp))}catch(e){}
   Object.defineProperty(g,'gem',{get:()=>gemPool().n,set:v=>gemPut(v),enumerable:false,configurable:true})}
 let savedAt=0;   // 이 탭이 마지막으로 저장하거나 불러온 때
-function save(){try{gemBind(G);G.gp=gemPool();G.nid=NID;localStorage.setItem(slotKey(SLOT),JSON.stringify(G));const m=slotMeta(G);localStorage.setItem(metaKey(SLOT),JSON.stringify(m));savedAt=m.at;saveErr=0;typeof cloudQueue==='function'&&cloudQueue(SLOT)}
-  catch(e){if(!(saveErr++%10)){if(typeof toast==='function')toast('⚠️ 저장에 실패했어요. 기기 저장 공간을 확인해 주세요')}}}
-function slotInfo(n){try{const m=localStorage.getItem(metaKey(n));if(m)return JSON.parse(m);const d=localStorage.getItem(slotKey(n));if(!d)return null;const i=slotMeta(JSON.parse(d));i.at=0;return i}catch(e){return null}}
-function delSlot(n){try{localStorage.removeItem(slotKey(n));localStorage.removeItem(metaKey(n));localStorage.removeItem(SAVE+'_live'+n)}catch(e){}}
+// 저장 칸 읽기·쓰기는 모두 여기로. 저장소가 꽉 차면 메모리(SMEM)에 두고 예비 저장(safe.js)에 적어, 다음에 켤 때 거기서 읽는다
+const SMEM={},V_DEL=SAVE+'_vdel',vQ=(n,now)=>{if(typeof vQueue==='function')vQueue(n,now)};
+const slotRaw=n=>SMEM[n]?SMEM[n].raw:localStorage.getItem(slotKey(n)),slotMetaRaw=n=>SMEM[n]?SMEM[n].meta:localStorage.getItem(metaKey(n));
+function slotPut(n,raw,meta,bk){try{localStorage.setItem(slotKey(n),raw);localStorage.setItem(metaKey(n),meta);delete SMEM[n]}catch(e){if(!bk&&!(typeof VT!=='undefined'&&VT.ok))throw e;SMEM[n]={raw,meta}}vDelMark(n,0);vQ(n)}   // bk: 예비에서 되돌리는 중
+function vDelMark(n,v){let a=[];try{a=JSON.parse(localStorage.getItem(V_DEL)||'[]')}catch(e){}if(v==null)return a.includes(n);if(a.includes(n)!==!!v)try{localStorage.setItem(V_DEL,JSON.stringify(v?[...a,n]:a.filter(x=>x!==n)))}catch(e){}}   // 지운 칸 표시: 예비에서 되살아나지 않게
+function save(){try{gemBind(G);G.gp=gemPool();G.nid=NID;const m=slotMeta(G);slotPut(SLOT,JSON.stringify(G),JSON.stringify(m));savedAt=m.at;saveErr=0;typeof cloudQueue==='function'&&cloudQueue(SLOT)}
+  catch(e){saveFail()}}
+function saveFail(){if(!(saveErr++%10)&&typeof toast==='function')toast('⚠️ 저장에 실패했어요. 기기 저장 공간을 확인해 주세요')}
+function slotInfo(n){try{const m=slotMetaRaw(n);if(m)return JSON.parse(m);const d=slotRaw(n);if(!d)return null;const i=slotMeta(JSON.parse(d));i.at=0;return i}catch(e){return null}}
+function delSlot(n){delete SMEM[n];vDelMark(n,1);vQ(n,1);try{localStorage.removeItem(slotKey(n));localStorage.removeItem(metaKey(n));localStorage.removeItem(SAVE+'_live'+n)}catch(e){}}
 // v0.97.27: 모든 선수 잠재력 +1(새로 만드는 선수는 genPlayer·makeRookie에서, 예전 세이브는 migrate에서 한 번)
 const POT_UP=1;
 function migrate(d){
@@ -410,8 +416,8 @@ function migrate(d){
   return d;
 }
 function load(n){const s0=SLOT,g0=G,bad=()=>{SLOT=s0;if(G!==g0){G=g0;applyClub(g0&&g0.club)}return false};   // 못 읽으면 보던 칸으로 되돌린다(하던 게임이 그 칸을 덮어쓰지 않게)
-  if(n)SLOT=n;try{let d=JSON.parse(localStorage.getItem(slotKey(SLOT))||'null');if(!d)return bad();
-  G=d;const gm=!d.gemAcc;gemBind(G);if(gm)try{localStorage.setItem(slotKey(SLOT),JSON.stringify(G))}catch(e){}migrate(G);applyClub(G.club);
+  if(n)SLOT=n;try{let d=JSON.parse(slotRaw(SLOT)||'null');if(!d||!d.P||!d.teams)return bad();
+  G=d;const gm=!d.gemAcc;gemBind(G);if(gm)try{slotPut(SLOT,JSON.stringify(G),slotMetaRaw(SLOT)||JSON.stringify(slotMeta(G)))}catch(e){}migrate(G);applyClub(G.club);
   // 롱릴리프 2명으로 바뀐 뒤 처음 불러올 때: 기존 불펜 구성에서 추격조 뒤쪽(모자라면 필승조 뒤쪽) 투수를 롱릴리프로 옮김
   // 추격조 최대 3명: 넘치는 투수는 엔트리 제외로
   // 정신·체력 능력치를 실력과 따로 다시 뽑는다(전에는 실력과 같이 높았음)
@@ -440,10 +446,10 @@ function load(n){const s0=SLOT,g0=G,bad=()=>{SLOT=s0;if(G!==g0){G=g0;applyClub(g
     while(l<2&&n>=5){if(cc>0)cc--;else if(w>1)w--;else break;l++}tm.pg=[w,cc]}}NID=Math.max(G.nid||0,...Object.keys(G.P).map(k=>+k+1));
   if(!G.nwid&&G.news){const n=G.nwid=G.news.length;G.news.forEach((x,i)=>x.id=n-i)}   // 전에는 뉴스 번호가 겹쳐 다른 기사가 열렸다
   if(!G.prospects.length)makeProspects();if(!G.staffPool)genStaffPool();if(typeof gemFlush==='function')gemFlush();savedAt=(slotInfo(SLOT)||{}).at||0;return true}catch(e){console.error(e)}return bad()}
-function hasSave(){try{for(let n=1;n<=SLOTS;n++)if(localStorage.getItem(slotKey(n)))return true}catch(e){}return false}
+function hasSave(){try{for(let n=1;n<=SLOTS;n++)if(slotRaw(n))return true}catch(e){}return false}
 // 앱을 닫거나 다른 앱으로 갈 때도 저장(휴대폰은 밀어서 끌 때 pagehide가 안 와서 뒤로 갈 때 미리). 바뀐 게 없으면 저장 시각을 새로 찍지 않는다(클라우드는 시각이 최근인 쪽을 쓰므로)
 // 다른 탭에서 더 나중에 저장했으면(savedAt보다 새것) 덮어쓰지 않는다. 다른 탭에서 지운 칸도 되살리지 않는다
-const saveBye=()=>{if(G&&localStorage.getItem(slotKey(SLOT))&&((slotInfo(SLOT)||{}).at||0)<=savedAt&&JSON.stringify(G)!==localStorage.getItem(slotKey(SLOT)))save()};
+const saveBye=()=>{if(G&&slotRaw(SLOT)&&((slotInfo(SLOT)||{}).at||0)<=savedAt&&JSON.stringify(G)!==slotRaw(SLOT))save()};
 addEventListener('pagehide',saveBye);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveBye()});
 
 // ================= 부상·체력·훈련·코치 =================

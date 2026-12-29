@@ -32,11 +32,11 @@ async function clPull(n){const r=await clFetch('/rest/v1/saves?select=data,meta,
   const row=(await r.json())[0];if(!row)return 'none';let d;
   try{d=await clUnpack(row.data)}catch(e){return 'bad'}
   if(!d||!d.P||!d.teams)return 'bad';
-  localStorage.setItem(slotKey(n),JSON.stringify(d));const m=slotMeta(d);m.at=(row.meta&&row.meta.at)||Date.parse(row.updated_at)||0;localStorage.setItem(metaKey(n),JSON.stringify(m));   // 저장 시각은 서버 것 그대로(최근 비교용)
+  const m=slotMeta(d);m.at=(row.meta&&row.meta.at)||Date.parse(row.updated_at)||0;slotPut(n,JSON.stringify(d),JSON.stringify(m));   // 저장 시각은 서버 것 그대로(최근 비교용)
   try{localStorage.removeItem(SAVE+'_live'+n)}catch(e){}   // 하던 경기는 바뀌기 전 세이브의 것이라 이어 할 수 없다
   const v=clJ(CL_VK,{});v[n]=row.updated_at;clPut(CL_VK,v);const c=clJ(CL_CK,{});delete c[n];clPut(CL_CK,c);return 'ok'}
 // 올리기: 'ok' | 'conflict'(다른 기기에서 바뀜, 자동 올리기 멈춤) | 'off'(실패, 나중에 다시). force는 서버 것을 덮어씀(사용자가 고른 경우만)
-async function clPush(n,force){const raw=localStorage.getItem(slotKey(n));if(!raw)return 'off';
+async function clPush(n,force){const raw=slotRaw(n);if(!raw)return 'off';
   const v=clJ(CL_VK,{}),P={Prefer:'return=representation'};let rows=[],body;
   try{body={data:await clPack(raw),meta:slotInfo(n)};
     if(force||v[n]){const r=await clFetch('/rest/v1/saves?slot=eq.'+n+(force?'':'&updated_at=eq.'+encodeURIComponent(v[n])),{method:'PATCH',headers:P,body:JSON.stringify(body)});
@@ -58,9 +58,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&clPend.siz
 // 화면에서 고른 불러오기·올리기: 'ok'|'none'(서버에 없음)|'bad'(망가진 세이브)|'off'. 자동 올리기가 끝날 때까지 기다림(가짜 충돌 방지)
 async function clPick(n,c){clPend.delete(n);while(CL.busy)await new Promise(r=>setTimeout(r,100));CL.busy=1;
   try{if(c==='push')return await clPush(n,true);
-    const bak=localStorage.getItem(slotKey(n)),bm=localStorage.getItem(metaKey(n));let r;
+    const bak=slotRaw(n),bm=slotMetaRaw(n);let r;
     try{r=await clPull(n)}catch(e){return 'off'}
-    if(r==='ok'&&G&&SLOT===n&&!load(n)){if(bak){localStorage.setItem(slotKey(n),bak);localStorage.setItem(metaKey(n),bm||'')}load(n);return 'bad'}
+    if(r==='ok'&&G&&SLOT===n&&!load(n)){if(bak)slotPut(n,bak,bm||'');load(n);return 'bad'}
     if(r==='ok'&&G&&SLOT===n&&['hub','pre','live','post','play','fired'].includes(V.v)){if(PL){stopPlay();PL=null}stopLive();LG=null;vReset()}   // 하던 경기·보던 선수는 옛 세이브 것이라 홈으로
     return r}finally{CL.busy=0}}
 // 로그인 직후·충돌 때 맞추기(흔한 게임 방식, 묻지 않음): 서버에만 있으면 불러오고, 이 기기에만 있으면 올리고,
@@ -68,14 +68,14 @@ async function clPick(n,c){clPend.delete(n);while(CL.busy)await new Promise(r=>s
 // 슬롯 삭제는 서버에도. 못 지우면 표시(_cldel)를 남겨 다음 동기화 때 다시 지움
 function clDelSlot(n){if(!clSignedIn())return;clPend.delete(n);const t=clJ(CL_DK,{});t[n]=1;clPut(CL_DK,t);clDelFlush()}
 async function clDelFlush(){const t=clJ(CL_DK,{});
-  for(const n of Object.keys(t)){if(localStorage.getItem(slotKey(+n))){delete t[n];continue}   // 그새 그 칸에 새 게임을 만들면 새 세이브가 이김
+  for(const n of Object.keys(t)){if(slotRaw(+n)){delete t[n];continue}   // 그새 그 칸에 새 게임을 만들면 새 세이브가 이김
     try{const r=await clFetch('/rest/v1/saves?slot=eq.'+n,{method:'DELETE'});
       if(r.ok){delete t[n];const v=clJ(CL_VK,{}),c=clJ(CL_CK,{});delete v[n];delete c[n];clPut(CL_VK,v);clPut(CL_CK,c)}}catch(e){}}
   clPut(CL_DK,t)}
 async function clSync(){if(!clSignedIn())return;let L;await clDelFlush();
   try{L=await clList()}catch(e){toast('클라우드 세이브를 확인하지 못했어요');render();return}
   let got=0;
-  for(let n=1;n<=SLOTS;n++){const s=L.find(r=>r.slot===n),loc=localStorage.getItem(slotKey(n)),v=clJ(CL_VK,{})[n];
+  for(let n=1;n<=SLOTS;n++){const s=L.find(r=>r.slot===n),loc=slotRaw(n),v=clJ(CL_VK,{})[n];
     const srvNew=s&&loc&&(v!==s.updated_at||clJ(CL_CK,{})[n])&&((s.meta||{}).at||Date.parse(s.updated_at))>((slotInfo(n)||{}).at||0);
     if(s&&(!loc||srvNew)){if(await clPick(n,'pull')==='ok')got++}
     else if(loc&&(!s||v!==s.updated_at||clJ(CL_CK,{})[n]))await clPick(n,'push')}

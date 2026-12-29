@@ -54,7 +54,7 @@ function newGame(nm,hair,pros,club){
   mail('수석코치 박정훈','선수단 첫 보고서',squadReport(),'📋');
   save();
 }
-function freeNum(tm){const used=new Set(tm.ids.map(i=>G.P[i]&&G.P[i].num).filter(Boolean));if(tm.t===0)G.rnum.forEach(r=>used.add(r.num));let n;do n=ri(1,99);while(used.has(n));return n}
+function freeNum(tm){const used=new Set(tm.ids.map(i=>G.P[i]&&G.P[i].num).filter(Boolean));if(tm.t===0)G.rnum.forEach(r=>used.add(r.num));let n,k=0;do n=ri(1,99);while(used.has(n)&&++k<2000);return n}
 function squadReport(){
   const ps=G.teams[0].ids.map(i=>G.P[i]);
   const best=[...ps].sort((a,b)=>ovr(b)-ovr(a))[0],yng=[...ps].filter(p=>p.age<=21).sort((a,b)=>b.pot-a.pot)[0];
@@ -610,7 +610,7 @@ function hofScan(){const L=hofLocal(),have=new Set(L.map(x=>x.lid)),room=r=>!hof
   L.forEach(r=>{if(r.on&&hofBad(r)){r.on=0;add++}});
   const push=d=>hofFromSave(d).forEach(r=>{const i=L.findIndex(x=>x.lid===r.lid);if(i>=0&&L[i].score==null){L[i]=Object.assign(r,{at:L[i].at||Date.now(),on:L[i].on,up:L[i].up});add++}else if(!have.has(r.lid)){have.add(r.lid);L.push(Object.assign(r,{at:Date.now(),on:room(r)}));add++}});
   if(G)push(G);
-  for(let n=1;n<=SLOTS;n++){try{const raw=localStorage.getItem(slotKey(n));if(raw)push(JSON.parse(raw))}catch(e){}}
+  for(let n=1;n<=SLOTS;n++){try{const raw=slotRaw(n);if(raw)push(JSON.parse(raw))}catch(e){}}
   // 등록 칸이 생기기 전 기록: 오래된 순으로 HOF_MAX명까지 등록
   L.slice().sort((a,b)=>(a.at||0)-(b.at||0)).forEach(r=>{if(r.on==null){r.on=room(r);add++}});
   if(add)hofSaveL(L);hofUpload();return L}
@@ -913,7 +913,7 @@ function noAds(){try{return localStorage.getItem(NOAD_K)==='1'}catch(e){return f
 // 앱에서 14세 미만이면 결제 전에 보호자 동의 확인(ui.js parModal)
 function buyAsk(id){if(St.native&&isU14()){V.parAsk={id};render()}else St.buy(id)}
 function buyNoAd(){if(noAds())return;buyAsk('no_ads')}
-function noAdGrant(){try{localStorage.setItem(NOAD_K,'1')}catch(e){}toast('🚫 광고 제거 완료');if(G)save()}
+function noAdGrant(){try{localStorage.setItem(NOAD_K,'1')}catch(e){}vQ(0,1);toast('🚫 광고 제거 완료');if(G)save()}
 // 결제 지급: 같은 거래 id는 한 번만(재시작 때 미확정 거래 재전달 대비). 다이아는 기기 공통(core.js gemPool)이라 슬롯이 안 열려도 바로 넣는다
 const TX_K=SAVE+'_txids',GQ_K=SAVE+'_gemq';
 function gemGrant(n,tx){let ids=[];try{ids=JSON.parse(localStorage.getItem(TX_K)||'[]')||[]}catch(e){}
@@ -926,14 +926,14 @@ function gemGrant(n,tx){let ids=[];try{ids=JSON.parse(localStorage.getItem(TX_K)
 const ATT_K=SAVE+'_att',ATT_R=[10,10,10,10,10,10,50],today=()=>new Date().toLocaleDateString('sv');
 function attGet(){try{return JSON.parse(localStorage.getItem(ATT_K)||'null')||{d:'',k:0}}catch(e){return {d:'',k:0}}}
 function attCan(){return attGet().d!==today()}
-function attTake(){const a=attGet();if(a.d===today())return 0;const n=ATT_R[a.k%7];try{localStorage.setItem(ATT_K,JSON.stringify({d:today(),k:a.k+1}))}catch(e){}gemPut(gemPool().n+n);if(G)save();return n}
+function attTake(){const a=attGet();if(a.d===today())return 0;const n=ATT_R[a.k%7];if(!gemPut(gemPool().n+n))return 0;try{localStorage.setItem(ATT_K,JSON.stringify({d:today(),k:a.k+1}))}catch(e){}if(G)save();return n}
 // 주간 미션(계정 공통 SAVE+'_wk' {w:그 주 월요일, c:{g 경기,w 승,p 직접 플레이}, got:[받은 번호]})
 const WK_K=SAVE+'_wk',WK_M=[['g',10,'경기 10번 하기',10],['w',5,'5번 이기기',15],['p',1,'직접 플레이로 1경기 끝내기',10]];
 function wkKey(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toLocaleDateString('sv')}
 function wkGet(){let o=null;try{o=JSON.parse(localStorage.getItem(WK_K)||'null')}catch(e){}return o&&o.w===wkKey()?o:{w:wkKey(),c:{g:0,w:0,p:0},got:[]}}
 function wkCount(g){const o=wkGet(),me=g.t.indexOf(0);o.c.g++;if(me>=0&&g.sc[me]>g.sc[1-me])o.c.w++;if(typeof PL!=='undefined'&&PL&&PL.g===g)o.c.p++;try{localStorage.setItem(WK_K,JSON.stringify(o))}catch(e){}}
-function wkTake(i){const o=wkGet(),m=WK_M[i];if(!m||o.got.includes(i)||o.c[m[0]]<m[1])return 0;o.got.push(i);try{localStorage.setItem(WK_K,JSON.stringify(o))}catch(e){}gemPut(gemPool().n+m[3]);if(G)save();return m[3]}
-function gemFlush(){let q=0;try{q=+localStorage.getItem(GQ_K)||0}catch(e){}if(!q)return;gemPut(gemPool().n+q);try{localStorage.removeItem(GQ_K)}catch(e){}toast(`💎 ${q} 지급`)}   // 예전 대기열(v0.99.17까지)
+function wkTake(i){const o=wkGet(),m=WK_M[i];if(!m||o.got.includes(i)||o.c[m[0]]<m[1])return 0;if(!gemPut(gemPool().n+m[3]))return 0;o.got.push(i);try{localStorage.setItem(WK_K,JSON.stringify(o))}catch(e){}if(G)save();return m[3]}
+function gemFlush(){let q=0;try{q=+localStorage.getItem(GQ_K)||0}catch(e){}if(!q||!gemPut(gemPool().n+q))return;try{localStorage.removeItem(GQ_K)}catch(e){}toast(`💎 ${q} 지급`)}   // 예전 대기열(v0.99.17까지)
 // 보상형 광고: 하루 횟수는 계정 공통(실제 날짜 기준, 저장 슬롯을 바꿔도 같이 줄어듦). 부상 단축은 부상마다 한 번
 const RAD_K=SAVE+'_rad',RADS={gem:{n:5,v:10},grow:{n:1,v:2},inj:{v:7}};
 function radGet(){const d=new Date().toLocaleDateString('sv');let o={};try{o=JSON.parse(localStorage.getItem(RAD_K)||'{}')||{}}catch(e){}return o.d===d?o:{d}}

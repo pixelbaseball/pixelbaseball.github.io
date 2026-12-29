@@ -47,14 +47,17 @@ St.init=function(){
   adsInit();
   const C=window.CdvPurchase;if(!C){console.log('CdvPurchase 없음');return}
   const {store,ProductType,Platform}=C,GP=St.ios?Platform.APPLE_APPSTORE:Platform.GOOGLE_PLAY;let rst=0;   // 구매 복원 진행 중(결과 토스트는 한 번만)
-  const grant=()=>{if(!rst)return noAdGrant();rst=0;try{localStorage.setItem(NOAD_K,'1')}catch(e){}toast('광고 제거를 복원했어요')};   // 복원 중이면 일반 '완료' 토스트 대신 복원 토스트 하나만
+  const grant=()=>{if(!rst)return noAdGrant();rst=0;try{localStorage.setItem(NOAD_K,'1')}catch(e){}vQ();toast('광고 제거를 복원했어요')};   // 복원 중이면 일반 '완료' 토스트 대신 복원 토스트 하나만
   store.register([...GEM_PK.map(k=>({id:'gem_'+k[0],type:ProductType.CONSUMABLE,platform:GP})),{id:'no_ads',type:ProductType.NON_CONSUMABLE,platform:GP}]);
-  store.when().approved(tx=>{
+  store.when().approved(tx=>{const run=()=>{
+    // 예비 파일 확인이 끝난 뒤에 지급한다. 먼저 넣으면 새 기록으로 보여 예비에 있던 다이아를 못 되돌린다
     // 거래 id가 전혀 없으면 중복 지급을 막을 수 없어 다이아는 주지 않는다(광고 제거는 여러 번 해도 같아서 허용)
     let hold=0;   // 지급 못 한 다이아는 verify·finish 하지 않아야 Play가 다시 보내 준다
     const tid=tx.transactionId||tx.purchaseId||(tx.nativePurchase&&tx.nativePurchase.purchaseToken);
     (tx.products||[]).forEach(p=>{const m=/^gem_(\d+)$/.exec(p.id);if(m){if(tid){if(!gemGrant(+m[1],tid))hold=1}else{hold=1;console.log('거래 id 없음: 다이아 지급 안 함')}}else if(p.id==='no_ads')grant()});
-    render();if(!hold)tx.verify()}).verified(r=>r.finish());
+    render();if(!hold){const go=()=>tx.verify();if(typeof VT==='object'&&VT.ok)Promise.race([vNow(),new Promise(r=>setTimeout(r,3000))]).then(go);else go()}   // 예비 파일에도 적힌 뒤에 거래를 끝낸다(끝내면 스토어가 다시 안 보내 줌)
+    };if(typeof VT==='object'&&!VT.done)Promise.race([VT.boot,new Promise(r=>setTimeout(r,5000))]).then(run);else run()
+  }).verified(r=>r.finish());
   St.buy=id=>{const o=store.get(id,GP)?.getOffer();if(o)o.order().then(e=>{if(e&&e.code!==(C.ErrorCode||{}).PAYMENT_CANCELLED){toast('결제를 완료하지 못했어요');render()}}).catch(()=>{toast('결제를 완료하지 못했어요');render()});else toast('지금은 구매할 수 없어요')};
   St.price=id=>store.get(id)?.pricing?.price||null;
   St.restore=()=>{rst=1;return store.restorePurchases().then(()=>{
