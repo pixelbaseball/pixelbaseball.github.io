@@ -107,7 +107,7 @@ const ro=w=>{w=joW(w);const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<111
 const rn=()=>{let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER='v0.99.31';
+const VER='v0.99.32';
 const dOf=(i,y)=>new Date(y||(G?G.year:2027),2,20+i);   // y: 지난해 메일·뉴스처럼 올해가 아닌 날
 const fD=(i,y)=>{const d=dOf(i,y);return `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`};
 const fDs=(i,y)=>{const d=dOf(i,y);return `${d.getMonth()+1}/${d.getDate()} ${'일월화수목금토'[d.getDay()]}`};

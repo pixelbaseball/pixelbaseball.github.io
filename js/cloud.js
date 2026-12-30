@@ -86,9 +86,10 @@ async function clDeleteMe(){const r=await clFetch('/rest/v1/rpc/delete_me',{meth
 var GOOGLE_WEB_ID='';   // 구글 OAuth 웹 클라이언트 ID(공개 값). 비어 있으면 '준비 중'
 const clHex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 let clInit=0;
+const CL_SK=SAVE+'_lgs';   // 이 탭에서 로그인을 눌렀다는 표시. 없으면 돌아온 토큰을 안 받는다(남이 만든 링크로 남의 계정에 연결되는 것 막기)
 async function clLogin(){
   if(!GOOGLE_WEB_ID){toast('로그인은 준비 중이에요');render();return}
-  if(!St.native){location.href=HOF_SV.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname);return}
+  if(!St.native){try{sessionStorage.setItem(CL_SK,'1')}catch(e){}location.href=HOF_SV.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname);return}
   try{const SL=Capacitor.Plugins.SocialLogin;
     if(!clInit){await SL.initialize({google:{webClientId:GOOGLE_WEB_ID}});clInit=1}
     const raw=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -102,8 +103,9 @@ async function clLogin(){
 // 웹: 구글 → Supabase를 거쳐 돌아온 주소의 #access_token=… 를 세션으로
 function clCatchRedirect(){const h=new URLSearchParams(location.hash.slice(1));if(!h.get('access_token')&&!h.get('error'))return false;
   history.replaceState(null,'',location.pathname+location.search);
+  let mine=0;try{mine=sessionStorage.getItem(CL_SK);sessionStorage.removeItem(CL_SK)}catch(e){}
   if(h.get('error')){toast('로그인하지 못했어요');return false}
-  if(isU14()&&!clGdn())return false;   // 보호자 동의 없는 14세 미만은 연결 안 함(저장·요청 없음)
+  if(!mine||(isU14()&&!clGdn()))return false;   // 보호자 동의 없는 14세 미만은 연결 안 함(저장·요청 없음)
   clSetSession({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600});
   clFetch('/auth/v1/user').then(r=>r.ok&&r.json()).then(u=>{if(u&&u.id){const a=clAuth();a.u={id:u.id,email:u.email||''};clPut(CL_AK,a);render()}}).catch(()=>{});
   return true}

@@ -629,11 +629,13 @@ async function hofUpload(){if(!HOF_SV.url||hofUping||isU14())return;hofUping=1;
 const hofClean=r=>{const t=(x,n)=>String(x==null?'':x).slice(0,n),c=x=>/^#[0-9a-fA-F]{3,8}$/.test(x||'')?x:'#888888',ap={};
   if(r&&r.ap&&typeof r.ap==='object')for(const k of ['sk','hc','hs','ey','mo','ac','bd','fc','gl'])if(k in r.ap)ap[k]=cl(Math.round(+r.ap[k])||0,0,15);
   return {lid:t(r.lid,60),dev:t(r.dev,30),nm:t(r.nm,20),num:cl(r.num|0,0,99),pos:t(r.pos,3),club:t(r.club,24),nick:t(r.nick,24),ic:t(r.ic,2),c1:c(r.c1),c2:c(r.c2),mgr:t(r.mgr,20),y:r.y|0,sea:cl(r.sea|0,0,40),ap,car:hofPick(r.car,HOF_CAR),aw:hofPick(r.aw,HOF_AW),ovr:cl(r.ovr|0,0,100),zone:hofZone(r.zone),tr:hofTr(r.tr)}};
+// 조작된 줄 거르기: 통산 점수는 42경기 시즌당 50점 안팎이 최고라 시즌당 150점을 넘거나 무한대면 뺀다(docs/supabase_guard.sql과 같은 기준)
+const hofSane=r=>{const s=hofScore(r);return s.k>=0&&s.k<=150*Math.max(1,r.sea)&&s.tot<=5000};
 // 랭킹은 하루 한 번만 서버에서 받는다(기기 날짜 기준, 받은 목록은 SAVE+'_hofrk'에 저장). 서버 전송량 절약
 const HOF_RK_K=SAVE+'_hofrk',hofToday=()=>{const t=new Date();return t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate()};
 async function hofFetch(){if(!HOF_SV.url)return {st:'off',list:[]};
   let c=null;try{c=JSON.parse(localStorage.getItem(HOF_RK_K)||'null')}catch(e){}
-  const ok=c&&Array.isArray(c.list),mk=(list,d)=>({st:'ok',d,list:list.map(hofClean).filter(r=>r.nm&&!hofBad(r))});
+  const ok=c&&Array.isArray(c.list),mk=(list,d)=>({st:'ok',d,list:list.map(hofClean).filter(r=>r.nm&&!hofBad(r)&&hofSane(r))});
   if(ok&&c.d===hofToday())return mk(c.list,c.d);
   const r=await hofFetchNet();
   if(r.st==='ok'){try{localStorage.setItem(HOF_RK_K,JSON.stringify({d:hofToday(),list:r.list}))}catch(e){}return mk(r.list,hofToday())}
